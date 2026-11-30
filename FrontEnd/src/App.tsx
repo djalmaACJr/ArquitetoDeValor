@@ -36,6 +36,7 @@ const ConfiguracoesInvestimentosPage = lazy(() => import('./pages/ConfiguracoesI
 const QuestionariosInvestimentosPage = lazy(() => import('./pages/QuestionariosInvestimentosPage'))
 const AtivosInvestimentosPage = lazy(() => import('./pages/AtivosInvestimentosPage'))
 const AvaliacoesInvestimentosPage = lazy(() => import('./pages/AvaliacoesInvestimentosPage'))
+const SimuladorRendaFixaPage = lazy(() => import('./pages/SimuladorRendaFixaPage'))
 const ConselhoInvestimentosPage = lazy(() => import('./pages/ConselhoInvestimentosPage'))
 const RelatoriosFiiPage = lazy(() => import('./pages/RelatoriosFiiPage'))
 const DetalheInvestimentoPage = lazy(() => import('./pages/DetalheInvestimentoPage'))
@@ -127,6 +128,7 @@ export default function App() {
             <Route path="investimentos/questionarios" element={<QuestionariosInvestimentosPage/>}/>
             <Route path="investimentos/ativos" element={<AtivosInvestimentosPage/>}/>
             <Route path="investimentos/avaliacoes" element={<AvaliacoesInvestimentosPage/>}/>
+            <Route path="investimentos/simulador" element={<SimuladorRendaFixaPage/>}/>
             <Route path="investimentos/conselho" element={<ConselhoInvestimentosPage/>}/>
             <Route path="investimentos/relatorios" element={<RelatoriosFiiPage/>}/>
             <Route path="investimentos/ativos/:id" element={<DetalheInvestimentoPage/>}/>

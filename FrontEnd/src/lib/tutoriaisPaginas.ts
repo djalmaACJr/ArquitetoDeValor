@@ -921,3 +921,37 @@ export const TUTORIAL_INVESTIMENTOS_CONFIG: PassoTutorial[] = [
     flutuante: true,
   },
 ]
+
+export const TUTORIAL_INVESTIMENTOS_SIMULADOR: PassoTutorial[] = [
+  {
+    titulo: 'Simulador de renda fixa',
+    texto: 'Simule quanto um valor rende em CDB, LCI, LCA, Tesouro e outros, e compare o saldo bruto e líquido de cada um.',
+    seletor: '',
+    flutuante: true,
+  },
+  {
+    titulo: 'Seu investimento',
+    texto: 'Informe o valor, se o aporte é único ou mensal, o prazo e o produto com a taxa contratada.',
+    seletor: '[data-tutorial="sim-form"]',
+  },
+  {
+    titulo: 'Premissas de mercado',
+    texto: 'CDI, Selic e IPCA vêm preenchidos com os valores atuais. Edite para simular outro cenário.',
+    seletor: '[data-tutorial="sim-premissas"]',
+  },
+  {
+    titulo: 'Cenário futuro',
+    texto: 'Marque "Simular cenário futuro" para variar a Selic e o IPCA ano a ano e ver como cada produto reage a juros em queda ou em alta.',
+    seletor: '[data-tutorial="sim-cenario"]',
+  },
+  {
+    titulo: 'Resultado',
+    texto: 'Saldo bruto, imposto de renda e saldo líquido do produto escolhido.',
+    seletor: '[data-tutorial="sim-resultado"]',
+  },
+  {
+    titulo: 'Comparativo',
+    texto: 'Os mesmos aportes e prazo aplicados aos outros produtos. Edite a taxa de cada um para refletir as ofertas reais.',
+    seletor: '[data-tutorial="sim-comparativo"]',
+  },
+]
