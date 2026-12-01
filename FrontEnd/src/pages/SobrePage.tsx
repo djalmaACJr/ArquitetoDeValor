@@ -27,6 +27,19 @@ const fmtDataVersao = (iso: string) => iso.split('-').reverse().join('/')
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '8.2.0',
+    data:   '2026-11-27',
+    titulo: 'Conselho na página do ativo e relatório em PDF',
+    icone:  <FileText size={16} />,
+    itens: [
+      { t: '🧠 Avaliação do Conselho na página do ativo', d: 'a página de cada ativo mostra a nota final, o consenso dos mentores, a nota de cada um e o histórico das avaliações.' },
+      { t: '📄 Enviar relatório em PDF', d: 'quando o relatório de um FII ou empresa não é encontrado sozinho, você sobe o PDF na página do ativo ou na Análise de Relatórios. O sistema confere se o arquivo é mesmo daquele ativo, detecta o mês, recusa reenvio do mesmo PDF e analisa. O arquivo fica visível só para você.' },
+      { t: '📋 Ativos sem relatório', d: 'a Análise de Relatórios lista, mês a mês, os ativos que ainda não têm relatório, respeitando a periodicidade de cada tipo (FII mensal; ações e stocks trimestrais), com atalho para o ativo.' },
+      { t: '📖 Ler o e-mail no app', d: 'na aba E-mails, o botão “Ver e-mail completo” mostra o texto da mensagem. É opcional e vem desligado: ative em Configuração e ajuda → “Guardar o texto completo dos e-mails”. Vale só para e-mails novos de remetentes permitidos; desligar apaga os textos já guardados e eles somem no prazo de retenção.' },
+      { t: '✉️ Abrir no Gmail', d: 'outra opção da configuração: o botão “Abrir no Gmail” leva direto à mensagem na sua caixa do Gmail (conta principal do navegador). Não guarda o texto no app.' },
+    ],
+  },
+  {
     versao: '8.1.0',
     data:   '2026-11-26',
     titulo: 'Busca de ativos e Análise de Relatórios reorganizada',
@@ -505,14 +518,18 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (8.2.0) */}
+        {/* Detalhe das novidades desta versão (9.0.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🧠 Avaliação do Conselho na página do ativo', d: 'a página de cada ativo mostra a nota final, o consenso dos mentores, a nota de cada um e o histórico das avaliações.' },
-            { t: '📄 Enviar relatório em PDF', d: 'quando o relatório de um FII ou empresa não é encontrado sozinho, você sobe o PDF na página do ativo ou na Análise de Relatórios. O sistema confere se o arquivo é mesmo daquele ativo, detecta o mês, recusa reenvio do mesmo PDF e analisa. O arquivo fica visível só para você.' },
-            { t: '📋 Ativos sem relatório', d: 'a Análise de Relatórios lista, mês a mês, os ativos que ainda não têm relatório, respeitando a periodicidade de cada tipo (FII mensal; ações e stocks trimestrais), com atalho para o ativo.' },
-            { t: '📖 Ler o e-mail no app', d: 'na aba E-mails, o botão “Ver e-mail completo” mostra o texto da mensagem. É opcional e vem desligado: ative em Configuração e ajuda → “Guardar o texto completo dos e-mails”. Vale só para e-mails novos de remetentes permitidos; desligar apaga os textos já guardados e eles somem no prazo de retenção.' },
-            { t: '✉️ Abrir no Gmail', d: 'outra opção da configuração: o botão “Abrir no Gmail” leva direto à mensagem na sua caixa do Gmail (conta principal do navegador). Não guarda o texto no app.' },
+            { t: '🧮 Calculadoras em Ferramentas', d: 'as calculadoras saíram do módulo de Investimentos e agora ficam no menu lateral, em Ferramentas → Calculadoras. Os links antigos continuam funcionando.' },
+            { t: '🏦 Renda fixa e atualização monetária', d: 'simule CDB, LCI, LCA, Tesouro e outros comparando saldo bruto e líquido (IR e IOF), com cenário futuro de juros, e corrija um valor pelo IPCA entre duas datas.' },
+            { t: '🛒 À vista × parcelado', d: 'compara pagar à vista com parcelar deixando o dinheiro aplicado rendendo (custo de oportunidade): mostra os juros embutidos no parcelamento e o rendimento em que as duas opções empatam.' },
+            { t: '🏠 Alugar × comprar', d: 'compara o patrimônio de quem compra (à vista ou financiado, Price ou SAC) com o de quem aluga e aplica a diferença, e mostra a valorização do imóvel em que os dois empatam.' },
+            { t: '🧾 Calculadora financeira e antecipar parcelas', d: 'calcule valor presente, parcela, valor futuro, prazo ou taxa a partir dos outros quatro; e veja quanto se economiza em juros ao antecipar parcelas de um financiamento, comparando com deixar o dinheiro aplicado.' },
+            { t: '🟡 Simulador HP-12C', d: 'uma HP-12C na tela, com teclado, notação polonesa reversa, financeiro, VPL/TIR e amortização, mais exemplos guiados com valores que você pode alterar.' },
+            { t: '📢 Anúncios de proventos da CVM', d: 'o sistema lê os comunicados de remuneração das empresas das suas ações e, quando valor e datas são claros, já lança a projeção no extrato — sem esperar o cadastro da B3. Quando o texto é ambíguo, avisa ao entrar, com o link do documento. Também há a lista completa na aba Proventos de Relatórios.' },
+            { t: '🧾 Reclassificar na revisão da fatura', d: 'na importação de fatura, dá para mudar a categoria de um item já classificado (e vinculá-lo a um lançamento existente em seguida).' },
+            { t: '🪟 Janelas sobre os avisos de login', d: 'as gavetas de edição passaram a abrir sempre inteiras, mesmo quando um aviso de login está aberto.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

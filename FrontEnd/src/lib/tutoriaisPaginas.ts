@@ -924,7 +924,7 @@ export const TUTORIAL_INVESTIMENTOS_CONFIG: PassoTutorial[] = [
 
 export const TUTORIAL_INVESTIMENTOS_SIMULADOR: PassoTutorial[] = [
   {
-    titulo: 'Simulador de renda fixa',
+    titulo: 'Calculadora de renda fixa',
     texto: 'Simule quanto um valor rende em CDB, LCI, LCA, Tesouro e outros, e compare o saldo bruto e líquido de cada um.',
     seletor: '',
     flutuante: true,

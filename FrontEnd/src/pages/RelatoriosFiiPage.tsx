@@ -15,6 +15,8 @@ import EnviarRelatorioManual from '../components/ui/EnviarRelatorioManual'
 import RelatoriosFaltantes from '../components/ui/RelatoriosFaltantes'
 import QuadroAssembleiasFii from '../components/ui/QuadroAssembleiasFii'
 import QuadroEmailEntrada from '../components/ui/QuadroEmailEntrada'
+import QuadroAnunciosProventos from '../components/ui/QuadroAnunciosProventos'
+import type { AnuncioProvento } from '../hooks/useAnunciosProventos'
 import { useEmailEntrada } from '../hooks/useEmailEntrada'
 import { formatData } from '../lib/utils'
 import { TIPO_ATIVO_LABEL } from '../lib/constants'
@@ -194,8 +196,15 @@ export default function RelatoriosFiiPage() {
   // Aba na URL (?aba=assembleias) para o aviso de login abrir direto na aba certa.
   const [params, setParams] = useSearchParams()
   const emailsPendentes = emails.filter((m) => m.status === 'QUARENTENA').length
-  type Aba = 'relatorios' | 'assembleias' | 'emails'
-  const aba: Aba = params.get('aba') === 'assembleias' ? 'assembleias' : params.get('aba') === 'emails' ? 'emails' : 'relatorios'
+  type Aba = 'relatorios' | 'assembleias' | 'emails' | 'proventos'
+  const abaUrl = params.get('aba')
+  const aba: Aba = abaUrl === 'assembleias' || abaUrl === 'emails' || abaUrl === 'proventos' ? abaUrl : 'relatorios'
+  // Filtros de ativo valem também para os anúncios (cruzando ticker → ativo).
+  const filtrarAnuncio = (a: AnuncioProvento) => {
+    const ids = todosAtivos.filter((x) => a.tickers.includes(x.ticker)).map((x) => x.id)
+    return (!filtroTipo || ids.some((id) => tipoDoAtivo.get(id) === filtroTipo)) &&
+      (!filtroFii || ids.includes(filtroFii)) && (!filtroMes || mesDe(a.data_entrega) === filtroMes)
+  }
   // Dentro de "Relatórios": a lista de análises x a configuração (análise automática e "Analisar agora").
   const [sub, setSub] = useState<'analises' | 'config'>('analises')
   const trocarAba = (id: Aba) => setParams(id === 'relatorios' ? {} : { aba: id }, { replace: true })
@@ -243,7 +252,7 @@ export default function RelatoriosFiiPage() {
           )}
 
           <div className="flex gap-1 border-b border-white/10" role="tablist">
-            {([['relatorios', 'Relatórios', naoLidas, 'nova(s)'], ['assembleias', 'Assembleias', assembleiasNovas, 'nova(s)'], ['emails', 'E-mails', emailsPendentes, 'p/ aprovar']] as const).map(([id, rotulo, n, sufixo]) => (
+            {([['relatorios', 'Relatórios', naoLidas, 'nova(s)'], ['assembleias', 'Assembleias', assembleiasNovas, 'nova(s)'], ['emails', 'E-mails', emailsPendentes, 'p/ aprovar'], ['proventos', 'Proventos', 0, '']] as const).map(([id, rotulo, n, sufixo]) => (
               <button key={id} role="tab" aria-selected={aba === id} onClick={() => trocarAba(id)}
                 className="px-4 py-2 text-[14px] font-medium -mb-px border-b-2 transition-colors"
                 style={{ color: aba === id ? '#fff' : MUTED, borderColor: aba === id ? '#3b82f6' : 'transparent' }}>
@@ -252,7 +261,9 @@ export default function RelatoriosFiiPage() {
             ))}
           </div>
 
-          {aba === 'emails' ? (
+          {aba === 'proventos' ? (
+            <QuadroAnunciosProventos filtro={filtrarAnuncio} />
+          ) : aba === 'emails' ? (
             <QuadroEmailEntrada avisar={showToast} filtro={filtrosAtivos ? filtrarEmail : undefined} onMostrarTodos={limparFiltros} />
           ) : aba === 'assembleias' ? (
             <QuadroAssembleiasFii fiis={fiisEmCarteira.filter((a) => a.tipo_ativo === 'FII')} avisar={showToast} filtro={filtrosAtivos ? filtrarAssembleia : undefined} onMostrarTodos={limparFiltros} />

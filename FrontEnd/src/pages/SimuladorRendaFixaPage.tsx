@@ -9,9 +9,10 @@ import {
 import { Line } from 'react-chartjs-2'
 import type { ChartData, ChartOptions } from 'chart.js'
 import { RotateCcw } from 'lucide-react'
-import InvestimentosNav from '../components/ui/InvestimentosNav'
 import BotaoAjuda from '../components/ui/BotaoAjuda'
 import TutorialTour from '../components/ui/TutorialTour'
+import CalculadorasAbas from '../components/ui/CalculadorasAbas'
+import { ICONE_RENDA_FIXA } from '../lib/iconesCalculadoras'
 import RendimentoDiario from '../components/ui/RendimentoDiario'
 import { Input, InputMoeda, Segmented, SelectDark, Field } from '../components/ui/shared'
 import { useSimuladorRendaFixa } from '../hooks/useSimuladorRendaFixa'
@@ -78,7 +79,7 @@ export default function SimuladorRendaFixaPage() {
   const prazoAbaixoDoMinimo = emDias && form.prazo < 30
 
   useRegistrarContextoIA(useMemo(() => ({
-    titulo: 'Investimentos · Simulador de renda fixa',
+    titulo: 'Ferramentas · Calculadoras · Renda fixa',
     descricao: 'Simulação de rendimento bruto e líquido de renda fixa, comparando produtos',
     dados: {
       prazo_meses: entrada.meses, valor_inicial: entrada.valorInicial, aporte_mensal: entrada.aporteMensal,
@@ -129,9 +130,9 @@ export default function SimuladorRendaFixaPage() {
 
   return (
     <div className="p-5">
-      <InvestimentosNav />
+      <CalculadorasAbas />
       <div className="flex items-center gap-2 mb-1">
-        <h1 className="text-[19px] font-semibold text-white">Simulador de renda fixa</h1>
+        <h1 className="text-[19px] font-semibold text-white flex items-center gap-2"><ICONE_RENDA_FIXA size={20} className="text-av-green" aria-hidden="true" />Calculadoras</h1>
         <BotaoAjuda titulo="Como funciona">
           <p>Informe o valor, o prazo e o produto. Mostramos o saldo bruto e líquido e comparamos com os outros produtos, com os <b>mesmos aportes e prazo</b>.</p>
           <p>O IR regressivo é calculado <b>por aporte</b>. LCI, LCA, CRI/CRA e debêntures incentivadas são isentos para pessoa física.</p>

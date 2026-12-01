@@ -52,6 +52,7 @@ import { rotaEmailEntrada } from "./emailEntrada.ts";
 import { rotaAlertasFii } from "./alertasFii.ts";
 import { rotaCvmFiiCron } from "./cvm.ts";
 import { rotaCvmAcoesCron } from "./cvmAcoes.ts";
+import { rotaAnunciosProventosCron, rotaAnunciosProventos } from "./anunciosProventos.ts";
 import { rotaChatMentor } from "./chatMentor.ts";
 import {
   rotaMigrarConta, rotaImportar, rotaAtualizarAtivos, rotaNormalizarTesouro, rotaRestaurar,
@@ -144,6 +145,14 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
     catch (e) { logError("Handler cvm-acoes-cron", e); return erro("Erro interno", 500); }
   }
 
+  // Job do servidor: lê anúncios de proventos de ações na CVM (IPE) e provisiona
+  // PROJECAO quando a extração é inequívoca — à frente do cadastro da B3.
+  // Sem JWT — x-cron-secret. Ver anunciosProventos.ts.
+  if (recurso === "anuncios-proventos-cron") {
+    try { return await executarComLogDeCron("anuncios-proventos-diario", () => rotaAnunciosProventosCron(req, m)); }
+    catch (e) { logError("Handler anuncios-proventos-cron", e); return erro("Erro interno", 500); }
+  }
+
   const auth = await autenticar(req);
   if (auth instanceof Response) return auth;
   const userId = auth;
@@ -195,6 +204,8 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
       case "relatorios-fii":  return await rotaRelatoriosFii(c, req, m, userId);
       case "assembleias-fii": return await rotaAssembleiasFii(c, req, m, userId);
       case "email-entrada": return await rotaEmailEntrada(c, req, m, userId);
+      // Sempre o próprio usuário (nunca o contexto de um dono): aviso informativo de login.
+      case "anuncios-proventos": return await rotaAnunciosProventos(c, m, userId, new URL(req.url).searchParams.get("todos") === "1");
       case "alertas-fii": {
         const ctx = await resolverContexto(req, c, userId, ["INVESTIMENTOS"]);
         if (ctx instanceof Response) return ctx;

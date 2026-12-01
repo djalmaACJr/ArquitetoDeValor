@@ -9,6 +9,7 @@ import AvisoAnaliseRelatorio from '../ui/AvisoAnaliseRelatorio'
 import AvisoAssembleiaFii from '../ui/AvisoAssembleiaFii'
 import AvisoFiiMigracao from '../ui/AvisoFiiMigracao'
 import AvisoDataComProxima from '../ui/AvisoDataComProxima'
+import AvisoAnuncioProvento from '../ui/AvisoAnuncioProvento'
 import AvisoRevogacaoAgregado from '../ui/AvisoRevogacaoAgregado'
 import AvisoAgregadoAceitou from '../ui/AvisoAgregadoAceitou'
 import AvisoAgregadoSaiu from '../ui/AvisoAgregadoSaiu'
@@ -222,6 +223,8 @@ export default function AppLayout() {
         <Arrastavel><AvisoFiiMigracao /></Arrastavel>
         {/* Ativos da carteira com Data COM próxima (próximos dias) */}
         <Arrastavel><AvisoDataComProxima /></Arrastavel>
+        {/* Anúncio de remuneração (CVM) de ação da carteira que não virou projeção (texto ambíguo) */}
+        <Arrastavel><AvisoAnuncioProvento /></Arrastavel>
         {/* Algum dono revogou meu acesso de agregado desde a última vez que vi */}
         <Arrastavel><AvisoRevogacaoAgregado /></Arrastavel>
         {/* Dono: alguém aceitou meu convite de compartilhamento */}

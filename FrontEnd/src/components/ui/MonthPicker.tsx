@@ -130,6 +130,7 @@ export function MonthPicker({ value, onChange, min, max, className = '', onHover
           <div className="flex items-center justify-between mb-3">
             <button
               onClick={() => setAnoGrid(a => a - 1)}
+              aria-label="Ano anterior"
               className="p-1 rounded-md hover:bg-blue-400/15 text-blue-300 transition-colors"
             >
               <ChevronLeft size={14} />
@@ -137,6 +138,7 @@ export function MonthPicker({ value, onChange, min, max, className = '', onHover
             <span className="text-[17px] font-bold text-white">{anoGrid}</span>
             <button
               onClick={() => setAnoGrid(a => a + 1)}
+              aria-label="Próximo ano"
               className="p-1 rounded-md hover:bg-blue-400/15 text-blue-300 transition-colors"
             >
               <ChevronRight size={14} />

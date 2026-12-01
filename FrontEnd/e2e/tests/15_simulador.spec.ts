@@ -10,8 +10,8 @@ async function abrirSimulador(page: Page) {
   await page.route(
     (url) => url.pathname.endsWith('/rest/v1/usuarios') && url.search.includes('select=tutoriais_vistos'),
     (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ tutoriais_vistos: { 'tour-investimentos-simulador-v1': true } }) }))
-  await page.goto('/investimentos/simulador')
-  await expect(page.getByRole('heading', { name: /simulador de renda fixa/i })).toBeVisible({ timeout: 10_000 })
+  await page.goto('/calculadoras')
+  await expect(page.getByRole('heading', { name: /^calculadoras$/i })).toBeVisible({ timeout: 10_000 })
 }
 
 // Os índices do BCB chegam depois do 1º render e mudam o resultado: só lê quando ficar estável.
@@ -26,17 +26,28 @@ async function lerResultadoEstavel(page: Page): Promise<string> {
   return anterior
 }
 
+// Calendário de mês/ano (MonthPicker): abre, navega até o ano e clica no mês.
+async function escolherMes(page: Page, campo: 'mes-inicial' | 'mes-final', ano: number, mes: string) {
+  const c = page.getByTestId(campo)
+  await c.getByRole('button').nth(1).click()
+  const anoGrid = c.locator('span', { hasText: /^\d{4}$/ })
+  for (let i = 0; i < 40 && Number(await anoGrid.innerText()) !== ano; i++) {
+    await c.getByRole('button', { name: Number(await anoGrid.innerText()) > ano ? 'Ano anterior' : 'Próximo ano' }).click()
+  }
+  await c.getByRole('button', { name: mes, exact: true }).click()
+}
+
 const resultado = (page: Page) => page.locator('[data-tutorial="sim-resultado"]')
 const comparativo = (page: Page) => page.locator('[data-tutorial="sim-comparativo"]')
 
-test.describe('Simulador de renda fixa', () => {
+test.describe('Calculadoras (renda fixa e atualização monetária)', () => {
 
-  test('E2E-SIM01 — abre pelo menu do módulo e mostra o resultado padrão (CDB, 24 meses)', async ({ page }) => {
+  test('E2E-SIM01 — abre por Ferramentas no menu lateral e mostra o resultado padrão (CDB, 24 meses)', async ({ page }) => {
     const erros = vigiarErrosDeRender(page)
-    await page.goto('/investimentos')
-    await page.getByRole('link', { name: 'Simulador' }).click()
-    await expect(page).toHaveURL(/\/investimentos\/simulador/)
-    await expect(page.getByRole('heading', { name: /simulador de renda fixa/i })).toBeVisible()
+    await page.goto('/importexport')   // grupo Ferramentas já expandido nesta rota
+    await page.getByRole('link', { name: 'Calculadoras', exact: true }).first().click()
+    await expect(page).toHaveURL(/\/calculadoras$/)
+    await expect(page.getByRole('heading', { name: /^calculadoras$/i })).toBeVisible()
     await expect(resultado(page).getByText(/CDB em 24 meses/)).toBeVisible()
     await expect(resultado(page).getByText('Saldo bruto', { exact: true })).toBeVisible()
     await expect(resultado(page).getByText('Saldo líquido', { exact: true })).toBeVisible()
@@ -164,5 +175,61 @@ test.describe('Simulador de renda fixa', () => {
     // voltar para a aba de resultado
     await page.getByRole('button', { name: 'Resultado', exact: true }).click()
     await expect(resultado(page)).toBeVisible()
+  })
+
+  test('E2E-SIM10 — aba Atualização monetária: corrige o valor pelo IPCA entre duas datas', async ({ page }) => {
+    await abrirSimulador(page)
+    await page.getByRole('link', { name: 'Atualização monetária' }).click()
+    await expect(page).toHaveURL(/atualizacao-monetaria/)
+    const valorAtualizado = page.getByTestId('valor-atualizado')
+    await expect(valorAtualizado).toBeVisible({ timeout: 15_000 })
+
+    // padrão: termina no último mês com IPCA oficial (sem estimativa)
+    const cobertura = await page.getByTestId('atualizacao-cobertura').innerText()
+    const ultimo = cobertura.match(/a (\d{2}\/\d{4})\./)![1]
+    await expect(page.getByTestId('atualizacao-resultado')).toContainText(`Valor atualizado em ${ultimo}`)
+    await expect(page.getByText('projetado', { exact: true })).toHaveCount(0)
+
+    // o mês inicial não pode ser anterior ao 1º mês que temos no banco: 2005 fica desabilitado
+    const ini = page.getByTestId('mes-inicial')
+    await ini.getByRole('button').nth(1).click()
+    for (let i = 0; i < 40 && Number(await ini.locator('span', { hasText: /^\d{4}$/ }).innerText()) > 2005; i++) await ini.getByRole('button', { name: 'Ano anterior' }).click()
+    await expect(ini.getByRole('button', { name: 'Dez', exact: true })).toBeDisabled()
+    await ini.getByRole('button').nth(1).click()   // fecha
+
+    // jan/2020 → dez/2020 (12 meses): IPCA de 2020 ≈ 4,5%; R$ 1.000 viram algo entre R$ 1.030 e R$ 1.060
+    await escolherMes(page, 'mes-inicial', 2020, 'Jan')
+    await escolherMes(page, 'mes-final', 2020, 'Dez')
+    // agrupado por ano: 1 linha de ano; os 12 meses só aparecem ao expandir
+    await expect(page.getByTestId('atualizacao-ano')).toHaveCount(1)
+    await expect(page.getByTestId('atualizacao-mes')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Expandir 2020' }).click()
+    await expect(page.getByTestId('atualizacao-mes')).toHaveCount(12)
+    await page.getByRole('button', { name: 'Recolher 2020' }).click()
+    await expect(page.getByTestId('atualizacao-mes')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Expandir tudo' }).click()
+    await expect(page.getByTestId('atualizacao-mes')).toHaveCount(12)
+    const texto = (await valorAtualizado.innerText()).replace(/[^0-9,]/g, '').replace(',', '.')
+    expect(Number(texto)).toBeGreaterThan(1030)
+    expect(Number(texto)).toBeLessThan(1060)
+    await expect(page.getByTestId('inflacao-acumulada')).toContainText('%')
+
+    // mesmo mês: corrige só a inflação desse mês
+    await escolherMes(page, 'mes-final', 2020, 'Jan')
+    await expect(page.getByTestId('atualizacao-mes')).toHaveCount(1)   // o mês inicial conta
+
+    // mês futuro: estimativa (marcado como projetado)
+    await escolherMes(page, 'mes-final', new Date().getFullYear() + 1, 'Dez')
+    await expect(page.getByTestId('atualizacao-resultado')).toContainText('estimativa')
+    await page.getByRole('button', { name: 'Expandir tudo' }).click()
+    await expect(page.getByText('projetado', { exact: true }).first()).toBeVisible()
+
+    // período invertido mostra aviso
+    await escolherMes(page, 'mes-final', 2019, 'Dez')
+    await expect(page.getByTestId('atualizacao-resultado')).toContainText('posterior ao mês inicial')
+
+    // volta para a aba de renda fixa pela aba
+    await page.getByRole('link', { name: 'Renda fixa', exact: true }).click()
+    await expect(page.getByRole('heading', { name: /^calculadoras$/i })).toBeVisible()
   })
 })
