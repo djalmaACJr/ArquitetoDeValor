@@ -540,6 +540,14 @@ function Sandbox({ id }: { id: string }) {
   // itemId = item-alvo (null = aplica em todos os selecionados)
   const [novaCatCtx, setNovaCatCtx] = useState<{ itemId: string | null } | null>(null)
 
+  // ── Estado – Reclassificar item (fase de revisão/preview) ───
+  const [reclassModal, setReclassModal] = useState<{ itemId: string } | null>(null)
+  const [reclassCat,   setReclassCat]   = useState('')
+  const [reclassBusy,  setReclassBusy]  = useState(false)
+  // Incrementa pra forçar o rebuild dos grupos (modo CATEGORIA) a partir do
+  // estado persistido depois de mover um item de categoria.
+  const [regrupar, setRegrupar] = useState(0)
+
   const toast = (msg: string) => { setFeedback(msg); setTimeout(() => setFeedback(null), 3500) }
 
   // ── Efeito: sugestão automática ao carregar ─────────────────
@@ -609,7 +617,7 @@ function Sandbox({ id }: { id: string }) {
     const conta = contas.find(c => c.conta_id === sessao.conta_id)
     setGrupos(initGrupos(sessao.itens ?? [], catPorId, conta?.nome ?? 'Fatura', separarPorCartao))
     setSelGrupo(new Map())
-  }, [modoImportacao, separarPorCartao]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modoImportacao, separarPorCartao, regrupar]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Dados derivados ─────────────────────────────────────────
   const catPorId = useMemo(() => new Map(categorias.map(c => [c.id, c])), [categorias])
@@ -1017,6 +1025,46 @@ function Sandbox({ id }: { id: string }) {
       })
     }
     setVincularModal(null)
+  }
+
+  // ── Handler – Reclassificar item já classificado ─────────────
+  // Muda a categoria de UM item e descarta o que dependia da categoria antiga
+  // (vínculo com lançamento existente e grupo customizado). Com `vincular`,
+  // abre em seguida o modal de vínculo apontando pro item (REGISTRO) ou pra
+  // um grupo novo só com ele (CATEGORIA — mesmo mecanismo do "Separar e vincular").
+  const abrirReclassificar = (itemId: string) => {
+    const it = itens.find(i => i.id === itemId)
+    setReclassCat(it?.categoria_escolhida_id ?? '')
+    setReclassModal({ itemId })
+  }
+
+  const confirmarReclassificar = async (vincular: boolean) => {
+    if (!reclassModal || !reclassCat || reclassBusy) return
+    const { itemId } = reclassModal
+    const it = itens.find(i => i.id === itemId)
+    if (!it) return
+    setReclassBusy(true)
+    const novoGrupo = modoImportacao === 'CATEGORIA' && vincular
+      ? `sep-${crypto.randomUUID()}` : null
+    const r = await editarItem(itemId, {
+      categoria_escolhida_id: reclassCat,
+      transacao_existente_id: null,
+      grupo_chave:            novoGrupo,
+      descricao_override:     modoImportacao === 'CATEGORIA'
+        ? (novoGrupo ? stripParcela(it.descricao) : null)
+        : it.descricao_override,
+      decisao:                novoGrupo ? 'CRIAR' : 'PENDENTE',
+    })
+    setReclassBusy(false)
+    if (!r.ok) { toast(r.erro ?? 'Falha ao reclassificar.'); return }
+    setReclassModal(null)
+    setDecisaoOverride(prev => { const n = new Map(prev); n.delete(itemId); return n })
+    if (modoImportacao === 'CATEGORIA') setRegrupar(n => n + 1)
+    toast(`Reclassificado para "${catPorId.get(reclassCat)?.descricao ?? ''}".`)
+    if (vincular) {
+      if (novoGrupo) abrirVincular({ grupoId: novoGrupo })
+      else           abrirVincular({ itemId })
+    }
   }
 
   // ── Handlers – Nova Categoria ────────────────────────────────
@@ -1844,6 +1892,14 @@ function Sandbox({ id }: { id: string }) {
                                   🔗 Vincular…
                                 </button>
                               )}
+                              {emAnalise && (
+                                <button
+                                  onClick={() => abrirReclassificar(l.chave)}
+                                  className="text-[11px] px-2 py-0.5 rounded-md border border-white/10 hover:bg-av-green/10 hover:border-av-green/30 transition-colors text-left"
+                                  style={{ color: '#8b92a8' }}>
+                                  🏷 Reclassificar…
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -2065,6 +2121,15 @@ function Sandbox({ id }: { id: string }) {
                             ? `−${formatBRL(Number(it.valor))}`
                             : formatBRL(Number(it.valor))}
                         </span>
+                        {emAnalise && (
+                          <button
+                            onClick={() => abrirReclassificar(it.id)}
+                            title="Reclassificar este item (e vincular, se precisar)"
+                            className="text-[11px] px-1.5 py-0.5 rounded-md border border-white/10 hover:bg-av-green/10 hover:border-av-green/30 transition-colors flex-none"
+                            style={{ color: '#8b92a8' }}>
+                            🏷 Reclassificar
+                          </button>
+                        )}
                       </div>
                     ))}
 
@@ -2170,6 +2235,94 @@ function Sandbox({ id }: { id: string }) {
           onFechar={() => setNovaCatCtx(null)}
         />
       )}
+
+      {/* ══ Modal: reclassificar item ════════════════════════════ */}
+      {reclassModal && (() => {
+        const it = itens.find(i => i.id === reclassModal.itemId)
+        if (!it) return null
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+            <div className="w-full max-w-md rounded-xl border border-white/10 shadow-2xl"
+              style={{ background: '#1a1f2e' }}>
+              <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+                <h3 className="text-[16px] font-semibold" style={{ color: '#e8eaf0' }}>
+                  Reclassificar item
+                </h3>
+                <button onClick={() => setReclassModal(null)}
+                  className="p-1 rounded hover:bg-white/10 transition-colors"
+                  style={{ color: '#8b92a8' }}>
+                  <XCircle size={18} />
+                </button>
+              </div>
+              <div className="px-4 py-3 border-b border-white/10"
+                style={{ background: 'rgba(77,166,255,0.06)' }}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-semibold leading-snug" style={{ color: '#e8eaf0' }}>
+                      {stripParcela(it.descricao)}
+                    </p>
+                    <p className="text-[12px] mt-0.5" style={{ color: '#8b92a8' }}>
+                      {new Date(it.data_compra + 'T00:00').toLocaleDateString('pt-BR')}
+                      {' · '}📂 {catPorId.get(it.categoria_escolhida_id ?? '')?.descricao ?? '—'}
+                    </p>
+                  </div>
+                  <span className="text-[14px] font-mono flex-none font-semibold" style={{ color: '#e8eaf0' }}>
+                    {formatBRL(Number(it.valor))}
+                  </span>
+                </div>
+              </div>
+              <div className="px-4 py-3">
+                <label className="text-[12px] mb-1 block" style={{ color: '#8b92a8' }}>Nova categoria</label>
+                <select
+                  autoFocus
+                  value={reclassCat}
+                  onChange={e => setReclassCat(e.target.value)}
+                  className="w-full rounded-lg px-3 py-2 text-[14px] border border-white/10 outline-none focus:border-av-green/50"
+                  style={{ background: '#0d1117', color: '#e8eaf0' }}>
+                  <option value="" style={{ background: '#0d1117' }}>— escolher categoria —</option>
+                  {catsPai.map(p => {
+                    const filhos = catsSub.filter(s => s.id_pai === p.id)
+                    if (filhos.length > 0) return (
+                      <optgroup key={p.id} label={p.descricao}>
+                        {filhos.map(f => (
+                          <option key={f.id} value={f.id} style={{ background: '#0d1117' }}>{f.descricao}</option>
+                        ))}
+                      </optgroup>
+                    )
+                    return <option key={p.id} value={p.id} style={{ background: '#0d1117' }}>{p.descricao}</option>
+                  })}
+                </select>
+                <p className="text-[11px] mt-2" style={{ color: '#8b92a8' }}>
+                  O vínculo atual com lançamento existente (se houver) é desfeito.
+                  {modoImportacao === 'CATEGORIA' && ' Ao vincular, o item vira um lançamento separado.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-end gap-2 px-4 py-3 border-t border-white/10">
+                <button
+                  onClick={() => setReclassModal(null)}
+                  className="px-3 py-1.5 text-[14px] rounded-lg border border-white/10 hover:border-white/30 transition-colors"
+                  style={{ color: '#8b92a8' }}>
+                  Cancelar
+                </button>
+                <button
+                  onClick={() => confirmarReclassificar(false)}
+                  disabled={!reclassCat || reclassBusy}
+                  className="px-3 py-1.5 text-[14px] rounded-lg border border-av-green/40 hover:bg-av-green/10 transition-colors disabled:opacity-40"
+                  style={{ color: '#00c896' }}>
+                  Reclassificar
+                </button>
+                <button
+                  onClick={() => confirmarReclassificar(true)}
+                  disabled={!reclassCat || reclassBusy}
+                  className="px-3 py-1.5 text-[14px] rounded-lg bg-av-green font-semibold hover:bg-av-green/90 transition-colors disabled:opacity-40"
+                  style={{ color: '#0a0f1a' }}>
+                  🔗 Reclassificar e vincular…
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* ══ Modal: vincular transação existente ══════════════════ */}
       {vincularModal && (

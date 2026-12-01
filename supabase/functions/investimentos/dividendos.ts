@@ -697,6 +697,9 @@ export async function upsertDividendoProvisionado(admin: Db, p: {
   // outro motivo (valor/data mudou), mas sozinha NÃO conta como "novidade"
   // de login (só valor/data de pagamento disparam isso).
   dataCom?: string | null;
+  // Só reconcilia com a projeção de MESMA data de pagamento (ignora a tolerância de ±5 dias).
+  // Para fontes que sabem que o evento é distinto dos já existentes (anúncios da CVM).
+  semTolerancia?: boolean;
 }): Promise<"criado" | "atualizado" | "ignorado" | { erro: string }> {
   // Dividendo por cota (rate da fonte) na moeda do lançamento; usado por DY/YoC.
   const vpc = p.valorPorCota != null && Number.isFinite(p.valorPorCota) && p.valorPorCota > 0
@@ -756,7 +759,7 @@ export async function upsertDividendoProvisionado(admin: Db, p: {
   const diasEntre = (a: string, b: string) => Math.abs((Date.parse(a) - Date.parse(b)) / 86400000);
   const proximas = projecoesDoMes.filter((d) =>
     diasEntre(String(d.data_pagamento).slice(0, 10), p.payDate) <= TOLERANCIA_DIAS_REVISAO);
-  const existente = exata ?? (proximas.length === 1 ? proximas[0] : undefined);
+  const existente = exata ?? (!p.semTolerancia && proximas.length === 1 ? proximas[0] : undefined);
 
   // Já existe um registro NÃO-projeção (pago/pendente pelo usuário, ou
   // dividendo sem transação) para esta MESMA data de pagamento: não mexe,

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, List, CreditCard, Tag, Target,
   ArrowLeftRight, FileText, Moon, Sun, LogOut,
   ChevronLeft, ChevronRight, ChevronDown, Settings, GitCompare, Repeat2, TrendingUp, X,
-  Receipt,
+  Receipt, Calculator,
 } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuth } from '../../hooks/useAuth'
@@ -110,6 +110,7 @@ const navFerramentas: NavItem[] = [
     children: [
       { to: '/importexport',     icon: <ArrowLeftRight size={13}/>, label: 'Gerenciar dados' },
       { to: '/importar-fatura',  icon: <Receipt size={13}/>,        label: 'Importação de Fatura' },
+      { to: '/calculadoras',     icon: <Calculator size={13}/>,     label: 'Calculadoras' },
     ],
   },
 ]

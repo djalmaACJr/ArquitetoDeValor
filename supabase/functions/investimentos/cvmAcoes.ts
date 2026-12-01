@@ -64,7 +64,7 @@ export function raizDoTicker(ticker: string): string {
 }
 
 // ── FCA: ticker-raiz → CNPJ_CIA ───────────────────────────────────────────
-async function buscarFcaDoAno(ano: number): Promise<Map<string, string>> {
+export async function buscarFcaDoAno(ano: number): Promise<Map<string, string>> {
   const url = `${CVM_FCA_BASE}/fca_cia_aberta_${ano}.zip`;
   const zip = await baixarZip(url);
   const valorMobCsv = await lerCsvDoZip(zip, `fca_cia_aberta_valor_mobiliario_${ano}.csv`, url);

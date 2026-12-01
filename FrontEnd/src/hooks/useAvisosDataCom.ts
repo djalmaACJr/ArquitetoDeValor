@@ -22,7 +22,7 @@ import { hojeLocal, dataParaYMD } from '../lib/utils'
 import { useAuth } from './useAuth'
 import { useDividendos } from './useDividendos'
 
-const DIAS_JANELA = 5
+const DIAS_JANELA = 7
 
 export interface AvisoDataComItem {
   ativo_id:        string

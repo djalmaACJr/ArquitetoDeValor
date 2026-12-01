@@ -36,6 +36,13 @@ const ConfiguracoesInvestimentosPage = lazy(() => import('./pages/ConfiguracoesI
 const QuestionariosInvestimentosPage = lazy(() => import('./pages/QuestionariosInvestimentosPage'))
 const AtivosInvestimentosPage = lazy(() => import('./pages/AtivosInvestimentosPage'))
 const AvaliacoesInvestimentosPage = lazy(() => import('./pages/AvaliacoesInvestimentosPage'))
+const SimuladorRendaFixaPage = lazy(() => import('./pages/SimuladorRendaFixaPage'))
+const AtualizacaoMonetariaPage = lazy(() => import('./pages/AtualizacaoMonetariaPage'))
+const ParceladoVistaPage = lazy(() => import('./pages/ParceladoVistaPage'))
+const AluguelCompraPage = lazy(() => import('./pages/AluguelCompraPage'))
+const CalculadoraFinanceiraPage = lazy(() => import('./pages/CalculadoraFinanceiraPage'))
+const AntecipacaoParcelasPage = lazy(() => import('./pages/AntecipacaoParcelasPage'))
+const Hp12cPage = lazy(() => import('./pages/Hp12cPage'))
 const ConselhoInvestimentosPage = lazy(() => import('./pages/ConselhoInvestimentosPage'))
 const RelatoriosFiiPage = lazy(() => import('./pages/RelatoriosFiiPage'))
 const DetalheInvestimentoPage = lazy(() => import('./pages/DetalheInvestimentoPage'))
@@ -76,6 +83,13 @@ function FallbackPagina() {
       <LoadingMascoteEstatico texto="Carregando…" size={130} />
     </div>
   )
+}
+
+// As calculadoras saíram do módulo de Investimentos (agora em Ferramentas): links antigos
+// /investimentos/calculadoras[/x] continuam funcionando e vão para /calculadoras[/x].
+function RedirecionarCalculadoras() {
+  const { pathname, search } = useLocation()
+  return <Navigate to={pathname.replace(/^\/investimentos\/calculadoras/, '/calculadoras') + search} replace />
 }
 
 export default function App() {
@@ -127,6 +141,14 @@ export default function App() {
             <Route path="investimentos/questionarios" element={<QuestionariosInvestimentosPage/>}/>
             <Route path="investimentos/ativos" element={<AtivosInvestimentosPage/>}/>
             <Route path="investimentos/avaliacoes" element={<AvaliacoesInvestimentosPage/>}/>
+            <Route path="calculadoras" element={<SimuladorRendaFixaPage/>}/>
+            <Route path="investimentos/calculadoras/*" element={<RedirecionarCalculadoras/>}/>
+            <Route path="calculadoras/atualizacao-monetaria" element={<AtualizacaoMonetariaPage/>}/>
+            <Route path="calculadoras/parcelado-vista" element={<ParceladoVistaPage/>}/>
+            <Route path="calculadoras/aluguel-compra" element={<AluguelCompraPage/>}/>
+            <Route path="calculadoras/financeira" element={<CalculadoraFinanceiraPage/>}/>
+            <Route path="calculadoras/antecipacao" element={<AntecipacaoParcelasPage/>}/>
+            <Route path="calculadoras/hp12c" element={<Hp12cPage/>}/>
             <Route path="investimentos/conselho" element={<ConselhoInvestimentosPage/>}/>
             <Route path="investimentos/relatorios" element={<RelatoriosFiiPage/>}/>
             <Route path="investimentos/ativos/:id" element={<DetalheInvestimentoPage/>}/>

@@ -5,7 +5,7 @@
 // 2º nível (Y): Correções/Hotfixes (ex: 1.0.0, 1.1.0, 1.2.0) 
 // 3º nível (Z): Tentativas (ex: 1.1.1, 1.1.2)
 
-export const APP_VERSION = "8.2.0"
+export const APP_VERSION = "9.0.0"
 
 export const getVersionInfo = () => ({
   version: APP_VERSION,
@@ -19,8 +19,8 @@ export const getVersionInfo = () => ({
     // Data de lançamento (AAAA-MM-DD) — exibida em Sobre › Versão atual.
     // Ao subir a versão, mova a data/descrição antigas para VERSOES_ANTERIORES
     // em FrontEnd/src/pages/SobrePage.tsx.
-    date: "2026-11-27",
-    description: "Novo: Conselho e envio de relatório em PDF na página do ativo, quadro de ativos sem relatório e leitura opcional do texto completo dos e-mails de entrada (com atalho para o Gmail)"
+    date: "2026-12-01",
+    description: "Novo: calculadoras em Ferramentas (à vista × parcelado, alugar × comprar, financeira, antecipar parcelas e simulador HP-12C) e anúncios de proventos da CVM lançados como projeção no extrato"
   }
 })
 

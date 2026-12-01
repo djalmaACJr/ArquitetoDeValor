@@ -1283,7 +1283,7 @@ export default function DetalheInvestimentoPage() {
                       className="flex items-center justify-center h-6 w-6 rounded-md border border-white/10 text-white/70
                                  hover:bg-white/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     >
-                      <ChevronLeft size={13} />
+                      <ChevronRight size={13} />
                     </button>
                     <span className="text-[11px] whitespace-nowrap" style={{ color: MUTED }}>
                       Página {divPaginacao.pagina + 1}/{divPaginacao.totalPaginas}
@@ -1296,7 +1296,7 @@ export default function DetalheInvestimentoPage() {
                       className="flex items-center justify-center h-6 w-6 rounded-md border border-white/10 text-white/70
                                  hover:bg-white/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                     >
-                      <ChevronRight size={13} />
+                      <ChevronLeft size={13} />
                     </button>
                   </div>
                 )}
@@ -1744,7 +1744,7 @@ export default function DetalheInvestimentoPage() {
                           className="flex items-center justify-center h-6 w-6 rounded-md border border-white/10 text-white/70
                                      hover:bg-white/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         >
-                          <ChevronLeft size={13} />
+                          <ChevronRight size={13} />
                         </button>
                         <span className="text-[11px] whitespace-nowrap" style={{ color: MUTED }}>
                           Página {paginaOperacoesEfetiva + 1}/{totalPaginasOperacoes}
@@ -1757,7 +1757,7 @@ export default function DetalheInvestimentoPage() {
                           className="flex items-center justify-center h-6 w-6 rounded-md border border-white/10 text-white/70
                                      hover:bg-white/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         >
-                          <ChevronRight size={13} />
+                          <ChevronLeft size={13} />
                         </button>
                       </div>
                     )}

@@ -2,6 +2,7 @@
 // Para mudar o Drawer (ex: trocar por modal), edite só este arquivo.
 // Todas as páginas que importam daqui refletem automaticamente.
 import React, { useState, useEffect, useRef, Children, isValidElement } from 'react'
+import { createPortal } from 'react-dom'
 import * as RadixSelect from '@radix-ui/react-select'
 import { X, Check, ChevronDown } from 'lucide-react'
 import { formatBRL, parsearValorBR } from '../../lib/utils'
@@ -111,7 +112,10 @@ export function Drawer({
     return () => { document.body.style.overflow = '' }
   }, [open])
 
-  return (
+  // Portal no body: um ancestral com `transform` (ex.: o card arrastável dos
+  // avisos de login) vira o "containing block" dos `fixed` filhos e o drawer
+  // aparecia pequeno e deslocado.
+  return createPortal(
     <>
       <div onClick={fecharAoClicarFora ? onClose : undefined}
         style={{ pointerEvents: open ? 'auto' : 'none', opacity: open ? 1 : 0 }}
@@ -154,7 +158,8 @@ export function Drawer({
           </div>
         )}
       </div>
-    </>
+    </>,
+    document.body,
   )
 }
 
