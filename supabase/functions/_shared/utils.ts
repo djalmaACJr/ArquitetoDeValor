@@ -226,6 +226,10 @@ export async function executarComLogDeCron(
   const inicio = Date.now();
   try {
     const resp = await fn();
+    // Chamada recusada ANTES de executar o job (sem/ com x-cron-secret errado → 401/403; método errado → 405)
+    // não é uma execução do cron: logar viraria um "erro" falso — e alerta ao admin — para qualquer
+    // requisição pública à URL da função (achado jul/dez-2026, smoke de deploy sem o segredo).
+    if (resp.status === 401 || resp.status === 403 || resp.status === 405) return resp;
     const duracaoMs = Date.now() - inicio;
     let resumo: unknown = null;
     try { const corpo = await resp.clone().json(); resumo = corpo?.dados ?? corpo; } catch { /* corpo não-JSON */ }
