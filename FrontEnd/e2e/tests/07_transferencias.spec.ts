@@ -5,6 +5,9 @@ import { abrirNovoLancamento, preencherValor } from './helpers'
 test.describe('Transferências (E2E)', () => {
 
   test.beforeEach(async ({ page }) => {
+    // O card de login "Anúncio de provento (CVM)" depende da carteira da conta e
+    // fica no canto inferior direito, por cima dos botões de editar da lista.
+    await page.route('**/investimentos/anuncios-proventos*', (r) => r.fulfill({ json: { dados: [] } }))
     await page.goto('/lancamentos')
   })
 
