@@ -41,6 +41,19 @@ export interface ProdutoSim {
   custodiaIsentaAte?: number   // R$: parte do saldo isenta de custódia (Tesouro Selic: 10.000)
 }
 
+export type UnidadePrazo = 'D' | 'M' | 'A'
+
+// Converte a quantidade ao trocar a unidade do prazo: mês avulso = 30 dias, ano = 365 dias
+// (2 meses → 60 dias; 14 meses → 425 dias). Anos podem ficar fracionários (18 meses → 1,5).
+export function converterPrazo(qtd: number, de: UnidadePrazo, para: UnidadePrazo): number {
+  if (de === para || !(qtd > 0)) return qtd
+  const meses = de === 'A' ? qtd * 12 : de === 'M' ? qtd : qtd / (365 / 12)
+  if (para === 'A') return Math.round((meses / 12) * 100) / 100
+  const inteiros = Math.max(1, Math.round(meses))
+  if (para === 'M') return inteiros
+  return Math.floor(inteiros / 12) * 365 + (inteiros % 12) * 30
+}
+
 export interface EntradaSimulacao {
   valorInicial: number
   aporteMensal: number

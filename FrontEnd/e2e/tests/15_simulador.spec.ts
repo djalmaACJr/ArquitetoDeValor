@@ -82,8 +82,10 @@ test.describe('Calculadoras (renda fixa e atualização monetária)', () => {
     await expect(resultado(page).getByText(/LCI em 24 meses/)).toBeVisible()
     await expect(resultado(page).getByText('Isento', { exact: true })).toBeVisible()
 
-    await page.getByRole('spinbutton').first().fill('18')
+    // trocar a unidade converte o valor (2 anos → 24 meses)
     await page.getByRole('button', { name: 'Meses', exact: true }).click()
+    await expect(page.getByRole('spinbutton').first()).toHaveValue('24')
+    await page.getByRole('spinbutton').first().fill('18')
     await expect(resultado(page).getByText(/LCI em 18 meses/)).toBeVisible()
   })
 

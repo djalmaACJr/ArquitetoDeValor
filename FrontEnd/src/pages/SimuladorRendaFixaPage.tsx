@@ -19,7 +19,7 @@ import { useSimuladorRendaFixa } from '../hooks/useSimuladorRendaFixa'
 import { useRegistrarContextoIA } from '../context/ContextoIAContext'
 import { formatBRL, hojeLocal } from '../lib/utils'
 import { diasDeMeses, aliquotaIR, pctCdiTributadoEquivalente, mesesParaAnosMeses, diasParaAnosMeses } from '../lib/irRendaFixa'
-import { PRODUTOS_PADRAO, type BaseRendimento, type ProdutoId } from '../lib/simuladorRendaFixa'
+import { PRODUTOS_PADRAO, converterPrazo, type BaseRendimento, type ProdutoId, type UnidadePrazo } from '../lib/simuladorRendaFixa'
 import { TUTORIAL_INVESTIMENTOS_SIMULADOR } from '../lib/tutoriaisPaginas'
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Tooltip, Legend)
@@ -174,7 +174,7 @@ export default function SimuladorRendaFixaPage() {
                 <div className="w-60">
                   <Segmented value={form.prazoUnidade}
                     opcoes={[{ value: 'D', label: 'Dias' }, { value: 'M', label: 'Meses' }, { value: 'A', label: 'Anos' }]}
-                    onChange={(v) => setForm({ ...form, prazoUnidade: v as 'M' | 'A' | 'D' })} />
+                    onChange={(v) => setForm({ ...form, prazoUnidade: v as UnidadePrazo, prazo: converterPrazo(form.prazo, form.prazoUnidade, v as UnidadePrazo) })} />
                 </div>
               </div>
               <p className="text-[12.5px] mt-1.5" style={{ color: MUTED }} data-testid="sim-prazo-extenso">{prazoPorExtenso}</p>
