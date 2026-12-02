@@ -146,7 +146,7 @@ test.describe('Transferências (E2E)', () => {
 
     await drawer.getByRole('button', { name: /excluir/i }).click()
 
-    const modal = page.getByRole('dialog').last()
+    const modal = page.getByRole('dialog', { name: /^Excluir/ })
     await expect(modal).toBeVisible({ timeout: 5000 })
     await modal.getByRole('button', { name: /confirmar|sim|excluir/i }).click()
 
@@ -214,7 +214,7 @@ test.describe('Transferências (E2E)', () => {
           const btnExcluir = drawer.getByRole('button', { name: /excluir/i })
           if (await btnExcluir.isVisible({ timeout: 1000 }).catch(() => false)) {
             await btnExcluir.click()
-            const modal = page.getByRole('dialog').last()
+            const modal = page.getByRole('dialog', { name: /^Excluir/ })
             if (await modal.isVisible({ timeout: 3000 }).catch(() => false)) {
               await modal.getByRole('button', { name: /confirmar|sim|excluir/i }).click()
               await expect(modal).not.toBeVisible({ timeout: 10_000 })

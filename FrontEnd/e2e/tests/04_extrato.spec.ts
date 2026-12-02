@@ -161,7 +161,7 @@ test.describe('Extrato (Lançamentos)', () => {
     await drawer.getByRole('button', { name: /excluir/i }).click()
 
     // Modal de confirmação
-    const modal = page.getByRole('dialog').last()
+    const modal = page.getByRole('dialog', { name: /^Excluir/ })
     await expect(modal).toBeVisible({ timeout: 5000 })
     await modal.getByRole('button', { name: /confirmar|sim|excluir/i }).click()
 
@@ -301,7 +301,7 @@ test.describe('Extrato (Lançamentos)', () => {
 
     await drawer.getByRole('button', { name: /excluir/i }).click()
 
-    const modal = page.getByRole('dialog').last()
+    const modal = page.getByRole('dialog', { name: /^Excluir/ })
     await expect(modal).toBeVisible({ timeout: 5000 })
     await modal.getByRole('button', { name: /confirmar|sim|excluir/i }).click()
 
@@ -339,7 +339,7 @@ test.describe('Extrato (Lançamentos)', () => {
         }
 
         await drawer.getByRole('button', { name: /excluir/i }).click()
-        const modal = page.getByRole('dialog').last()
+        const modal = page.getByRole('dialog', { name: /^Excluir/ })
         if (await modal.isVisible({ timeout: 3000 }).catch(() => false)) {
           await modal.getByRole('button', { name: /confirmar|sim|excluir/i }).click()
           await expect(modal).not.toBeVisible({ timeout: 10_000 })
