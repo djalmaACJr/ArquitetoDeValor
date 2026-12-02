@@ -3,7 +3,7 @@
 > Aplicação de gestão financeira e patrimonial pessoal — contas, lançamentos, transferências, categorias, lembretes, objetivos financeiros, investimentos, importação de fatura de cartão e relatórios.
 
 ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow)
-![Testes](https://img.shields.io/badge/testes-207%20API%20%2B%2093%20E2E-brightgreen)
+![Testes](https://img.shields.io/badge/testes-Jest%20%2B%20Playwright-brightgreen)
 ![Stack](https://img.shields.io/badge/stack-React%2019%20%2B%20Supabase-blue)
 
 ---
@@ -54,37 +54,16 @@ ArquitetoDeValor/
 │
 ├── FrontEnd/                        # Aplicação React
 │   ├── src/
-│   │   ├── components/              # Componentes reutilizáveis
-│   │   │   ├── layout/              # AppLayout, Sidebar
-│   │   │   └── ui/                  # DrawerLancamento, BotaoOcultar, ModalLembrete,
-│   │   │                            # CalendarioDashboard, MultiSelect, FiltrosSalvosBtn,
-│   │   │                            # CardObjetivo, DrawerObjetivo, FiltrosObjetivos,
-│   │   │                            # DrawerAtivo, DrawerMovimentacoes, QuadroTipoAtivos,
-│   │   │                            # QuadroCorrelacao, QuadroSobreposicao, ChatMascote...
-│   │   ├── context/
-│   │   │   ├── AuthContext.tsx
-│   │   │   ├── PageStateContext.tsx # Persistência de estado entre páginas
-│   │   │   └── ContextoIAContext.tsx# Contexto da página enviado ao chat com IA
-│   │   ├── hooks/                   # useLancamentos, useContas, useCategorias,
-│   │   │                            # useLembretes, useAssistente, useObjetivos,
-│   │   │                            # useOcultarValores, useFaturasImport,
-│   │   │                            # useInvestimentosAtivos/Posicoes/Operacoes/Dashboard,
-│   │   │                            # useDividendos, usePtax, useInvAvaliacoes...
-│   │   ├── lib/                     # api.ts, supabase.ts, utils.ts, constants.ts,
-│   │   │                            # queryKeys.ts, logger.ts, questionarioAtivos.ts
-│   │   ├── pages/                   # DashboardPage, LancamentosPage, ContasPage,
-│   │   │                            # CategoriasPage, RelatoriosPage, ImportExportPage,
-│   │   │                            # PerfilPage, LoginPage, ObjetivosPage, ObjetivoDetalhe,
-│   │   │                            # InvestimentosPage, AtivosInvestimentosPage,
-│   │   │                            # DividendosPage, AvaliacoesInvestimentosPage,
-│   │   │                            # DetalheInvestimentoPage, ImportarFaturaPage,
-│   │   │                            # AssinaturasPage, ComparativoMensalPage,
-│   │   │                            # ProjecaoEconomiaPage
+│   │   ├── components/              # layout/ (AppLayout, Sidebar) e ui/ (drawers, quadros, avisos, mascotes)
+│   │   ├── context/                 # Auth, estado entre páginas, contexto enviado à IA
+│   │   ├── hooks/                   # Um hook por domínio (React Query)
+│   │   ├── lib/                     # api.ts, supabase.ts e libs de cálculo puro (calculadoras, radar, yield...)
+│   │   ├── pages/                   # Uma página por rota (inventário em CLAUDE.md)
 │   │   └── types/                   # Tipos TypeScript globais
 │   ├── e2e/                         # Testes E2E Playwright
 │   │   ├── playwright.config.ts     # Projetos: auth, data, firefox (padrão), mobile (Android, opcional)
 │   │   ├── fixtures/                # auth.json (gerado automaticamente — não commitar)
-│   │   └── tests/                   # Suites de testes (00–11 + setup + teardown)
+│   │   └── tests/                   # Suites de testes (00–15 + setup + teardown)
 │   ├── android/                     # Projeto nativo gerado pelo Capacitor (build/instalação do APK)
 │   ├── capacitor.config.ts          # appId, updateUrl OTA, publicKey de assinatura do bundle
 │   ├── scripts/publish-android-ota.mjs # Publica atualização OTA (npm run publish:ota)
@@ -109,6 +88,9 @@ ArquitetoDeValor/
 │   │   ├── chat_mascote/
 │   │   ├── version/
 │   │   ├── app_updates/             # OTA do app Android — endpoint público, sem JWT
+│   │   ├── convite/                 # Convite de cadastro por e-mail (Brevo)
+│   │   ├── auditoria/               # Consulta e retenção da trilha de auditoria
+│   │   ├── entrada_email/           # Webhook do e-mail de entrada (Resend), sem JWT
 │   │   └── limpar/
 │   └── migrations/                  # Migrations idempotentes (CREATE OR REPLACE/IF NOT EXISTS)
 │       └── Aplicados/               # Migrations já aplicadas/arquivadas
@@ -124,10 +106,11 @@ ArquitetoDeValor/
 │   ├── 07_seguranca_rls.test.ts     # Isolamento entre usuários
 │   ├── 08_seguranca_triggers.test.ts# Triggers e FK cross-user
 │   ├── 09_seguranca_rpc.test.ts     # SECURITY INVOKER RPCs
-│   ├── 10_seguranca_auth_cors.test.ts # Auth + CORS
-│   ├── 11_objetivos.test.ts         # Objetivos Financeiros (CA-OBJ01..17)
-│   ├── 12_investimentos.test.ts     # Investimentos (CA-INV01..26)
-│   ├── 13_agregados.test.ts         # Usuários agregados / compartilhamento (CA-AGR01..83)
+│   ├── 10_seguranca_*.test.ts       # Auth + CORS e escopo da auditoria
+│   ├── 11_objetivos.test.ts         # Objetivos Financeiros
+│   ├── 12_investimentos.test.ts     # Investimentos
+│   ├── 13_agregados.test.ts         # Usuários agregados / compartilhamento
+│   ├── 14_*.test.ts, 15_*.test.ts   # Libs de cálculo puro e fechamento de período
 │   └── 99_limpar.test.ts            # Limpeza pós-suite (execução manual)
 │
 ├── deploy.bat                       # Menu de deploy das Edge Functions (Windows)
@@ -306,11 +289,11 @@ npm run preview
 
 ### Testes de API (Jest)
 
-Cobrem as Edge Functions do Supabase — distribuídos em 13 módulos (+ limpeza manual).
+Cobrem as Edge Functions do Supabase e as libs de cálculo puro do frontend.
 
 **Via menu interativo (Windows):**
 ```bash
-rodar_testes.bat   # opções 0–19: domínio, segurança, manutenção
+rodar_testes.bat   # menu numerado: domínio, segurança, manutenção
 ```
 
 **Via linha de comando:**
@@ -324,24 +307,18 @@ npm run test:contas         # módulo específico
 
 | Arquivo | Módulo |
 |---|---|
-| `01_contas.test.ts` | CA-CONTA01–21 |
-| `02_categorias.test.ts` | CA-CAT01–15 |
-| `03_transacoes.test.ts` | CA-TX01–35 |
-| `04_transferencias.test.ts` | CA-TRF01–27 |
-| `05_lembretes.test.ts` | CA-LEM01–11 |
-| `06_assistente.test.ts` | CA-ASS01–09 |
-| `07_seguranca_rls.test.ts` | SEG-RLS01–08 — requer `TEST_EMAIL_B` |
-| `08_seguranca_triggers.test.ts` | SEG-TRG01–15 — requer `TEST_EMAIL_B` |
-| `09_seguranca_rpc.test.ts` | SEG-RPC01–05 — requer `TEST_EMAIL_B` |
-| `10_seguranca_auth_cors.test.ts` | SEG-AUTH01–03 / SEG-CORS01–03 |
-| `11_objetivos.test.ts` | CA-OBJ01–17 (inclui CRESCIMENTO) |
-| `12_investimentos.test.ts` | CA-INV01–26 |
-| `13_agregados.test.ts` | CA-AGR01–83 — ciclo de vida do vínculo, leitura/escrita por módulo e conta, saldos, saída por conta própria, isolamento de `usuarios`, atividade dos agregados visível ao dono. Se `TEST_EMAIL_B` já é agregada da conta de teste, esvazie `TEST_EMAIL_B`/`TEST_PASSWORD_B` (cria um usuário temporário; precisa de `SUPABASE_SERVICE_ROLE_KEY`) |
-| `99_limpar.test.ts` | Limpeza — somente manual |
+| `01_contas` … `06_assistente` | Contas, categorias, transações, transferências, lembretes, assistente |
+| `07_seguranca_rls`, `08_seguranca_triggers`, `09_seguranca_rpc` | Isolamento entre usuários, triggers e RPCs — requerem `TEST_EMAIL_B` |
+| `10_seguranca_auth_cors`, `10_seguranca_auditoria` | Auth, CORS e escopo da trilha de auditoria |
+| `11_objetivos`, `12_investimentos` | Objetivos e Investimentos |
+| `13_agregados` | Compartilhamento. Se `TEST_EMAIL_B` já é agregada da conta de teste, esvazie `TEST_EMAIL_B`/`TEST_PASSWORD_B` (cria um usuário temporário; precisa de `SUPABASE_SERVICE_ROLE_KEY`) |
+| `14_*` | Libs puras: radar, destaques, yield, oportunidades de compra, ordem de transferências, conciliação de fatura |
+| `15_*` | Anúncio de provento, simuladores e calculadoras (libs puras) e fechamento de período |
+| `99_limpar` | Limpeza — somente manual |
 
 ### Testes E2E (Playwright)
 
-Cobrem os fluxos do frontend — 16 suites, rodadas por padrão no Firefox (projeto `firefox`). Há também um projeto `mobile` opcional (Chromium, viewport/toque de Android — `npm run test:e2e:mobile`), que reexecuta a mesma suíte pra pegar regressões de layout responsivo antes de builds do app Android; não cobre trechos que só existem no app nativo de verdade (biometria, swipe, teclado nativo).
+Cobrem os fluxos do frontend — rodados por padrão no Firefox (projeto `firefox`). Há também um projeto `mobile` opcional (Chromium, viewport/toque de Android — `npm run test:e2e:mobile`), que reexecuta a mesma suíte pra pegar regressões de layout responsivo antes de builds do app Android; não cobre trechos que só existem no app nativo de verdade (biometria, swipe, teclado nativo).
 
 A sessão do Supabase usa `localStorage` no navegador (compartilhada entre abas — `Capacitor.isNativePlatform()` é sempre `false` fora do app Android, mesmo no projeto `mobile`), que é exatamente o que o `storageState` do Playwright persiste entre specs — **não é necessário nenhum modo especial nem variável de ambiente** para rodar localmente:
 
@@ -382,6 +359,8 @@ rodar_testes_e2e.bat
 | `12_seguranca_sessao.spec.ts` | Modal de "aba inativa" e sessão multi-aba |
 | `13_seletor_espaco.spec.ts` | E2E-SEL01–10 — 2º usuário real: troca de espaço, menu por módulo, convite pendente, revogação, saída por conta própria (precisa de `SUPABASE_SERVICE_ROLE_KEY`) |
 | `14_teclado_mobile.spec.ts` | Rolagem do campo focado (só projeto `mobile`) |
+| `15_simulador.spec.ts`, `15_calculadoras.spec.ts` | Calculadoras (renda fixa, atualização monetária, comparadores, financeira, antecipação, HP-12C) |
+| `limpeza.setup.ts` | Limpeza prévia do lixo de execuções interrompidas |
 | `zz_teardown.spec.ts` | Limpeza de dados E2E pós-suite |
 
 ---
@@ -393,12 +372,13 @@ Na raiz do repositório há `.bat` que reúnem as tarefas repetitivas do dia a d
 | Script | Para que serve |
 |---|---|
 | `executa Site modo dev.bat` | Sobe o frontend em modo desenvolvimento (`npm run dev`, numa nova janela) e abre `http://localhost:5173/` no Firefox. Se o Firefox estiver instalado em outro caminho, ajuste a variável `FIREFOX` no arquivo. |
-| `deploy.bat` | Menu de **deploy das Edge Functions** do Supabase. `1` = todos os módulos; `2`–`19` = um módulo por vez (contas, categorias, transações, …, investimentos, convite, auditoria, **agregados**). As opções `20`–`22` são de **configuração**, destacadas no menu: nível de logs, chave de criptografia das API keys de IA (`IA_KEYS_ENCRYPTION_KEY`) e deploy com `--debug`. O submenu `--debug` lista os módulos de 1 a 19. |
+| `deploy.bat` | Menu de **deploy das Edge Functions** do Supabase. `1` = todos os módulos; `2`–`20` = um módulo por vez (contas, categorias, …, convite, auditoria, agregados, **entrada_email**). As opções `21`–`24` são de **configuração**, destacadas no menu: nível de logs, chave de criptografia das API keys de IA (`IA_KEYS_ENCRYPTION_KEY`), deploy com `--debug` e secrets do Resend. O submenu `--debug` lista os módulos de 1 a 20. |
 | `rodar_testes.bat` | Menu dos **testes de API (Jest)**: todos os módulos, cada módulo de domínio (contas, categorias, transações, transferências, lembretes, assistente, objetivos, investimentos, **agregados**), os testes de segurança (RLS, triggers, RPCs, auth + CORS), e manutenção: limpeza com backup e restore, backup manual, restore manual e nível de logs. Salva o resultado em `test-results/` (na raiz). |
 | `rodar_testes_e2e.bat` | Menu dos **testes E2E (Playwright)**: **1 = Todos web** (Firefox) e **2 = Todos mobile** (Chromium, viewport/toque do Pixel 7); depois, por área no Firefox (cadastro, contas, categorias, navegação, extrato, dashboard, relatórios, transferências, lembretes, assistente, objetivos, investimentos, **compartilhamento**, **seletor de espaço**, sessão), a área mobile (**teclado**) e as ferramentas (abrir o relatório HTML do último run e o modo visual `--ui`). Sobe o Vite sozinho se a porta 5173 estiver livre e salva o resultado em `FrontEnd/e2e/test-results/`. |
 | `backup.bat` / `restore.bat` | Backup e restauração dos dados do **usuário de teste** (`tests/backup.ts` e `tests/restore.ts`). São chamados pelo `rodar_testes.bat` na limpeza, mas podem ser usados direto. |
 | `limpar_test.bat` | Roda a suíte `99_limpar` (**apaga os dados do usuário de teste**) e salva o resultado em `test-results/`. Não rode sozinho sem backup — prefira a opção de limpeza do `rodar_testes.bat`, que faz backup antes e restore depois. |
-| `instalar_android.bat` | Compila o frontend, sincroniza com o Capacitor (`cap sync`, que também registra plugins nativos novos) e instala o **APK debug no celular via USB**, abrindo o app em seguida. Necessário quando muda algo **nativo** (plugins, manifesto, `versionCode`) — atualizações só do bundle web podem ir por `npm run publish:ota`, sem reinstalar. |
+| `definir_secret_sec.bat` / `definir_secrets_resend.bat` | Definem os secrets `SEC_CONTACT_EMAIL` (SEC/EDGAR) e do Resend (e-mail de entrada). |
+| `instalar_android.bat` | Publica o bundle como atualização OTA (**vai para todos os aparelhos**), sincroniza o Capacitor, instala o **APK debug via USB** e abre o app. `versionName`/`versionCode` são calculados a cada build. |
 
 > Os `.bat` assumem a pasta do projeto em `C:\Pessoal\ArquitetoDeValor` (alguns têm esse caminho fixo no início). Se clonar em outro lugar, ajuste a linha `cd /d ...` de cada um.
 
@@ -410,7 +390,7 @@ O projeto usa **3 workflows GitHub Actions**, disparados em push ou pull request
 
 | Workflow | O que faz |
 |---|---|
-| `backend-api-tests.yml` | Executa os testes Jest (Edge Functions) em 2 jobs em sequência: suítes 01–10 e, após uma pausa de 5 min para o banco de testes recuperar CPU, as pesadas 11–13 |
+| `backend-api-tests.yml` | Executa os testes Jest (Edge Functions) em 2 jobs em sequência: suítes 01–10, 14 e 15 e, após uma pausa de 5 min para o banco de testes recuperar CPU, as pesadas 11–13 |
 | `frontend-quality.yml` | ESLint (`npm run lint`) + build de produção com verificação TypeScript (`npm run build`) — o antigo `frontend-lint.yml` foi incorporado aqui |
 | `frontend-e2e.yml` | Testes Playwright Firefox (apenas quando `FrontEnd/**` muda) |
 
@@ -434,7 +414,7 @@ Configure os seguintes **Secrets** no repositório (`Settings → Secrets and va
 ## Funcionalidades
 
 - **Contas** — CRUD de contas bancárias, cartões, investimentos e carteira. Campos de dia de fechamento e pagamento para cartões. Saldo calculado dinamicamente.
-- **Categorias** — CRUD hierárquico (pai/filho, 2 níveis). Categoria "Transferências" protegida (não pode ser excluída nem editada além de cor/ícone).
+- **Categorias** — CRUD hierárquico (pai → filho). Categoria "Transferências" protegida (não pode ser excluída nem editada além de cor/ícone).
 - **Lançamentos** — Receitas e despesas com suporte a recorrência (diária, semanal, mensal, anual). Escopos de edição: somente este, este e seguintes, todos. Antecipação de parcelas.
 - **Transferências** — Movimentação entre contas em par atômico (débito + crédito). Suporte a recorrência.
 - **Lembretes** — Avisos financeiros com data e status (pendente/concluído). Podem ser vinculados a lançamentos. Exibidos no calendário do Dashboard.
@@ -446,9 +426,13 @@ Configure os seguintes **Secrets** no repositório (`Settings → Secrets and va
 - **Importação/Exportação** — Importação via planilha Excel e exportação completa dos dados.
 - **Objetivos Financeiros** — Criação e acompanhamento de metas com 4 tipos: **Sonho** (saldo-alvo em conta), **Objetivo** (meta recorrente por categoria), **Projeto** (orçamento por conta) e **Crescimento** (% de crescimento anual por categoria). Dashboard com gráficos de progresso, evolução mensal/anual, comparativo ano a ano e histórico de revisões.
 - **Investimentos** — Carteira multi-tipo (ações, FIIs, renda fixa, tesouro direto, cripto, ações/ETFs internacionais). Posições calculadas a partir do histórico de operações (compra/venda/aporte/resgate/rendimento), dividendos com Dividend Yield e Yield on Cost, avaliação de ativos por múltiplos mentores de IA, metas de alocação, snapshot mensal de patrimônio via cron.
-- **Importação de Fatura de Cartão** — Upload de PDF (Nubank/C6/Inter/MercadoPago/genérico), sandbox de revisão com classificação e matching automático contra lançamentos existentes, lançamento por item ou por categoria/grupo, com validação de que o total bate com a fatura.
+- **Importação de Fatura de Cartão** — Upload de PDF (Nubank/C6/Inter/Itaú/MercadoPago/genérico), sandbox de revisão com classificação e matching automático contra lançamentos existentes, lançamento por item ou por categoria/grupo, com validação de que o total bate com a fatura.
 - **Cartões Virtuais** — Sub-identificadores organizacionais de um cartão físico (sem limite/saldo próprio), reconhecidos automaticamente na importação de fatura.
-- **Assinaturas, Comparativo Mensal e Projeção de Economia** — Análises adicionais sobre o extrato: detecção de gastos recorrentes, comparação de dois períodos livres e simulação de patrimônio futuro por juros compostos.
+- **Análises sobre o extrato** — Gastos recorrentes (assinaturas), comparativo de períodos, progressão anual e projeção de economia.
+- **Fechamento de período** — Guarda o saldo de cada conta até uma data (pelo menos 1 ano atrás) para deixar os saldos mais rápidos; exige tudo pago até a data.
+- **Relatórios e assembleias** — Análise por IA de relatórios de FIIs e de resultados de ações (CVM) e stocks/REITs (SEC), envio manual de PDF, assembleias de FIIs e e-mail de entrada para comunicados.
+- **Conselho, Destaques e anúncios de proventos** — Vários mentores de IA respondem sobre um ativo; rankings e oportunidades da carteira; comunicados da CVM viram projeção no extrato.
+- **Calculadoras** (Ferramentas) — Renda fixa, atualização monetária, à vista × parcelado, alugar × comprar, financeira, antecipação de parcelas e HP-12C.
 - **Mascotes e Chat com IA** — Assistente conversacional com mentor escolhido pelo usuário, múltiplos provedores de IA (Claude, GPT, Gemini, DeepSeek, OpenRouter, Mistral, Cohere) com credenciais cifradas, e tutorial guiado por página.
 - **Usuários agregados (conta conjunta)** — O dono convida outra pessoa por e-mail e libera, por módulo (Extrato, Objetivos, Investimentos), leitura ou leitura+escrita, e quais contas ela pode ver. O agregado troca entre "Meus dados" e "Conta de <dono>" no seletor de espaço (nunca os dois ao mesmo tempo), vê só os módulos e contas liberados (o menu esconde o resto e uma faixa avisa que há contas não compartilhadas) e pode deixar de acessar por conta própria. O dono pode definir as permissões antes do aceite, é avisado quando o convite é aceito ou o agregado sai, e pode reconvidar. A segurança é por RLS no banco; a tabela de perfil (`usuarios`) nunca é lida pelo outro lado. O dono acompanha, em **Compartilhamento → Atividade dos agregados**, tudo que os agregados criaram, alteraram ou excluíram nos dados dele (quem, quando e o que mudou). Telas: **Compartilhamento** (`/compartilhamento`) e o quadro "Convidar um agregado" no Perfil.
 - **App Android** — Mesmo código React empacotado com Capacitor. Login por digital (biometria, credenciais cifradas em repouso no aparelho), sessão mais restritiva que no desktop (`sessionStorage`, auto-logout de 5min vs 15min, detecção de pause/resume nativo), e atualização OTA do bundle direto do Supabase — sem passar pela Play Store a cada release. O teclado virtual redimensiona a WebView (`@capacitor/keyboard` + `adjustResize`) e o campo digitado é trazido pra área visível; essas duas primeiras partes são nativas e exigem reinstalar o APK.

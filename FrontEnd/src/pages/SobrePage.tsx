@@ -368,11 +368,13 @@ const RECURSOS: Recurso[] = [
   { icon: <Target size={18} />,          titulo: 'Objetivos',  texto: 'Patrimônio, renda recorrente e evolução anual — com progresso e estimativas mês a mês.' },
   { icon: <Wallet size={18} />,          titulo: 'Investimentos', texto: 'Ativos, posições, dividendos e dashboard estilo corretora — com ranking de performance e avaliação por Mentores de IA.' },
   { icon: <FileText size={18} />,        titulo: 'Relatórios', texto: 'Receitas e despesas por categoria em qualquer período, com análise de Pareto.' },
-  { icon: <GitCompare size={18} />,      titulo: 'Comparativo', texto: 'Dois períodos lado a lado, com variações, tendência e insights automáticos.' },
+  { icon: <GitCompare size={18} />,      titulo: 'Comparativo', texto: 'Dois períodos lado a lado com variações e insights, além da progressão ano a ano.' },
   { icon: <Repeat2 size={18} />,         titulo: 'Gastos recorrentes', texto: 'Detecção automática de assinaturas e mensalidades, com alertas de reajuste.' },
   { icon: <TrendingUp size={18} />,      titulo: 'Projeção',   texto: 'Simulação do patrimônio futuro com juros compostos e cortes de despesa.' },
   { icon: <Bell size={18} />,            titulo: 'Lembretes',  texto: 'Alertas vinculáveis a lançamentos futuros, integrados ao calendário.' },
-  { icon: <FileText size={18} />,        titulo: 'Import/Export', texto: 'Importação e exportação em Excel, incluindo importação de faturas.' },
+  { icon: <FileText size={18} />,        titulo: 'Import/Export', texto: 'Importação e exportação em Excel, backup e importação de faturas em PDF.' },
+  { icon: <Wallet size={18} />,          titulo: 'Calculadoras', texto: 'Renda fixa, atualização monetária, à vista × parcelado, alugar × comprar, financeira e HP-12C.' },
+  { icon: <ShieldCheck size={18} />,     titulo: 'Compartilhamento', texto: 'Conta conjunta: convide alguém e escolha módulos, contas e leitura ou edição.' },
 ]
 
 export default function SobrePage() {
@@ -495,8 +497,8 @@ export default function SobrePage() {
         </h2>
         <p className="text-[14px] leading-relaxed" style={{ color: '#8b92a8' }}>
           Seus dados são isolados por usuário com Row Level Security no banco — cada conta enxerga apenas
-          o que é seu. A sessão expira por inatividade e é descartada ao fechar a aba, protegendo o acesso
-          em computadores compartilhados.
+          o que é seu. A sessão expira por inatividade, protegendo o acesso em computadores compartilhados; no
+          app Android ela também é encerrada ao fechar o app.
         </p>
       </section>
 

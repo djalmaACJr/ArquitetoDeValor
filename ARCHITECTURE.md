@@ -402,6 +402,7 @@ Cache compartilhado (sem `user_id`) de composição de ETF: PK `(etf_ticker, hol
 |---|---|---|---|
 | `cotacoes_ptax` | `data` | compra/venda USD-BRL | PTAX/Olinda (BCB) |
 | `cotacoes_ativos` | `(ticker, mes_ano)` | preço mensal cacheado | brapi / Yahoo Finance / CoinGecko |
+| `cotacoes_ativos_diarias` | `(ticker, data)` | fechamento diário dos ativos cotados (SELECT para autenticados; escrita pelo backend) | mesmas fontes de `cotacoes_ativos` |
 | `indices_economicos` | `(indice, competencia)` | `IPCA\|SELIC\|CDI` mensal (%) | SGS (BCB) |
 | `cotacoes_tesouro` | `(tipo_titulo, vencimento, mes_ano)` | PU/taxa de venda (só títulos com marcação a mercado) | Tesouro Transparente (STN) |
 | `inv_relatorios_fii` | `id` (doc do Fundos.NET) | Relatório Gerencial de FII: fundo, competência, url do PDF, texto extraído (cache) | Fundos.NET (B3) |
