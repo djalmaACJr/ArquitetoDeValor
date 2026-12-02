@@ -1,4 +1,5 @@
 // Simulador de renda fixa — lib pura (sem rede/Supabase); roda no job api-base.
+import { converterPrazo } from '../FrontEnd/src/lib/simuladorRendaFixa'
 import { aliquotaIR, aliquotaIOF, diasDeMeses, pctCdiTributadoEquivalente, mesesParaAnosMeses, diasParaAnosMeses } from '../FrontEnd/src/lib/irRendaFixa'
 import { feriadosDoAno, ehDiaUtil } from '../FrontEnd/src/lib/calendarioBR'
 import { atualizarValor, agruparPorAno, mediaMensalUltimos12, competenciaDe, proximaCompetencia, competenciaAnterior } from '../FrontEnd/src/lib/atualizacaoMonetaria'
@@ -396,5 +397,18 @@ describe('Atualização monetária pelo IPCA', () => {
     expect(g[1].ipcaAnoPct).toBeCloseTo(10.06, 1)
     expect(g[2].valor).toBeCloseTo(r.valorAtualizado, 8)
     expect(g[2].acumuladoPct).toBeCloseTo(r.inflacaoAcumuladaPct, 8)
+  })
+})
+
+describe('Conversão do prazo ao trocar a unidade', () => {
+  it('CA-SIM-PRAZO — converte entre dias, meses e anos', () => {
+    expect(converterPrazo(2, 'M', 'D')).toBe(60)
+    expect(converterPrazo(60, 'D', 'M')).toBe(2)
+    expect(converterPrazo(2, 'A', 'D')).toBe(730)
+    expect(converterPrazo(730, 'D', 'A')).toBe(2)
+    expect(converterPrazo(18, 'M', 'A')).toBe(2)
+    expect(converterPrazo(1080, 'D', 'A')).toBe(3)
+    expect(converterPrazo(3, 'A', 'M')).toBe(36)
+    expect(converterPrazo(0, 'M', 'D')).toBe(0)
   })
 })

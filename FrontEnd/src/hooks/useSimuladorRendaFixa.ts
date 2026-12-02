@@ -17,7 +17,7 @@ export interface FormSimulador {
 
 const FORM_INICIAL: FormSimulador = {
   valorInicial: 10000, aporteMensal: 500, periodico: false, aporteNoInicio: true,
-  prazo: 2, prazoUnidade: 'A', escolhido: 'CDB',
+  prazo: 730, prazoUnidade: 'D', escolhido: 'CDB',
 }
 
 // Premissas editáveis em texto (null = usa o valor atual do BCB). Taxas dos

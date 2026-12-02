@@ -42,13 +42,13 @@ const comparativo = (page: Page) => page.locator('[data-tutorial="sim-comparativ
 
 test.describe('Calculadoras (renda fixa e atualização monetária)', () => {
 
-  test('E2E-SIM01 — abre por Ferramentas no menu lateral e mostra o resultado padrão (CDB, 24 meses)', async ({ page }) => {
+  test('E2E-SIM01 — abre por Ferramentas no menu lateral e mostra o resultado padrão (CDB, 730 dias)', async ({ page }) => {
     const erros = vigiarErrosDeRender(page)
     await page.goto('/importexport')   // grupo Ferramentas já expandido nesta rota
     await page.getByRole('link', { name: 'Calculadoras', exact: true }).first().click()
     await expect(page).toHaveURL(/\/calculadoras$/)
     await expect(page.getByRole('heading', { name: /^calculadoras$/i })).toBeVisible()
-    await expect(resultado(page).getByText(/CDB em 24 meses/)).toBeVisible()
+    await expect(resultado(page).getByText(/CDB em 730 dias/)).toBeVisible()
     await expect(resultado(page).getByText('Saldo bruto', { exact: true })).toBeVisible()
     await expect(resultado(page).getByText('Saldo líquido', { exact: true })).toBeVisible()
     expect(erros()).toEqual([])
@@ -79,11 +79,13 @@ test.describe('Calculadoras (renda fixa e atualização monetária)', () => {
   test('E2E-SIM04 — trocar produto para LCI mostra "Isento" e IR zerado; mudar prazo atualiza o título', async ({ page }) => {
     await abrirSimulador(page)
     await selecionarDropdown(page, page.getByRole('combobox').filter({ hasText: 'CDB' }).first(), 'LCI')
-    await expect(resultado(page).getByText(/LCI em 24 meses/)).toBeVisible()
+    await expect(resultado(page).getByText(/LCI em 730 dias/)).toBeVisible()
     await expect(resultado(page).getByText('Isento', { exact: true })).toBeVisible()
 
-    await page.getByRole('spinbutton').first().fill('18')
+    // trocar a unidade converte o valor (730 dias → 24 meses)
     await page.getByRole('button', { name: 'Meses', exact: true }).click()
+    await expect(page.getByRole('spinbutton').first()).toHaveValue('24')
+    await page.getByRole('spinbutton').first().fill('18')
     await expect(resultado(page).getByText(/LCI em 18 meses/)).toBeVisible()
   })
 

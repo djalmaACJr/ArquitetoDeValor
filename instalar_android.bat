@@ -6,10 +6,13 @@ echo ======================================================
 echo    ARQUITETO DE VALOR - INSTALADOR ANDROID (USB)
 echo ======================================================
 
-:: 1. Compilar o Front-End
-echo [1/4] Compilando Front-End (Vite)...
+:: 1. Compilar e publicar o OTA (o script ja roda o "npm run build").
+:: Vem ANTES da instalacao: o APK recem-instalado busca o pacote mais recente
+:: do servidor, que precisa ser este mesmo codigo, e nao uma versao antiga.
+:: ATENCAO: o OTA vai para TODOS os aparelhos com o app instalado.
+echo [1/4] Compilando e publicando atualizacao OTA...
 cd /d "%ROOT%FrontEnd"
-call npm run build
+call npm run publish:ota
 if %errorlevel% neq 0 goto error
 
 :: 2. Sincronizar com o Android (sync, nao copy: tambem atualiza o registro
@@ -40,6 +43,7 @@ exit /b 0
 :error
 echo.
 echo [ERRO] Ocorreu um erro durante o processo.
-echo Verifique se o celular esta conectado e com "Instalar via USB" ativo.
+echo Se falhou no passo 1, confira o .env da raiz (chaves do OTA) e a internet.
+echo Se falhou depois, verifique se o celular esta conectado e com "Instalar via USB" ativo.
 pause
 exit /b 1
