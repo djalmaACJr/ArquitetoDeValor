@@ -51,7 +51,7 @@ Revisar o diff desde a última tag (`git diff <última tag>...HEAD`) **antes** d
   3. Confira por busca que cada nome **novo** aparece no `CLAUDE.md` ou no `ARCHITECTURE.md`, e que nenhum nome removido/renomeado continua citado nos documentos.
   4. Registre no relato final os documentos atualizados, ou "nada a documentar" com o motivo.
 - **Tutorial do mentor**: se o diff criou, removeu ou mudou **controles visíveis de uma tela** (botão, card, filtro, campo, ação), atualizar os passos dessa tela em `FrontEnd/src/lib/tutoriaisPaginas.ts` (`TUTORIAL_*`). Controle novo = passo novo, na ordem em que aparece na tela, com `seletor: '[data-tutorial="..."]'` e o mesmo `data-tutorial` no elemento (confira no componente; crie se faltar). Controle alterado/removido = ajustar ou remover o passo (seletor órfão quebra o tour). Texto em linguagem de usuário; quebras de linha no `texto` são `\n` literal dentro da string (não quebra real). Rode `npx tsc -b` depois. Não se aplica a mudança só de backend, de lógica sem UI nova ou de telas sem tutorial; nesse caso registre "sem mudança de controles" no relato.
-- Android (só se for gerar APK novo): `build.gradle` → `versionName` = `APP_VERSION`, `versionCode` +1.
+- Android: nada a editar — `build.gradle` calcula `versionName` (de `version.ts`) e `versionCode` a cada build.
 
 ## 3. Commit na branch de trabalho
 Mensagem `Versão X.Y.Z: <resumo>` + bullets, terminando com a linha `Co-Authored-By` do system reminder. Incluir migrations novas não rastreadas.
@@ -113,7 +113,7 @@ O push na `main` publica o web automaticamente. Se `--ff-only` falhar (main rece
 - Smoke: tela Sobre mostra a nova versão; abrir a tela afetada.
 
 ## 9. Android OTA (se houver mudança de React)
-`cd FrontEnd && npm run publish:ota` — usa a `service_role` do `.env` da raiz; **peça confirmação** antes. Mudanças nativas exigem APK novo (`instalar_android.bat`).
+`cd FrontEnd && npm run publish:ota` — usa a `service_role` do `.env` da raiz; **peça confirmação** antes. Mudanças nativas exigem APK novo (`instalar_android.bat`, que também publica o OTA).
 
 ## 10. Limpeza da branch de release
 Se a versão saiu de uma `release/*` já mergeada na `main`, exclua-a local e remotamente: `git branch -d <branch>` e `git push origin --delete <branch>`. Só a branch desta versão; não apague outras sem pedir.

@@ -2,6 +2,12 @@ plugins {
     id 'com.android.application'
 }
 
+// versionName vem da fonte única de versão (version.ts na raiz do repo).
+def versionMatcher = file("${rootDir}/../../version.ts").getText('UTF-8') =~ /APP_VERSION\s*=\s*"([^"]+)"/
+if (!versionMatcher.find()) throw new GradleException("APP_VERSION não encontrado em version.ts")
+def appVersionName = versionMatcher.group(1)
+def appVersionCode = ((System.currentTimeMillis() - 1577836800000L).intdiv(60000L)) as int
+
 android {
     namespace = "br.com.arquitetodevalor.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -9,18 +15,13 @@ android {
         applicationId "br.com.arquitetodevalor.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // versionCode precisa SEMPRE subir a cada instalação nova — é a
-        // única coisa que o gerenciador de pacotes do Android usa pra saber
-        // que o app mudou de verdade. Ficou travado em 1 desde o início do
-        // projeto: mesmo com várias reinstalações via `gradlew installDebug`
-        // com recursos diferentes (ex.: troca do ícone em b740702), o Android
-        // via sempre "a mesma versão" e alguns caches do sistema/launcher
-        // (o mais sensível a isso é o cache de ícone — inclusive o "Taskbar"
-        // do One UI em tablets Samsung) não tinham motivo pra invalidar o
-        // ícone antigo. versionName só é exibido pro usuário (Configurações
-        // > Apps) — mantido igual ao APP_VERSION do app (ver ../../../version.ts).
-        versionCode 4
-        versionName "7.4.2"
+        // Os dois são calculados a cada build — não editar à mão.
+        // versionCode (minutos desde 2020-01-01) sobe a cada instalação: o
+        // Android invalida caches e o @capgo/capacitor-updater descarta o
+        // bundle OTA baixado antes (resetWhenUpdate), que senão continuaria
+        // rodando por cima do que veio no APK.
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
