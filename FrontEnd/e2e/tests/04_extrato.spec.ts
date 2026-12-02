@@ -5,6 +5,9 @@ import { abrirNovoLancamento, preencherValor, selecionarCategoria, abrirEdicaoLa
 test.describe('Extrato (Lançamentos)', () => {
 
   test.beforeEach(async ({ page }) => {
+    // O card de login "Anúncio de provento (CVM)" depende da carteira da conta e
+    // fica no canto inferior direito, por cima dos botões de editar da lista.
+    await page.route('**/investimentos/anuncios-proventos*', (r) => r.fulfill({ json: { dados: [] } }))
     await page.goto('/lancamentos')
     // Aguarda a página assentar (fetch inicial de lançamentos + qualquer
     // re-render/replaceState de rota) antes de qualquer teste interagir.
