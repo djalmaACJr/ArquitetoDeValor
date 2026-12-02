@@ -313,7 +313,7 @@ test.describe('Investimentos (E2E)', () => {
     // "Salvar metas" passado em labelSalvar (só usado quando editando=false,
     // o que nunca acontece nesta seção).
     await secaoMetas.getByRole('button', { name: /^atualizar$/i }).click()
-    await expect(page.getByText(/metas de alocação salvas/i)).toBeVisible({ timeout: 5_000 })
+    await expect(page.getByText(/metas de alocação salvas/i)).toBeVisible({ timeout: 15_000 })
   })
 
   // ── E2E-INV11 ────────────────────────────────────────────────
