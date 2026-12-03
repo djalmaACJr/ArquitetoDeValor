@@ -81,6 +81,8 @@ test.describe('Transferências (E2E)', () => {
     const buscaOrigem = drawer.getByPlaceholder('Buscar...')
     await buscaOrigem.waitFor({ state: 'visible', timeout: 3000 })
     await buscaOrigem.fill('Corrente')
+    // espera as contas carregarem antes de escolher pelo teclado
+    await expect(page.getByText('Nenhum resultado')).toBeHidden({ timeout: 10_000 })
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await page.waitForTimeout(200)
@@ -91,6 +93,8 @@ test.describe('Transferências (E2E)', () => {
     const buscaDestino = drawer.getByPlaceholder('Buscar...')
     await buscaDestino.waitFor({ state: 'visible', timeout: 3000 })
     await buscaDestino.fill('Poupança')
+    // espera as contas carregarem antes de escolher pelo teclado
+    await expect(page.getByText('Nenhum resultado')).toBeHidden({ timeout: 10_000 })
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await page.waitForTimeout(200)
@@ -173,6 +177,8 @@ test.describe('Transferências (E2E)', () => {
     const buscaOrigem = drawer.getByPlaceholder('Buscar...')
     await buscaOrigem.waitFor({ state: 'visible', timeout: 3000 })
     await buscaOrigem.fill('Corrente')
+    // espera as contas carregarem antes de escolher pelo teclado
+    await expect(page.getByText('Nenhum resultado')).toBeHidden({ timeout: 10_000 })
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await page.waitForTimeout(200)
@@ -183,6 +189,8 @@ test.describe('Transferências (E2E)', () => {
     const buscaDestino = drawer.getByPlaceholder('Buscar...')
     await buscaDestino.waitFor({ state: 'visible', timeout: 3000 })
     await buscaDestino.fill('Poupança')
+    // espera as contas carregarem antes de escolher pelo teclado
+    await expect(page.getByText('Nenhum resultado')).toBeHidden({ timeout: 10_000 })
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await page.waitForTimeout(200)
