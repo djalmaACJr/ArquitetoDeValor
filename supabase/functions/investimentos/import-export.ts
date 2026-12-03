@@ -12,7 +12,7 @@ import {
   nomeTesouro, tesouroSemestral, tickerTesouro,
 } from "./mercado.ts";
 import { recomputarPosicao } from "./posicoes.ts";
-import { calcularDesempenho, recalcularSeguinte, snapshotVizinho } from "./snapshot.ts";
+import { desempenhoDoMes, recalcularSeguinte, snapshotVizinho } from "./snapshot.ts";
 import { descricaoProvento, ptaxVendaAte } from "./dividendos.ts";
 import { validarQuestionario } from "./avaliacoes.ts";
 import { TIPOS_INDICADOR } from "./indicadores.ts";
@@ -602,7 +602,7 @@ export async function rotaImportar(c: Db, req: Request, m: string, userId: strin
       const quantidade = Number(p.quantidade) || 0;
       const precoMedio = Number(p.preco_custo) || 0;
       const prev = await snapshotVizinho(c, ativoId, p.conta_id, mes, "anterior");
-      const desempenho = calcularDesempenho(valorMercado, quantidade, precoMedio, prev);
+      const desempenho = await desempenhoDoMes(c, ativoId, p.conta_id, mes, valorMercado, quantidade, precoMedio, prev);
       const { error } = await c.from("inv_historico_mensal").upsert({
         user_id: userId, ativo_id: ativoId, conta_id: p.conta_id, mes_ano: mes,
         valor_mercado: valorMercado, quantidade, preco_medio: precoMedio, ...desempenho,

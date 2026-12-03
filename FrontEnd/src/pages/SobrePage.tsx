@@ -27,6 +27,17 @@ const fmtDataVersao = (iso: string) => iso.split('-').reverse().join('/')
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '9.0.1',
+    data:   '2026-12-03',
+    titulo: 'Preço Teto pela média de 5 anos',
+    icone:  <FileText size={16} />,
+    itens: [
+      { t: '💰 Preço Teto (Bazin) pela média de 5 anos', d: 'o teto agora usa o dividendo médio anual por ação (ou unit) dos últimos 5 anos fechados, em vez dos últimos 12 meses. Um ano fora da curva pesa menos.' },
+      { t: '🟰 Mesmo valor na lista e no ativo', d: 'a lista de ativos e a página do ativo passam a mostrar o mesmo Preço Teto, sem contar dividendos que ainda vão ser pagos.' },
+      { t: '🧮 Valor Justo: correções', d: 'o valor antigo e incorreto de units (como TAEE11) deixa de ser mantido, e a busca na CVM passa a reconhecer Sanepar e MBRF. Os valores aparecem quando a atualização dos balanços rodar.' },
+    ],
+  },
+  {
     versao: '9.0.0',
     data:   '2026-12-01',
     titulo: 'Calculadoras e anúncios de proventos',
@@ -537,12 +548,13 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (9.0.1) */}
+        {/* Detalhe das novidades desta versão (9.0.2) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '💰 Preço Teto (Bazin) pela média de 5 anos', d: 'o teto agora usa o dividendo médio anual por ação (ou unit) dos últimos 5 anos fechados, em vez dos últimos 12 meses. Um ano fora da curva pesa menos.' },
-            { t: '🟰 Mesmo valor na lista e no ativo', d: 'a lista de ativos e a página do ativo passam a mostrar o mesmo Preço Teto, sem contar dividendos que ainda vão ser pagos.' },
-            { t: '🧮 Valor Justo: correções', d: 'o valor antigo e incorreto de units (como TAEE11) deixa de ser mantido, e a busca na CVM passa a reconhecer Sanepar e MBRF. Os valores aparecem quando a atualização dos balanços rodar.' },
+            { t: '📈 Rentabilidade mensal corrigida', d: 'o ganho de cada mês passa a usar o valor realmente pago ou recebido nas operações. Antes, comprar abaixo do preço médio podia aparecer como perda (e o contrário como ganho).' },
+            { t: '🏆 Posições no lucro: variação e rentabilidade', d: '“Variação” mostra só o preço contra o que você pagou; “Rentabilidade” inclui os proventos desde o início e define quem está no lucro ou no prejuízo.' },
+            { t: '🛒 “Comprar?” pelo peso do próprio ativo', d: 'a recomendação passa a ser Comprar quando a nota é maior que 5,5 e o peso do ativo está abaixo do ideal dele, mesmo que o tipo já tenha atingido a meta.' },
+            { t: '🧮 Valor Justo: atualização dos balanços', d: 'a busca mensal de dados na CVM voltou a terminar sem estourar o limite de memória do servidor.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

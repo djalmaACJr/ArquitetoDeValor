@@ -1,5 +1,6 @@
 // Oportunidades de compra da página Destaques (lib pura, sem rede/Supabase).
 import { calcularOportunidadesCompra } from '../FrontEnd/src/lib/oportunidadesCompra'
+import { recomendacaoCompra } from '../FrontEnd/src/lib/questionarioAtivos'
 import type { InvestimentoRankingAtivo, InvestimentoDashboardTipo } from '../FrontEnd/src/types'
 
 function ativo(p: Partial<InvestimentoRankingAtivo> & { ativo_id: string }): InvestimentoRankingAtivo {
@@ -26,20 +27,28 @@ describe('oportunidades de compra', () => {
     expect(r[0].precoAtual).toBe(80)
   })
 
-  it('CA-OPC02 — tipo sem meta ou acima da meta não gera oportunidade', () => {
+  it('CA-OPC02 — tipo sem meta ou ativo acima do ideal não gera oportunidade', () => {
     const a = [ativo({ ativo_id: 'A' })]
     expect(calcularOportunidadesCompra(a, [tipoFII({ percentual_ideal: 0 })], 10000)).toEqual([])
-    expect(calcularOportunidadesCompra(a, [tipoFII({ desvio_pct: 5 })], 10000)).toEqual([])
+    expect(calcularOportunidadesCompra([ativo({ ativo_id: 'A', participacao_pct: 31 })], [tipoFII()], 10000)).toEqual([])
+    // o tipo acima da meta não impede: vale o peso do próprio ativo
+    expect(calcularOportunidadesCompra(a, [tipoFII({ desvio_pct: 5 })], 10000)).toHaveLength(1)
   })
 
-  it('CA-OPC03 — valor sugerido = fatia ideal do ativo − valor atual, limitado ao que falta pro tipo', () => {
+  it('CA-OPC03 — valor sugerido = fatia ideal do ativo − valor atual', () => {
     // meta 30% de 10.000 = 3.000 rateada pela nota (A=8, B=8 → 1.500 cada)
-    const dois = [ativo({ ativo_id: 'A' }), ativo({ ativo_id: 'B' })]
-    const r = calcularOportunidadesCompra(dois, [tipoFII()], 10000)
+    const r = calcularOportunidadesCompra([ativo({ ativo_id: 'A' }), ativo({ ativo_id: 'B' })], [tipoFII()], 10000)
     expect(r[0].valorSugerido).toBe(700)            // 1500 − 800
-    // tipo só falta 300 pra meta → teto no limite do tipo
-    const limitado = calcularOportunidadesCompra(dois, [tipoFII({ valor_mercado: 2700 })], 10000)
-    expect(limitado[0].valorSugerido).toBe(300)
+  })
+
+  it('CA-OPC05 — régua do "Comprar?"', () => {
+    const rec = (nota: number, atual: number, ideal: number) => recomendacaoCompra(nota, atual, ideal)?.recomendacao
+    expect(rec(5.6, 1, 2)).toBe('COMPRAR')
+    expect(rec(5.5, 1, 2)).toBe('NEUTRO')
+    expect(rec(4.9, 1, 2)).toBe('AGUARDAR')
+    expect(rec(8, 3, 2)).toBe('AGUARDAR')
+    expect(rec(8, 1.999, 2)).toBe('NEUTRO')         // iguais em 2 casas
+    expect(recomendacaoCompra(8, 1, null)).toBeNull()
   })
 
   it('CA-OPC04 — nunca sugere valor negativo', () => {

@@ -108,12 +108,18 @@ async function buscarCapitalSocialFre(ano: number): Promise<Map<string, number>>
 // ── Leitura em blocos de CSV grande, só das linhas dos CNPJs de interesse ─
 // A 1ª coluna dos CSVs de demonstrações/composição é sempre o CNPJ (18 chars).
 const DECODER_LATIN1 = "iso-8859-1";
-const BLOCO = 4 * 1024 * 1024;
+
+// Pedaços descompactados, conforme saem: o CSV nunca fica inteiro na memória.
+interface FluxoZip {
+  on(evento: "data", f: (parte: Uint8Array) => void): FluxoZip;
+  on(evento: "error", f: (e: Error) => void): FluxoZip;
+  on(evento: "end", f: () => void): FluxoZip;
+  resume(): FluxoZip;
+}
 
 async function lerLinhasDosCnpjs(zip: JSZip, nome: string, cnpjs: Set<string>): Promise<LinhaCsv[]> {
   const arq = zip.files[nome];
   if (!arq) return [];
-  const bytes = await arq.async("uint8array");
   const dec = new TextDecoder(DECODER_LATIN1);
   let cab: string[] | null = null;
   let resto = "";
@@ -128,13 +134,18 @@ async function lerLinhasDosCnpjs(zip: JSZip, nome: string, cnpjs: Set<string>): 
     cab.forEach((c, i) => { o[c] = campos[i] ?? ""; });
     out.push(o);
   };
-  for (let i = 0; i < bytes.length; i += BLOCO) {
-    const texto = resto + dec.decode(bytes.subarray(i, i + BLOCO), { stream: true });
-    const linhas = texto.split("\n");
-    resto = linhas.pop() ?? "";
-    for (const l of linhas) processar(l);
-  }
-  processar(resto + dec.decode());
+  const fluxo = (arq as unknown as { internalStream(tipo: "uint8array"): FluxoZip }).internalStream("uint8array");
+  await new Promise<void>((resolve, reject) => {
+    fluxo
+      .on("data", (parte) => {
+        const linhas = (resto + dec.decode(parte, { stream: true })).split("\n");
+        resto = linhas.pop() ?? "";
+        for (const l of linhas) processar(l);
+      })
+      .on("error", reject)
+      .on("end", () => { processar(resto + dec.decode()); resolve(); })
+      .resume();
+  });
   return out;
 }
 

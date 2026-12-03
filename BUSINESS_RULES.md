@@ -449,6 +449,14 @@ Nem brapi nem Yahoo trazem fundamentos de FII brasileiro (book value por cota n�
 
 Yahoo/brapi devolvem `regularMarketPrice = 0` para fundo que deixou de negociar (caso RBRR11, nov/2026: preço travado em 63 com volume 0 e depois 0). `precosBrapi`, `precoAtualYahoo` e os fallbacks de cache de `resolverPrecosAtuais` tratam **preço ≤ 0 como "sem cotação"** — o ativo mantém o último preço válido em vez de zerar o patrimônio.
 
+### Rentabilidade mensal e com proventos
+
+Cálculo puro em `investimentos/desempenho.ts`. Ganho do mês = valor atual − anterior − **fluxo**, onde o fluxo é o valor das operações do período (BRL na data); só quando elas não explicam a mudança de quantidade vale a estimativa Δqtd × preço médio. % do mês = ganho ÷ (valor anterior + aporte). Em Destaques › Posições no lucro, **Variação** = preço contra o custo e **Rentabilidade** = composta mês a mês com proventos (`rentabilidade_com_proventos_pct` do ranking), que define lucro/prejuízo.
+
+### Recomendação "Comprar?"
+
+`recomendacaoCompra` (`lib/questionarioAtivos.ts`) compara a nota e o peso do **ativo** na carteira com a fatia ideal dele (meta do tipo rateada pela nota, `idealPorAtivoDoTipo`). A alocação do tipo não entra. **Comprar**: nota > 5,5 e % carteira < % ideal. **Aguardar**: nota < 5 ou % carteira > % ideal. **Neutro**: os demais. Comparação com 2 casas; sem nota ou sem meta, sem recomendação. Vale para a lista, a página do ativo e as Oportunidades de compra (valor sugerido = fatia ideal − valor atual).
+
 ### Preço Teto (Bazin) e Valor Justo (Graham) — Ações
 
 Dois indicadores de valuation exclusivos de `tipo_ativo = 'ACOES'`, com fontes de dado (e por isso escopo de implementação) **completamente diferentes**:
@@ -463,7 +471,7 @@ Dois indicadores de valuation exclusivos de `tipo_ativo = 'ACOES'`, com fontes d
     - **Lucro dos últimos 12 meses (LTM)** = DFP do último exercício − ITR do mesmo acumulado do ano anterior (`PENÚLTIMO`) + ITR acumulado do ano corrente (linha de **menor** `DT_INI_EXERC`, não o trimestre isolado); só vale se o ITR começa logo após o exercício da DFP, senão usa o exercício anual. PL vem do balanço mais recente (ITR, senão DFP). `acao_fundamentos_referencia` = data-base usada. DFP: ano-1, com fallback ano-2; ITR: ano corrente (ausente em jan–abr).
     - **Ações**: total de ações do FRE (sempre em unidades) × (1 − tesouraria/integralizado) — a fração vem de `composicao_capital` (DFP/ITR), **invariante à escala** porque essa tabela vem em milhares para várias empresas (Vale, Itaú) e em unidades para outras (BB), sem coluna de escala.
     - **Units** (`acoes_subtipo = 'UNIT'` ou ticker `…11`: TAEE11, KLBN11, SANB11…) **não são calculadas**: LPA/VPA "por ação" não vale por unit (a proporção ON/PN varia) — o usuário informa LPA/VPA à mão.
-    - Os CSVs grandes (ITR BPP ~56 MB) são lidos **em blocos**, filtrando só os CNPJs de interesse, para caber na memória da Edge Function.
+    - Os CSVs grandes (ITR BPP ~56 MB) são **descompactados em fluxo** (o CSV nunca fica inteiro na memória), filtrando só os CNPJs de interesse, para caber na memória da Edge Function.
   - `Valor Justo = null` quando LPA ou VPA `<= 0` (Graham não se aplica a empresa no prejuízo/patrimônio líquido negativo) — fórmula centralizada em `calcularValorJustoGraham()`, reusada pelo cron E pela edição manual de LPA/VPA em `ativos.ts`, pra nunca haver 2 jeitos de calcular a mesma coisa divergindo.
   - Graham subestima empresas de alto crescimento/pouco patrimônio (ex.: WEGE3, ABEV3) e superestima as de alto ROE com patrimônio grande — é a natureza da fórmula (retorno sobre o patrimônio contábil), não bug de dados.
   - **Prioridade/gatilhos**: mesmo padrão do FII — CVM sempre sobrescreve LPA/VPA digitados manualmente quando encontra a empresa (`acao_fundamentos_origem` vira `'CVM'`); cron mensal `cvm-acoes-cron` (todos os usuários, todas as ações — ver ARCHITECTURE.md § Cron jobs) + busca síncrona best-effort no cadastro de uma ação nova; PUT não dispara busca síncrona, só marca `'MANUAL'`.

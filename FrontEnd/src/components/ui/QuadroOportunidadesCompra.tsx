@@ -97,7 +97,7 @@ function ModalOportunidades({ itens, origem, aoFechar }: { itens: OportunidadeCo
                     {o.ativo.participacao_pct.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
                   </td>
                   <td className="py-3 text-right font-medium whitespace-nowrap" style={{ color: o.valorSugerido > 0 ? VERDE : MUTED }}
-                    title="Quanto falta pra este ativo chegar à sua fatia ideal da carteira (meta do tipo rateada pela nota), sem passar da meta do tipo.">
+                    title="Quanto falta pra este ativo chegar à sua fatia ideal da carteira (meta do tipo rateada pela nota).">
                     {o.valorSugerido > 0 ? formatBRL(o.valorSugerido) : '—'}
                   </td>
                 </tr>
@@ -143,7 +143,7 @@ export default function QuadroOportunidadesCompra({ ativos, tipos, totalCarteira
     <div data-quadro-arrastavel className={`rounded-xl bg-white/[0.02] p-4 flex flex-col transition-all duration-150 ${bordaClasse}`} {...dropTargetProps}>
       <div className="flex items-center justify-between gap-2 text-[13px]" style={{ color: MUTED }}>
         <span className="flex items-center gap-2"><AlcaArrastar {...dragHandleProps} /><ShoppingCart size={14} />Oportunidades de compra</span>
-        <span title="Ativos com recomendação “Comprar” (nota alta e tipo abaixo da meta) e preço atual abaixo do seu preço médio."><Info size={15} /></span>
+        <span title="Ativos com recomendação “Comprar” (nota acima de 5,5 e peso abaixo do ideal) e preço atual abaixo do seu preço médio."><Info size={15} /></span>
       </div>
       <p className="text-[26px] font-semibold text-white mt-3">{itens.length} {itens.length === 1 ? 'ativo' : 'ativos'}</p>
       <button type="button" disabled={itens.length === 0} onClick={() => setAberto(true)}

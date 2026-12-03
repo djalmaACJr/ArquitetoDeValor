@@ -5,7 +5,7 @@
 // 2º nível (Y): Correções/Hotfixes (ex: 1.0.0, 1.1.0, 1.2.0) 
 // 3º nível (Z): Tentativas (ex: 1.1.1, 1.1.2)
 
-export const APP_VERSION = "9.0.1"
+export const APP_VERSION = "9.0.2"
 
 export const getVersionInfo = () => ({
   version: APP_VERSION,
@@ -20,7 +20,7 @@ export const getVersionInfo = () => ({
     // Ao subir a versão, mova a data/descrição antigas para VERSOES_ANTERIORES
     // em FrontEnd/src/pages/SobrePage.tsx.
     date: "2026-12-03",
-    description: "Preço Teto das ações passa a usar a média de dividendos dos últimos 5 anos, igual na lista e na página do ativo"
+    description: "Rentabilidade mensal corrigida, nova regra do Comprar? e atualização de balanços da CVM mais leve"
   }
 })
 

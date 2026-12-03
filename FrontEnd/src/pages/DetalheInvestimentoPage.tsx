@@ -11,7 +11,7 @@ import { useInvestimentosPosicoes } from '../hooks/useInvestimentosPosicoes'
 import { useInvestimentosHistorico, useAtualizarValoresMes } from '../hooks/useInvestimentosHistorico'
 import { useDividendos } from '../hooks/useDividendos'
 import { useInvestimentosOperacoes } from '../hooks/useInvestimentosOperacoes'
-import { useInvestimentosDashboard } from '../hooks/useInvestimentosDashboard'
+import { useInvestimentosDashboard, useInvestimentosRanking } from '../hooks/useInvestimentosDashboard'
 import PosicaoNosDestaques from '../components/ui/PosicaoNosDestaques'
 import { usePtax } from '../hooks/usePtax'
 import { useIndicesEconomicos } from '../hooks/useIndicesEconomicos'
@@ -34,7 +34,7 @@ import {
   INDEXADOR_RF_LABEL, INDEXADOR_RF_DESCRICAO, SUBTIPO_RF_INFO, FII_CATEGORIA_INFO, CATEGORIAS_FII,
   setorLabel,
 } from '../lib/constants'
-import { calcularNota, recomendacaoCompra } from '../lib/questionarioAtivos'
+import { calcularNota, recomendacaoCompra, idealPorAtivoDoTipo } from '../lib/questionarioAtivos'
 import { CRITERIOS_QUESTAO, CRITERIO_LABEL } from '../lib/constants'
 import { useInvQuestionarios } from '../hooks/useInvQuestionarios'
 import { useInvPerfil } from '../hooks/useInvPerfil'
@@ -195,6 +195,7 @@ export default function DetalheInvestimentoPage() {
   const { dividendos } = useDividendos(ativoId ? { ativo_id: ativoId } : {})
   const { operacoes } = useInvestimentosOperacoes(ativoId ? { ativo_id: ativoId } : {})
   const { dashboard } = useInvestimentosDashboard()
+  const { ranking } = useInvestimentosRanking()
 
   const emEspacoAgregado = useEmEspacoDeAgregado()
   const { porAtivo: alertasPorAtivo } = useAlertasFii()
@@ -794,11 +795,14 @@ export default function DetalheInvestimentoPage() {
     else { setExcluindo(false); showToast(res.erro ?? 'Erro ao excluir o ativo') }
   }
 
-  // Recomendação de compra: nota do usuário × desvio da alocação ideal do tipo
+  // Recomendação de compra: nota e peso do ativo × a fatia ideal dele
   const tipoDash = dashboard?.tipos.find((t) => t.tipo_ativo === ativo.tipo_ativo)
+  const doTipo = (ranking?.ativos ?? []).filter((a) => a.tipo_ativo === ativo.tipo_ativo && a.quantidade > 0)
+  const noRanking = (ranking?.ativos ?? []).find((a) => a.ativo_id === ativo.id)
   const recomendacao = recomendacaoCompra(
     ativo.nota_usuario,
-    tipoDash && tipoDash.percentual_ideal > 0 ? tipoDash.desvio_pct : null,
+    ranking ? noRanking?.participacao_pct ?? 0 : null,
+    idealPorAtivoDoTipo(doTipo, tipoDash?.percentual_ideal ?? 0).get(ativo.id),
   )
   const COR_RECOMENDACAO = { COMPRAR: '#00c896', NEUTRO: '#8b92a8', AGUARDAR: '#ffb74d' } as const
 

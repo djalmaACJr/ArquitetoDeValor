@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, ChevronRight, TrendingUp, TrendingDown, Layers,
 import { Link, useLocation } from 'react-router-dom'
 import { LogoAtivo, SelectDark } from './shared'
 import { formatBRL, formatData } from '../../lib/utils'
-import { recomendacaoCompra } from '../../lib/questionarioAtivos'
+import { recomendacaoCompra, idealPorAtivoDoTipo } from '../../lib/questionarioAtivos'
 import { dyMedioPct, yocMedioPct } from '../../lib/yieldCarteira'
 import {
   calcularProtecaoPoderCompraCompleta, montarEntradaProtecaoPoderCompra,
@@ -120,7 +120,7 @@ function protecaoInfo(
 function valorOrdenacao(
   l: AtivoLinha, k: SortKey,
   ctx: {
-    idealPorAtivo: Map<string, number | null>; idealRef: number | null; ipca12mPct: number | null
+    idealPorAtivo: Map<string, number | null>; ipca12mPct: number | null
     dividendosPorAtivo: Map<string, InvestimentoDividendo[]>; operacoesPorAtivo: Map<string, InvestimentoOperacao[]>
   },
 ): number | string {
@@ -141,7 +141,7 @@ function valorOrdenacao(
     case 'cart':       return l.participacao_pct
     case 'idealPct':   return ctx.idealPorAtivo.get(l.ativo_id) ?? -1
     case 'comprar': {
-      const rec = recomendacaoCompra(l.nota_usuario ?? null, ctx.idealRef)
+      const rec = recomendacaoCompra(l.nota_usuario ?? null, l.participacao_pct, ctx.idealPorAtivo.get(l.ativo_id))
       return rec ? ORDEM_REC[rec.recomendacao] : -1
     }
     case 'venc':       return l.meta?.rf_vencimento ?? ''  // ISO yyyy-mm-dd ordena lexicalmente
@@ -366,7 +366,6 @@ export default function QuadroTipoAtivos({
   // fórmula do backend mudar (ex.: virar líquida de fluxo) e este quadro ficar
   // desatualizado silenciosamente.
   const variacaoPct = dados?.rentabilidade_pct ?? 0
-  const idealRef = dados && dados.percentual_ideal > 0 ? dados.desvio_pct : null
 
   // DY/YoC médios do quadro (FII, Ações, ETF e ETF Internacional) —
   // ponderados por valor de mercado/custo, não é a média simples dos %: um
@@ -388,21 +387,10 @@ export default function QuadroTipoAtivos({
   // Somando as % de todas as linhas RATED de um tipo, o total bate
   // exatamente a meta do tipo. Sem nenhuma nota lançada no tipo inteiro,
   // divide igualmente entre os ativos (não há outra base pra diferenciar).
-  const idealPorAtivo = useMemo(() => {
-    const map = new Map<string, number | null>()
-    const idealTipo = dados?.percentual_ideal ?? 0
-    if (idealTipo <= 0 || linhas.length === 0) return map
-    const somaNotas = linhas.reduce((s, l) => s + (l.nota_usuario ?? 0), 0)
-    if (somaNotas > 0) {
-      for (const l of linhas) {
-        map.set(l.ativo_id, l.nota_usuario != null ? idealTipo * (l.nota_usuario / somaNotas) : null)
-      }
-    } else {
-      const igual = idealTipo / linhas.length
-      for (const l of linhas) map.set(l.ativo_id, igual)
-    }
-    return map
-  }, [dados, linhas])
+  const idealPorAtivo = useMemo(
+    () => idealPorAtivoDoTipo(linhas, dados?.percentual_ideal ?? 0),
+    [dados, linhas],
+  )
 
   // Agrupamentos que fazem sentido para estas linhas: só oferece "Categoria"
   // se algum ativo tiver categoria, e "Segmento" se algum tiver setor — assim
@@ -429,7 +417,7 @@ export default function QuadroTipoAtivos({
 
   // Agrupa as linhas pela dimensão escolhida (categoria/segmento) e ordena cada grupo
   const grupos = useMemo(() => {
-    const ctx = { idealPorAtivo, idealRef, ipca12mPct: ipca12mPct ?? null, dividendosPorAtivo, operacoesPorAtivo }
+    const ctx = { idealPorAtivo, ipca12mPct: ipca12mPct ?? null, dividendosPorAtivo, operacoesPorAtivo }
     const ordenar = (lista: AtivoLinha[]) => {
       const arr = [...lista]
       arr.sort((x, y) => {
@@ -453,7 +441,7 @@ export default function QuadroTipoAtivos({
     return [...map.entries()]
       .map(([chave, lista]) => ({ chave, lista: ordenar(lista), total: lista.reduce((s, l) => s + l.valor_mercado, 0) }))
       .sort((a, b) => b.total - a.total)
-  }, [linhas, dimEf, sort, idealPorAtivo, idealRef, ipca12mPct, dividendosPorAtivo, operacoesPorAtivo])
+  }, [linhas, dimEf, sort, idealPorAtivo, ipca12mPct, dividendosPorAtivo, operacoesPorAtivo])
 
   // Só há subdivisão real se houver mais de um grupo (ou um grupo nomeado)
   const semNome = dimEf === 'segmento' ? 'Sem segmento' : 'Sem categoria'
@@ -665,7 +653,7 @@ export default function QuadroTipoAtivos({
   function LinhaAtivo({ l, posicao, realce, alvo, primeira, ultima }: {
     l: AtivoLinha; posicao: number; realce: boolean; alvo: boolean; primeira: boolean; ultima: boolean
   }) {
-    const rec = recomendacaoCompra(l.nota_usuario ?? null, idealRef)
+    const rec = recomendacaoCompra(l.nota_usuario ?? null, l.participacao_pct, idealPorAtivo.get(l.ativo_id))
     const estilo: CSSProperties = realce ? { background: `${cor}1f` } : {}
     if (alvo) {
       estilo.borderLeft = `1px solid ${cor}`
@@ -889,7 +877,7 @@ export default function QuadroTipoAtivos({
                       ))}
                       <th onClick={() => clickSort('comprar')}
                         className="px-2 font-medium text-center cursor-pointer select-none hover:text-white/80"
-                        title="Cruza a nota da avaliação com a alocação do tipo: Comprar = nota boa e tipo abaixo do ideal; Aguardar = nota ruim ou tipo acima do ideal; Neutro = dentro do esperado.">
+                        title="Compara a nota e o % Cart. do ativo com o % Ideal dele: Comprar = nota acima de 5,5 e peso abaixo do ideal; Aguardar = nota abaixo de 5 ou peso acima do ideal; Neutro = os demais casos.">
                         Comprar?{sort.key === 'comprar' ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}
                       </th>
                       {acoes && <th className="px-2 font-medium text-right">Ações</th>}
