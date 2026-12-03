@@ -713,6 +713,7 @@ export async function rotaRestaurar(c: Db, req: Request, m: string, userId: stri
         fii_num_cotistas: a.fii_num_cotistas ?? null, fii_dy_mes_cvm: a.fii_dy_mes_cvm ?? null,
         acoes_subtipo: a.acoes_subtipo ?? null,
         acao_lpa: a.acao_lpa ?? null, acao_vpa: a.acao_vpa ?? null,
+        acao_dpa_medio: a.acao_dpa_medio ?? null, acao_dpa_anos: a.acao_dpa_anos ?? null,
         acao_valor_justo: a.acao_valor_justo ?? null,
         acao_fundamentos_origem: a.acao_fundamentos_origem ?? null,
         acao_fundamentos_referencia: a.acao_fundamentos_referencia ?? null,

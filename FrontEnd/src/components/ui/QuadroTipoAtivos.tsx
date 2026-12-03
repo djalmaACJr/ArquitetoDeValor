@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { precoTetoBazin } from '../../lib/precoTeto'
 import { ChevronDown, ChevronUp, ChevronRight, TrendingUp, TrendingDown, Layers, Pencil, CheckCircle2, GripHorizontal, AlertTriangle } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { LogoAtivo, SelectDark } from './shared'
@@ -60,16 +61,9 @@ function pvp(l: AtivoLinha): number | null {
   return precoAtual(l) / vp
 }
 
-// Preço Teto (Bazin, Ações): dividendo anual por ação ÷ 6% (yield mínimo
-// exigido, padrão clássico de Décio Bazin). Dividendo anual por ação é
-// derivado do DY (12m) já disponível na linha (mesma aproximação usada pelo
-// Magic Number acima — evita buscar o histórico de dividendos ativo a
-// ativo): dividendo anual = preço atual × DY12m/100.
-const PRECO_TETO_BAZIN_YIELD_MINIMO = 0.06
+// Preço Teto (Bazin, Ações): ver lib/precoTeto.ts.
 function precoTeto(l: AtivoLinha): number | null {
-  if (l.dividend_yield_pct <= 0) return null
-  const dividendoAnualPorAcao = precoAtual(l) * (l.dividend_yield_pct / 100)
-  return dividendoAnualPorAcao / PRECO_TETO_BAZIN_YIELD_MINIMO
+  return precoTetoBazin(l.meta?.acao_dpa_medio)
 }
 
 // Valor Justo (Graham, Ações): raiz(22,5 × LPA × VPA) — LPA/VPA vêm do
@@ -608,7 +602,7 @@ export default function QuadroTipoAtivos({
         )
       } },
     precoTeto: { id: 'precoTeto', label: 'Preço Teto', align: 'right', sortKey: 'precoTeto',
-      title: 'O preço mais alto que valeria a pena pagar hoje, olhando só quanto essa ação costuma pagar de dividendo: dividendo dos últimos 12 meses ÷ 6% (o mínimo que se espera ganhar só de dividendo). Preço atual menor que o teto = ação "barata" nesse sentido; maior = "cara".',
+      title: 'O preço mais alto que valeria a pena pagar hoje, olhando só quanto essa ação costuma pagar de dividendo: dividendo médio anual dos últimos 5 anos ÷ 6% (o mínimo que se espera ganhar só de dividendo). Preço atual menor que o teto = ação "barata" nesse sentido; maior = "cara".',
       cell: (l) => {
         const v = precoTeto(l)
         if (v == null) return traco

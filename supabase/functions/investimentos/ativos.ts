@@ -11,6 +11,15 @@ import {
 import { resolverNomes, rebuildHistoricoRF } from "./mercado.ts";
 import { buscarDadosCvmPorTicker } from "./cvm.ts";
 import { buscarFundamentosPorTicker, calcularValorJustoGraham } from "./cvmAcoes.ts";
+import { buscarDpaMedio } from "./bazin.ts";
+
+// Preço Teto: busca o dividendo médio sem bloquear a resposta.
+function atualizarDpaEmSegundoPlano(c: Db, id: string, ticker: string) {
+  const tarefa = buscarDpaMedio(ticker).then(async (d) => {
+    if (d) await c.from("inv_ativos").update({ acao_dpa_medio: d.dpa, acao_dpa_anos: d.anos }).eq("id", id);
+  }).catch((e) => logError("Dividendo médio (segundo plano)", e));
+  (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil(tarefa);
+}
 
 export async function rotaAtivos(c: Db, req: Request, m: string, userId: string) {
   const id = extrairId(req, "ativos");
@@ -152,6 +161,7 @@ export async function rotaAtivos(c: Db, req: Request, m: string, userId: string)
     // (ou estourar recurso em background, sem afetar o cliente já
     // respondido), o cron mensal (cvm-acoes-mensal) faz o backfill depois.
     if (data.tipo_ativo === "ACOES") {
+      atualizarDpaEmSegundoPlano(c, data.id, data.ticker);
       const tarefa = buscarFundamentosPorTicker(data.ticker).then(async (achado) => {
         if (!achado) return;
         await c.from("inv_ativos").update({
@@ -175,7 +185,7 @@ export async function rotaAtivos(c: Db, req: Request, m: string, userId: string)
     // Estado dos campos que DEFINEM o valor de mercado da renda fixa, antes do
     // update — para detectar, depois, se a forma de rentabilidade mudou.
     const { data: antesRF } = await c.from("inv_ativos")
-      .select("tipo_ativo, rf_indexador, rf_taxa, rf_vencimento, rf_limite_faixa, rf_percentual_indice_2, rf_indice, rf_percentual_indice, rf_taxa_fixa, acao_lpa, acao_vpa")
+      .select("tipo_ativo, rf_indexador, rf_taxa, rf_vencimento, rf_limite_faixa, rf_percentual_indice_2, rf_indice, rf_percentual_indice, rf_taxa_fixa, acao_lpa, acao_vpa, ticker")
       .eq("id", id).maybeSingle();
 
     if (body.tipo_ativo !== undefined && !TIPOS_ATIVO.includes(String(body.tipo_ativo))) {
@@ -221,6 +231,11 @@ export async function rotaAtivos(c: Db, req: Request, m: string, userId: string)
       campos.acao_fundamentos_referencia = null;
     }
 
+    // Ticker/tipo trocado: o dividendo médio era de outro papel — zera e rebusca.
+    const trocouPapel = (typeof campos.ticker === "string" && campos.ticker !== antesRF?.ticker) ||
+      (campos.tipo_ativo !== undefined && campos.tipo_ativo !== antesRF?.tipo_ativo);
+    if (trocouPapel) { campos.acao_dpa_medio = null; campos.acao_dpa_anos = null; }
+
     // Checa o par faixa/percentual2 no estado FINAL (existente + alterações),
     // não só no body — um PUT parcial que só mexe num dos dois campos ainda
     // precisa deixar o resultado consistente (mesma regra da constraint
@@ -239,6 +254,7 @@ export async function rotaAtivos(c: Db, req: Request, m: string, userId: string)
     if (erroIndice) return erro(erroIndice);
 
     const { data, error } = await c.from("inv_ativos").update(campos).eq("id", id).select().single();
+    if (!error && trocouPapel && data.tipo_ativo === "ACOES") atualizarDpaEmSegundoPlano(c, data.id, data.ticker);
     if (error) {
       if (error.code === "23505") {
         const tickerConflito = typeof campos.ticker === "string" ? campos.ticker : "";

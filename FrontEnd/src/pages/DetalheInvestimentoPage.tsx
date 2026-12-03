@@ -23,6 +23,7 @@ import BannerFiiMigracao from '../components/ui/BannerFiiMigracao'
 import { useAlertasFii } from '../hooks/useAlertasFii'
 import ProtecaoPoderCompra from '../components/ui/ProtecaoPoderCompra'
 import { calcularIpcaAcumulado12m, montarEntradaProtecaoPoderCompra } from '../lib/protecaoPoderCompra'
+import { precoTetoBazin } from '../lib/precoTeto'
 import LoadingMascote from '../components/ui/LoadingMascote'
 import TutorialTour from '../components/ui/TutorialTour'
 import { TUTORIAL_INVESTIMENTOS_DETALHE } from '../lib/tutoriaisPaginas'
@@ -375,37 +376,8 @@ export default function DetalheInvestimentoPage() {
     }
   }, [ultimoDivPorCota, precoAtualEstimado, custoMedioAtual])
 
-  // Preço Teto (método Bazin, só Ações): dividendo pago nos últimos 12 meses
-  // por ação ÷ yield mínimo exigido (6% fixo, padrão clássico de Décio
-  // Bazin) — teto de quanto vale a pena pagar pela ação sem abrir mão desse
-  // yield mínimo. Usa dividendo REAL pago (não o run-rate do último mês ×12
-  // usado acima) para não distorcer com um mês atípico (ex.: JCP concentrado
-  // num trimestre). null sem posição ou sem dividendo pago no período.
-  const PRECO_TETO_BAZIN_YIELD_MINIMO = 0.06
-  const precoTetoBazin = useMemo(() => {
-    if (ativo?.tipo_ativo !== 'ACOES' || qtdAtual <= 0) return null
-    const hoje = new Date()
-    const corte12m = new Date(hoje.getFullYear(), hoje.getMonth() - 12, hoje.getDate())
-    // Dividendo POR AÇÃO realmente pago (valor_por_cota, 1× por pagamento — há 1 linha por conta),
-    // como o investidor10. Total recebido ÷ quantidade ATUAL subestimava o teto de quem
-    // aumentou a posição no período (parte dos proventos foi paga sobre menos ações).
-    // Sem valor_por_cota gravado, cai no recebido ÷ quantidade atual.
-    const vistos = new Set<string>()
-    let porAcao = 0, semRate = 0
-    for (const d of dividendos) {
-      if (new Date(d.data_pagamento) < corte12m) continue
-      const vpc = d.valor_por_cota != null ? Number(d.valor_por_cota) : NaN
-      if (Number.isFinite(vpc) && vpc > 0) {
-        const k = `${d.data_pagamento}|${d.tipo_dividendo_id ?? ''}`
-        if (vistos.has(k)) continue
-        vistos.add(k)
-        porAcao += vpc
-      } else semRate += Number(d.valor)
-    }
-    const dividendoPorAcao = porAcao + semRate / qtdAtual
-    if (dividendoPorAcao <= 0) return null
-    return dividendoPorAcao / PRECO_TETO_BAZIN_YIELD_MINIMO
-  }, [ativo?.tipo_ativo, dividendos, qtdAtual])
+  // Preço Teto (Bazin, só Ações): mesma conta da lista (lib/precoTeto.ts).
+  const precoTeto = ativo?.tipo_ativo === 'ACOES' ? precoTetoBazin(ativo.acao_dpa_medio) : null
 
   // Simulação "comprando/vendendo N cotas/ações, ao preço ATUAL" (não um
   // preço à parte digitado pelo usuário — sempre `precoAtualEstimado`).
@@ -639,7 +611,7 @@ export default function DetalheInvestimentoPage() {
     if (podeDividendosAtivo && dyPorMes.length > 0) ks.push('grafico_dy_mes')
     if (podeDividendosAtivo) ks.push('grafico_ultimos_dividendos')
     if (magicNumberFII) ks.push('magic_number')
-    if (ativo.tipo_ativo === 'ACOES' && (precoTetoBazin != null || ativo.acao_valor_justo != null)) ks.push('valuation_acoes')
+    if (ativo.tipo_ativo === 'ACOES' && (precoTeto != null || ativo.acao_valor_justo != null)) ks.push('valuation_acoes')
     // Quadro de simulação de compra/venda: para FII com VP cadastrado, a
     // versão completa (P/VP) do bloco abaixo; para os demais tipos (exceto
     // Renda Fixa/Tesouro, sem "quantidade" no mesmo sentido — mesma exclusão
@@ -653,7 +625,7 @@ export default function DetalheInvestimentoPage() {
     ks.push('conselho')
     ks.push('operacoes')
     return ks
-  }, [ativo, emEspacoAgregado, magicNumberFII, dySimuladoPvp1, dyPorMes, precoAtualEstimado, precoTetoBazin, qtdAtual])
+  }, [ativo, emEspacoAgregado, magicNumberFII, dySimuladoPvp1, dyPorMes, precoAtualEstimado, precoTeto, qtdAtual])
   const { blob: ordemQuadrosDb, salvar: salvarOrdemQuadrosDb } = usePreferenciasOrdemQuadros()
   const chaveOrdemQuadros = `detalhe-${ativo?.tipo_ativo ?? 'generico'}`
   const {
@@ -1403,19 +1375,19 @@ export default function DetalheInvestimentoPage() {
               </div>
             </div>
 
-            {precoTetoBazin != null && (() => {
-              const potencial = precoAtualEstimado != null ? potencialAte(precoAtualEstimado, precoTetoBazin) : null
+            {precoTeto != null && (() => {
+              const potencial = precoAtualEstimado != null ? potencialAte(precoAtualEstimado, precoTeto) : null
               return (
               <div>
                 <p className="text-[13px] font-medium text-white/80 mb-0.5">Preço Teto</p>
                 <p className="text-[12px] mb-2" style={{ color: MUTED }}>
-                  É o preço mais alto que valeria a pena pagar hoje, olhando só pra quanto essa ação costuma pagar de dividendo — a conta é o dividendo recebido no último ano dividido por 6% (o mínimo que se espera ganhar só de dividendo). Se o preço de hoje é menor que esse teto, a ação está "barata" nesse sentido; se é maior, está "cara". Isso olha só o passado — não é garantia de que a empresa vai continuar pagando o mesmo no futuro.
+                  É o preço mais alto que valeria a pena pagar hoje, olhando só pra quanto essa ação costuma pagar de dividendo — a conta é o dividendo médio anual por ação dos últimos 5 anos fechados dividido por 6% (o mínimo que se espera ganhar só de dividendo). Se o preço de hoje é menor que esse teto, a ação está "barata" nesse sentido; se é maior, está "cara". Isso olha só o passado — não é garantia de que a empresa vai continuar pagando o mesmo no futuro.
                 </p>
                 <div className="flex flex-wrap items-stretch gap-2">
-                  <CaixaMagicNumber rotulo="Preço Teto" valor={formatBRL(precoTetoBazin)} destaque />
+                  <CaixaMagicNumber rotulo="Preço Teto" valor={formatBRL(precoTeto)} destaque />
                   {precoAtualEstimado != null && (
                     <CaixaMagicNumber rotulo="Preço atual" valor={formatBRL(precoAtualEstimado)}
-                      delta={{ pct: ((precoAtualEstimado - precoTetoBazin) / precoTetoBazin) * 100, inverso: true }} />
+                      delta={{ pct: ((precoAtualEstimado - precoTeto) / precoTeto) * 100, inverso: true }} />
                   )}
                   {potencial != null && (
                     <CaixaMagicNumber
@@ -1431,7 +1403,7 @@ export default function DetalheInvestimentoPage() {
             {ativo.acao_valor_justo != null && (() => {
               const potencial = precoAtualEstimado != null ? potencialAte(precoAtualEstimado, ativo.acao_valor_justo) : null
               return (
-              <div className={precoTetoBazin != null ? 'mt-4 pt-3 border-t border-white/10' : ''}>
+              <div className={precoTeto != null ? 'mt-4 pt-3 border-t border-white/10' : ''}>
                 <p className="text-[13px] font-medium text-white/80 mb-0.5">Valor Justo</p>
                 <p className="text-[12px] mb-2" style={{ color: MUTED }}>
                   É uma estimativa de quanto essa ação deveria valer, olhando dois números do balanço da empresa: quanto ela lucra por ação (LPA) e quanto ela tem de patrimônio por ação — bens e dinheiro, descontadas as dívidas (VPA). Se o preço de hoje é menor que esse valor, a ação pode estar "barata"; se é maior, pode estar "cara". Usa o último balanço anual entregue à CVM (pode ter até 1 ano) e não funciona para empresa que está no prejuízo.
