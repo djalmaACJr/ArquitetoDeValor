@@ -321,6 +321,9 @@ export interface InvestimentoAtivo {
   // no dataset da CVM ou tiver LPA/VPA <= 0 (Graham não se aplica a empresa
   // no prejuízo/patrimônio líquido negativo).
   acao_valor_justo:             number | null
+  // Dividendo anual médio por ação/unit (últimos 5 anos fechados) — Preço Teto
+  acao_dpa_medio?:              number | null
+  acao_dpa_anos?:               number | null
   acao_fundamentos_origem:      'MANUAL' | 'CVM' | null
   // Ano do exercício anual (DFP) usado no cálculo; null quando manual
   acao_fundamentos_referencia:  string | null

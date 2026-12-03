@@ -27,6 +27,23 @@ const fmtDataVersao = (iso: string) => iso.split('-').reverse().join('/')
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '9.0.0',
+    data:   '2026-12-01',
+    titulo: 'Calculadoras e anúncios de proventos',
+    icone:  <FileText size={16} />,
+    itens: [
+      { t: '🧮 Calculadoras em Ferramentas', d: 'as calculadoras saíram do módulo de Investimentos e agora ficam no menu lateral, em Ferramentas → Calculadoras. Os links antigos continuam funcionando.' },
+      { t: '🏦 Renda fixa e atualização monetária', d: 'simule CDB, LCI, LCA, Tesouro e outros comparando saldo bruto e líquido (IR e IOF), com cenário futuro de juros, e corrija um valor pelo IPCA entre duas datas.' },
+      { t: '🛒 À vista × parcelado', d: 'compara pagar à vista com parcelar deixando o dinheiro aplicado rendendo (custo de oportunidade): mostra os juros embutidos no parcelamento e o rendimento em que as duas opções empatam.' },
+      { t: '🏠 Alugar × comprar', d: 'compara o patrimônio de quem compra (à vista ou financiado, Price ou SAC) com o de quem aluga e aplica a diferença, e mostra a valorização do imóvel em que os dois empatam.' },
+      { t: '🧾 Calculadora financeira e antecipar parcelas', d: 'calcule valor presente, parcela, valor futuro, prazo ou taxa a partir dos outros quatro; e veja quanto se economiza em juros ao antecipar parcelas de um financiamento, comparando com deixar o dinheiro aplicado.' },
+      { t: '🟡 Simulador HP-12C', d: 'uma HP-12C na tela, com teclado, notação polonesa reversa, financeiro, VPL/TIR e amortização, mais exemplos guiados com valores que você pode alterar.' },
+      { t: '📢 Anúncios de proventos da CVM', d: 'o sistema lê os comunicados de remuneração das empresas das suas ações e, quando valor e datas são claros, já lança a projeção no extrato — sem esperar o cadastro da B3. Quando o texto é ambíguo, avisa ao entrar, com o link do documento. Também há a lista completa na aba Proventos de Relatórios.' },
+      { t: '🧾 Reclassificar na revisão da fatura', d: 'na importação de fatura, dá para mudar a categoria de um item já classificado (e vinculá-lo a um lançamento existente em seguida).' },
+      { t: '🪟 Janelas sobre os avisos de login', d: 'as gavetas de edição passaram a abrir sempre inteiras, mesmo quando um aviso de login está aberto.' },
+    ],
+  },
+  {
     versao: '8.2.0',
     data:   '2026-11-27',
     titulo: 'Conselho na página do ativo e relatório em PDF',
@@ -520,18 +537,12 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (9.0.0) */}
+        {/* Detalhe das novidades desta versão (9.0.1) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🧮 Calculadoras em Ferramentas', d: 'as calculadoras saíram do módulo de Investimentos e agora ficam no menu lateral, em Ferramentas → Calculadoras. Os links antigos continuam funcionando.' },
-            { t: '🏦 Renda fixa e atualização monetária', d: 'simule CDB, LCI, LCA, Tesouro e outros comparando saldo bruto e líquido (IR e IOF), com cenário futuro de juros, e corrija um valor pelo IPCA entre duas datas.' },
-            { t: '🛒 À vista × parcelado', d: 'compara pagar à vista com parcelar deixando o dinheiro aplicado rendendo (custo de oportunidade): mostra os juros embutidos no parcelamento e o rendimento em que as duas opções empatam.' },
-            { t: '🏠 Alugar × comprar', d: 'compara o patrimônio de quem compra (à vista ou financiado, Price ou SAC) com o de quem aluga e aplica a diferença, e mostra a valorização do imóvel em que os dois empatam.' },
-            { t: '🧾 Calculadora financeira e antecipar parcelas', d: 'calcule valor presente, parcela, valor futuro, prazo ou taxa a partir dos outros quatro; e veja quanto se economiza em juros ao antecipar parcelas de um financiamento, comparando com deixar o dinheiro aplicado.' },
-            { t: '🟡 Simulador HP-12C', d: 'uma HP-12C na tela, com teclado, notação polonesa reversa, financeiro, VPL/TIR e amortização, mais exemplos guiados com valores que você pode alterar.' },
-            { t: '📢 Anúncios de proventos da CVM', d: 'o sistema lê os comunicados de remuneração das empresas das suas ações e, quando valor e datas são claros, já lança a projeção no extrato — sem esperar o cadastro da B3. Quando o texto é ambíguo, avisa ao entrar, com o link do documento. Também há a lista completa na aba Proventos de Relatórios.' },
-            { t: '🧾 Reclassificar na revisão da fatura', d: 'na importação de fatura, dá para mudar a categoria de um item já classificado (e vinculá-lo a um lançamento existente em seguida).' },
-            { t: '🪟 Janelas sobre os avisos de login', d: 'as gavetas de edição passaram a abrir sempre inteiras, mesmo quando um aviso de login está aberto.' },
+            { t: '💰 Preço Teto (Bazin) pela média de 5 anos', d: 'o teto agora usa o dividendo médio anual por ação (ou unit) dos últimos 5 anos fechados, em vez dos últimos 12 meses. Um ano fora da curva pesa menos.' },
+            { t: '🟰 Mesmo valor na lista e no ativo', d: 'a lista de ativos e a página do ativo passam a mostrar o mesmo Preço Teto, sem contar dividendos que ainda vão ser pagos.' },
+            { t: '🧮 Valor Justo: correções', d: 'o valor antigo e incorreto de units (como TAEE11) deixa de ser mantido, e a busca na CVM passa a reconhecer Sanepar e MBRF. Os valores aparecem quando a atualização dos balanços rodar.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

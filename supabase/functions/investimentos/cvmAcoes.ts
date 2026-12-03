@@ -43,6 +43,7 @@ import type JSZip from "npm:jszip@3.10.1";
 import {
   acoesLiquidas, calcularFundamentos, calcularValorJustoGraham as graham, ehUnit,
 } from "./fundamentosAcao.ts";
+import { buscarDpaMedio } from "./bazin.ts";
 
 // Reexportado: ativos.ts calcula o Valor Justo do cadastro manual com a MESMA fórmula.
 export const calcularValorJustoGraham = graham;
@@ -50,7 +51,10 @@ export const calcularValorJustoGraham = graham;
 const CVM_FCA_BASE = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FCA/DADOS";
 const CVM_DFP_BASE = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS";
 const CVM_ITR_BASE = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS";
-const TIPO_CAPITAL_EMITIDO = "Capital Emitido";
+// Ordem de preferência: algumas companhias (ex.: Sanepar) não declaram "Emitido".
+const TIPOS_CAPITAL = ["Capital Subscrito", "Capital Integralizado", "Capital Emitido"];
+// Ticker novo que o FCA da CVM ainda não traz (raiz → CNPJ).
+const CNPJ_POR_RAIZ_EXTRA: Record<string, string> = { MBRF: "03.853.896/0001-40" };
 
 interface FundamentosAcao {
   lpa:        number | null; // Lucro por Ação (últimos 12 meses, atribuído aos controladores)
@@ -77,6 +81,9 @@ export async function buscarFcaDoAno(ano: number): Promise<Map<string, string>> 
   for (const [ticker, l] of porTicker) {
     if (l.CNPJ_Companhia) tickerParaCnpj.set(raizDoTicker(ticker), l.CNPJ_Companhia);
   }
+  for (const [raiz, cnpj] of Object.entries(CNPJ_POR_RAIZ_EXTRA)) {
+    if (!tickerParaCnpj.has(raiz)) tickerParaCnpj.set(raiz, cnpj);
+  }
   return tickerParaCnpj;
 }
 
@@ -85,12 +92,15 @@ async function buscarCapitalSocialFre(ano: number): Promise<Map<string, number>>
   const url = `https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FRE/DADOS/fre_cia_aberta_${ano}.zip`;
   const zip = await baixarZip(url);
   const csv = await lerCsvDoZip(zip, `fre_cia_aberta_capital_social_${ano}.csv`, url);
-  const linhasEmitido = parseCsv(csv).filter((l) => (l.Tipo_Capital ?? "").trim() === TIPO_CAPITAL_EMITIDO);
-  const porCnpj = maisRecentePorChave(linhasEmitido, "CNPJ_Companhia");
+  const linhas = parseCsv(csv);
   const acoesPorCnpj = new Map<string, number>();
-  for (const [cnpj, l] of porCnpj) {
-    const qtd = Number(l.Quantidade_Total_Acoes);
-    if (Number.isFinite(qtd) && qtd > 0) acoesPorCnpj.set(cnpj, qtd);
+  // O tipo preferido vem por último e sobrescreve os demais.
+  for (const tipo of TIPOS_CAPITAL) {
+    const doTipo = linhas.filter((l) => (l.Tipo_Capital ?? "").trim() === tipo);
+    for (const [cnpj, l] of maisRecentePorChave(doTipo, "CNPJ_Companhia")) {
+      const qtd = Number(l.Quantidade_Total_Acoes);
+      if (Number.isFinite(qtd) && qtd > 0) acoesPorCnpj.set(cnpj, qtd);
+    }
   }
   return acoesPorCnpj;
 }
@@ -267,6 +277,29 @@ export async function atualizarFundamentosTodasAcoes(
   if (error) { logError("CVM cron — listar ações", error); throw error; }
   const ativos = (data ?? []) as AtivoAcaoLinha[];
   if (ativos.length === 0) return { processados: 0, atualizados: 0, sem_dado: 0 };
+
+  // Antes da CVM de propósito: o download dela é pesado e pode estourar o limite
+  // da função; dividendo médio e limpeza de units não podem depender disso.
+  const dpaPorTicker = new Map<string, Awaited<ReturnType<typeof buscarDpaMedio>>>();
+  for (const a of ativos) {
+    // Dividendo médio (Preço Teto): independe da CVM e vale também para units.
+    if (!dpaPorTicker.has(a.ticker)) dpaPorTicker.set(a.ticker, await buscarDpaMedio(a.ticker));
+    const d = dpaPorTicker.get(a.ticker);
+    if (d) {
+      const { error: errDpa } = await c.from("inv_ativos")
+        .update({ acao_dpa_medio: d.dpa, acao_dpa_anos: d.anos }).eq("id", a.id);
+      if (errDpa) logError(`CVM cron — dividendo médio ${a.ticker}`, errDpa);
+    }
+
+    // Unit não é calculada: apaga o que o cálculo antigo tenha gravado.
+    if (ehUnit(a.ticker, a.acoes_subtipo) && a.acao_fundamentos_origem === "CVM") {
+      const { error: errUnit } = await c.from("inv_ativos").update({
+        acao_lpa: null, acao_vpa: null, acao_valor_justo: null,
+        acao_fundamentos_origem: null, acao_fundamentos_referencia: null,
+      }).eq("id", a.id);
+      if (errUnit) logError(`CVM cron — limpar unit ${a.ticker}`, errUnit);
+    }
+  }
 
   const { tickerParaCnpj, acoesPorCnpj } = await mapasBase();
   const cnpjs = new Set<string>();
