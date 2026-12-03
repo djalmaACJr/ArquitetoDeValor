@@ -1,9 +1,10 @@
 // supabase/functions/investimentos/dashboard.ts
 // /investimentos/dashboard e /investimentos/ranking — extraído de index.ts.
-import { json, erro } from "../_shared/utils.ts";
+import { json, erro, buscarTodasLinhas } from "../_shared/utils.ts";
 import { logError, logRequest } from "../_shared/logger.ts";
 import { Db, hojeISO, PERIODOS_RANKING, inicioPeriodoRanking, recuarMeses, type PeriodoRanking } from "./shared.ts";
 import { conversorCustoBRL, PosicaoCusto } from "./mercado.ts";
+import { rentabilidadeComProventos } from "./desempenho.ts";
 
 export function mapaUltimoMercado(
   rows: { ativo_id: string; conta_id: string; valor_mercado: number }[],
@@ -612,6 +613,33 @@ export async function ranking(c: Db, params: URLSearchParams, userId: string) {
     if (soma > 0) divPorCota.set(aid, soma);
   }
 
+  // Rentabilidade desde o início COM proventos (histórico e proventos inteiros).
+  const [histTudo, divTudo] = await Promise.all([
+    buscarTodasLinhas<{ ativo_id: string; mes_ano: string; rentabilidade_mes: number; variacao_percentual: number }>((de, ate) => {
+      let q = c.from("inv_historico_mensal").select("ativo_id, mes_ano, rentabilidade_mes, variacao_percentual")
+        .eq("user_id", userId).order("mes_ano").order("id").range(de, ate);
+      if (contaFiltro) q = q.eq("conta_id", contaFiltro);
+      return q;
+    }),
+    buscarTodasLinhas<{ ativo_id: string; valor: number; data_pagamento: string }>((de, ate) => {
+      let q = c.from("inv_dividendos").select("ativo_id, valor, data_pagamento")
+        .eq("user_id", userId).lte("data_pagamento", hojeRanking).order("data_pagamento").order("id").range(de, ate);
+      if (contaFiltro) q = q.eq("conta_id", contaFiltro);
+      return q;
+    }),
+  ]);
+  if (histTudo.error) logError("Ranking historico completo", histTudo.error);
+  if (divTudo.error) logError("Ranking proventos completos", divTudo.error);
+  const mesesPorAtivo = new Map<string, typeof histTudo.data>();
+  for (const h of histTudo.data) mesesPorAtivo.set(h.ativo_id, [...(mesesPorAtivo.get(h.ativo_id) ?? []), h]);
+  const provPorAtivo = new Map<string, Map<string, number>>();
+  for (const d of divTudo.data) {
+    const m = provPorAtivo.get(d.ativo_id) ?? new Map<string, number>();
+    const mes = String(d.data_pagamento).slice(0, 7);
+    m.set(mes, (m.get(mes) ?? 0) + (Number(d.valor) || 0));
+    provPorAtivo.set(d.ativo_id, m);
+  }
+
   const totalMercado = [...porAtivo.values()].reduce((s, a) => s + a.valor_mercado, 0);
 
   const ativos = [...porAtivo.values()].map((a) => {
@@ -640,6 +668,8 @@ export async function ranking(c: Db, params: URLSearchParams, userId: string) {
       ganho_perda:        Number((a.valor_mercado - a.valor_custo).toFixed(2)),
       rentabilidade_pct:  a.valor_custo > 0 ? Number((((a.valor_mercado - a.valor_custo) / a.valor_custo) * 100).toFixed(2)) : 0,
       dividendos_12m:     Number(a.dividendos_12m.toFixed(2)),
+      rentabilidade_com_proventos_pct:
+        rentabilidadeComProventos(mesesPorAtivo.get(a.ativo_id) ?? [], provPorAtivo.get(a.ativo_id) ?? new Map()),
       // (DY usa valor de mercado; YoC usa o custo.)
       dividend_yield_pct: a.valor_mercado > 0
         ? Number(((rate12m * a.quantidade / a.valor_mercado) * 100).toFixed(2))

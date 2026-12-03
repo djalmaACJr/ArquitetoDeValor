@@ -628,6 +628,8 @@ export interface InvestimentoRankingAtivo {
   // false = posse < 12 meses (real e projetado divergem; UI mostra os dois)
   posse_12m:          boolean
   participacao_pct:   number
+  // desde o início, com proventos, composta mês a mês (null sem histórico)
+  rentabilidade_com_proventos_pct?: number | null
   // ── Página "Destaques" (filtro de período: Semana/Mês/Semestre/Ano/Tudo) ──
   // Com periodo=TUDO (default) estes campos replicam os "desde a compra"
   // acima (valor_mercado_inicio_periodo = valor_custo).

@@ -16,6 +16,7 @@ import {
   baixarCupomTesouro, datasCupomParaAtivo, tesouroSemestral, type CupomTesouro, type FaixaRF,
 } from "./mercado.ts";
 import { fecharPosicoesVencidas } from "./posicoes.ts";
+import { calcularDesempenho, fluxoDasOperacoes } from "./desempenho.ts";
 
 export interface SnapshotMes {
   id?: string;
@@ -24,16 +25,35 @@ export interface SnapshotMes {
   quantidade: number;
 }
 
-export function calcularDesempenho(
+// Desempenho do mês usando o valor das operações feitas depois do snapshot
+// anterior (convertido para BRL na data, se o ativo for em moeda estrangeira).
+export async function desempenhoDoMes(
+  c: Db, ativoId: string, contaId: string, mesAno: string,
   valorMercado: number, quantidade: number, precoMedio: number, prev: SnapshotMes | null,
-): { variacao_percentual: number; rentabilidade_mes: number } {
-  if (!prev || prev.valor_mercado <= 0) return { variacao_percentual: 0, rentabilidade_mes: 0 };
-  const fluxo  = (quantidade - prev.quantidade) * precoMedio;
-  const rentab = valorMercado - prev.valor_mercado - fluxo;
-  return {
-    variacao_percentual: Number(((rentab / prev.valor_mercado) * 100).toFixed(4)),
-    rentabilidade_mes:   Number(rentab.toFixed(2)),
-  };
+): Promise<{ variacao_percentual: number; rentabilidade_mes: number }> {
+  let fluxo: number | null = null;
+  if (prev) {
+    const fimDe = (me: string) =>
+      new Date(Date.UTC(Number(me.slice(0, 4)), Number(me.slice(5, 7)), 0)).toISOString().slice(0, 10);
+    const { data, error } = await c.from("inv_operacoes")
+      .select("tipo_operacao, quantidade, valor_total, data_operacao, inv_posicoes!inner(ativo_id, conta_id, inv_ativos(moeda))")
+      .eq("inv_posicoes.ativo_id", ativoId).eq("inv_posicoes.conta_id", contaId)
+      .gt("data_operacao", fimDe(prev.mes_ano)).lte("data_operacao", fimDe(mesAno));
+    if (error) logError("Operações do mês", error);
+    else {
+      const linhas = (data ?? []).map((o) => ({
+        tipo_operacao: String(o.tipo_operacao), quantidade: Number(o.quantidade),
+        valor_custo: o.valor_total, data_compra: o.data_operacao,
+        inv_ativos: (o.inv_posicoes as unknown as { inv_ativos?: unknown }).inv_ativos,
+      }));
+      const emBRL = await conversorCustoBRL(c, linhas);
+      fluxo = fluxoDasOperacoes(
+        linhas.map((o) => ({ tipo_operacao: o.tipo_operacao, quantidade: o.quantidade, valor: emBRL(o) })),
+        quantidade - Number(prev.quantidade),
+      );
+    }
+  }
+  return calcularDesempenho(valorMercado, quantidade, precoMedio, prev, fluxo);
 }
 
 export async function snapshotVizinho(
@@ -55,7 +75,8 @@ export async function recalcularSeguinte(c: Db, ativoId: string, contaId: string
   const seguinte = await snapshotVizinho(c, ativoId, contaId, mesAno, "seguinte");
   if (!seguinte) return;
   const prevDoSeguinte = await snapshotVizinho(c, ativoId, contaId, seguinte.mes_ano, "anterior");
-  const desempenho = calcularDesempenho(
+  const desempenho = await desempenhoDoMes(
+    c, ativoId, contaId, seguinte.mes_ano,
     Number(seguinte.valor_mercado), Number(seguinte.quantidade), Number(seguinte.preco_medio), prevDoSeguinte,
   );
   await c.from("inv_historico_mensal").update(desempenho).eq("id", seguinte.id);
@@ -123,7 +144,9 @@ export async function rotaHistorico(c: Db, req: Request, m: string, userId: stri
     if (!Number.isFinite(precoMedio) || precoMedio < 0) return erro("preco_medio deve ser >= 0");
 
     const prev = await snapshotVizinho(c, String(body.ativo_id), String(body.conta_id), mesAno, "anterior");
-    const desempenho = calcularDesempenho(valorMercado, quantidade, precoMedio, prev);
+    const desempenho = await desempenhoDoMes(
+      c, String(body.ativo_id), String(body.conta_id), mesAno, valorMercado, quantidade, precoMedio, prev,
+    );
 
     const { data, error } = await c.from("inv_historico_mensal").upsert({
       user_id:       userId,
@@ -193,7 +216,7 @@ export async function gravarSnapshot(
     precoMedio = qtdTotal > 0 ? custoTotal / qtdTotal : 0;
   }
   const prev = await snapshotVizinho(c, ativoId, contaId, mesAno, "anterior");
-  const desempenho = calcularDesempenho(valorMercado, qtdTotal, precoMedio, prev);
+  const desempenho = await desempenhoDoMes(c, ativoId, contaId, mesAno, valorMercado, qtdTotal, precoMedio, prev);
   const { error } = await c.from("inv_historico_mensal").upsert({
     user_id: userId, ativo_id: ativoId, conta_id: contaId, mes_ano: mesAno,
     valor_mercado: Number(valorMercado.toFixed(2)), quantidade: qtdTotal, preco_medio: precoMedio, ...desempenho,

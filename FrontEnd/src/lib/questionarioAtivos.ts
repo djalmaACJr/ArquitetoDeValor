@@ -245,31 +245,46 @@ export function calcularNota(
 }
 
 // ── Recomendação de compra ────────────────────────────────────
-// Combina a nota do usuário (qualidade do ativo) com o desvio da
-// alocação ideal do TIPO (desvio negativo = abaixo da meta = espaço
-// para comprar). Sem nota ou sem meta definida → sem recomendação.
+// Compara a nota do ativo e o peso dele na carteira com a fatia ideal DELE
+// (meta do tipo rateada pela nota). A alocação do tipo não entra na regra.
+// Sem nota ou sem meta definida → sem recomendação.
 
 export type Recomendacao = 'COMPRAR' | 'NEUTRO' | 'AGUARDAR'
 
+// Rateia a meta do tipo entre os ativos dele, proporcional à nota. Ativo sem
+// nota fica de fora; sem nenhuma nota no tipo, divide igualmente.
+export function idealPorAtivoDoTipo(
+  ativos: { ativo_id: string; nota_usuario?: number | null }[],
+  metaTipo: number,
+): Map<string, number | null> {
+  const map = new Map<string, number | null>()
+  if (metaTipo <= 0 || ativos.length === 0) return map
+  const somaNotas = ativos.reduce((s, a) => s + (a.nota_usuario ?? 0), 0)
+  for (const a of ativos) {
+    if (somaNotas > 0) map.set(a.ativo_id, a.nota_usuario != null ? metaTipo * (a.nota_usuario / somaNotas) : null)
+    else map.set(a.ativo_id, metaTipo / ativos.length)
+  }
+  return map
+}
+
 export function recomendacaoCompra(
   nota: number | null,
-  desvioPct: number | null,        // percentual_atual - percentual_ideal do tipo
+  pctCarteira: number | null,
+  pctIdeal: number | null | undefined,
 ): { recomendacao: Recomendacao; motivo: string } | null {
-  if (nota == null || desvioPct == null) return null
+  if (nota == null || pctCarteira == null || pctIdeal == null) return null
 
-  const notaBoa     = nota >= 7
-  const notaRuim    = nota < 5
-  const abaixoMeta  = desvioPct < -1   // mais de 1 p.p. abaixo da alocação ideal
-  const acimaMeta   = desvioPct > 1
+  // 2 casas, como a tela mostra — evita "1,50% < 1,50%".
+  const atual = Math.round(pctCarteira * 100) / 100
+  const ideal = Math.round(pctIdeal * 100) / 100
 
-  if (notaBoa && abaixoMeta) {
-    return { recomendacao: 'COMPRAR', motivo: 'Nota alta e tipo abaixo da alocação ideal' }
+  if (nota > 5.5 && atual < ideal) {
+    return { recomendacao: 'COMPRAR', motivo: 'Nota acima de 5,5 e peso na carteira abaixo do ideal' }
   }
-  if (notaRuim || acimaMeta) {
-    return {
-      recomendacao: 'AGUARDAR',
-      motivo: notaRuim ? 'Nota baixa — reavalie o ativo' : 'Tipo acima da alocação ideal',
-    }
+  if (nota < 5) return { recomendacao: 'AGUARDAR', motivo: 'Nota baixa — reavalie o ativo' }
+  if (atual > ideal) return { recomendacao: 'AGUARDAR', motivo: 'Peso na carteira acima do ideal' }
+  return {
+    recomendacao: 'NEUTRO',
+    motivo: atual < ideal ? 'Abaixo do ideal, mas a nota não passa de 5,5' : 'Peso na carteira igual ao ideal',
   }
-  return { recomendacao: 'NEUTRO', motivo: 'Nota e alocação dentro do esperado' }
 }

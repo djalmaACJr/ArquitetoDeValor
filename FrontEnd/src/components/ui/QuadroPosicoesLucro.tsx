@@ -17,15 +17,14 @@ function fmtPct(v: number): string {
   return `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
 }
 
-// "Lucro"/"prejuízo" = rentabilidade TOTAL desde a compra (rentabilidade_pct),
-// não a do período filtrado — a "Variação" mostra o período, a
-// "Rentabilidade" mostra o acumulado. Ativo com rentabilidade 0 não entra em nenhum
-// dos lados (mas conta no total "de N").
+// "Variação" = só preço (mercado × custo). "Rentabilidade" = desde o início,
+// com proventos; é ela que separa lucro de prejuízo. Sem histórico, vale a
+// variação. Resultado 0 não entra em nenhum lado (mas conta no total "de N").
+const rentab = (a: InvestimentoRankingAtivo) => a.rentabilidade_com_proventos_pct ?? a.rentabilidade_pct
+
 function dividirPorResultado(ativos: InvestimentoRankingAtivo[]) {
-  const lucro = ativos.filter((a) => a.rentabilidade_pct > 0)
-    .sort((x, y) => y.rentabilidade_pct - x.rentabilidade_pct)
-  const prejuizo = ativos.filter((a) => a.rentabilidade_pct < 0)
-    .sort((x, y) => x.rentabilidade_pct - y.rentabilidade_pct)
+  const lucro = ativos.filter((a) => rentab(a) > 0).sort((x, y) => rentab(y) - rentab(x))
+  const prejuizo = ativos.filter((a) => rentab(a) < 0).sort((x, y) => rentab(x) - rentab(y))
   return { lucro, prejuizo }
 }
 
@@ -70,7 +69,7 @@ function ModalPosicoes({ lucro, prejuizo, abaInicial, origem, aoFechar }: {
 
         <div className="flex items-center gap-3 rounded-lg bg-black/25 px-4 py-3 mt-4 text-[13px] text-white/90">
           <Info size={15} className="shrink-0" />
-          Consideramos a rentabilidade para fornecer a informação dos ativos no lucro e no prejuízo.
+          Variação é só o preço contra o que você pagou. Rentabilidade inclui os proventos, mês a mês, e é ela que define lucro ou prejuízo.
         </div>
 
         <div className="flex justify-center mt-4">
@@ -99,7 +98,7 @@ function ModalPosicoes({ lucro, prejuizo, abaInicial, origem, aoFechar }: {
             {visiveis.length === 0 ? (
               <tr><td colSpan={4} className="py-6 text-center" style={{ color: MUTED }}>Nenhuma posição aqui.</td></tr>
             ) : visiveis.map((a) => {
-              const positivo = a.rentabilidade_pct > 0
+              const positivo = rentab(a) > 0
               return (
                 <tr key={a.ativo_id} className="border-b border-white/5">
                   <td className="py-3 pr-2">
@@ -113,14 +112,14 @@ function ModalPosicoes({ lucro, prejuizo, abaInicial, origem, aoFechar }: {
                   <td className="py-3 text-right">
                     <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap text-white/90"
                       style={{ background: 'rgba(255,255,255,0.08)' }}>
-                      {fmtPct(a.rentabilidade_periodo_pct)}
-                      {a.rentabilidade_periodo_pct >= 0
+                      {fmtPct(a.rentabilidade_pct)}
+                      {a.rentabilidade_pct >= 0
                         ? <ArrowUp size={11} style={{ color: VERDE }} />
                         : <ArrowDown size={11} style={{ color: VERMELHO }} />}
                     </span>
                   </td>
                   <td className="py-3 text-right">
-                    <Pilula pct={a.rentabilidade_pct} cor={positivo ? VERDE : VERMELHO}
+                    <Pilula pct={rentab(a)} cor={positivo ? VERDE : VERMELHO}
                       fundo={positivo ? 'rgba(0,200,150,0.15)' : 'rgba(255,92,122,0.2)'}
                       icone={positivo ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />} />
                   </td>
