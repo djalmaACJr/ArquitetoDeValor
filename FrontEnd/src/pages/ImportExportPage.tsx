@@ -105,6 +105,8 @@ interface InvestimentosBackup {
   indicadores?:    Record<string, unknown>[]
   perfil?:         Record<string, unknown> | null
   pesos?:          Record<string, unknown> | null  // pesos globais dos critérios
+  nota_corte?:     number | null                   // nota de corte do "Comprar?"
+  prazos_feitos?:  Record<string, unknown>[]      // "Já fiz" dos prazos
 }
 
 interface LembreteBackup {
@@ -3089,9 +3091,11 @@ function SecaoBackup() {
       // Perfil de investidor + pesos globais (usuarios.* — preferências JSONB inline).
       let perfilInv: Record<string, unknown> | null = null
       let pesosInv: Record<string, unknown> | null = null
+      let notaCorteInv: number | null = null
       if (userId) {
         const { data: pRow } = await supabase.schema('arqvalor').from('usuarios')
-          .select('inv_perfil, inv_pesos_criterio').eq('id', userId).single()
+          .select('inv_perfil, inv_pesos_criterio, inv_nota_corte_compra').eq('id', userId).single()
+        notaCorteInv = (pRow?.inv_nota_corte_compra ?? null) as number | null
         perfilInv = (pRow?.inv_perfil ?? null) as Record<string, unknown> | null
         pesosInv  = (pRow?.inv_pesos_criterio ?? null) as Record<string, unknown> | null
       }
@@ -3108,6 +3112,8 @@ function SecaoBackup() {
         indicadores:     ((rIndic.dados as { indicadores?: Record<string, unknown>[] } | null)?.indicadores) ?? [],
         perfil:          perfilInv,
         pesos:           pesosInv,
+        nota_corte:      notaCorteInv,
+        prazos_feitos:   extrairLista<Record<string, unknown>>((await apiFetch('/investimentos/prazos?feitos=1')).dados),
       }
       addLog('ok', `Investimentos: ${investimentos.ativos.length} ativos, ${investimentos.posicoes.length} posições, ${investimentos.operacoes.length} operações, ${investimentos.dividendos.length} dividendos`)
 
@@ -3506,6 +3512,12 @@ function SecaoRestore() {
           questionarios: inv.questionarios ?? [],
           avaliacoes: inv.avaliacoes ?? [],
           indicadores: inv.indicadores ?? [],
+          prazos_feitos: inv.prazos_feitos ?? [],
+          // id antigo → novo, para religar o dinheiro de uma liquidação ao extrato
+          transacao_map: Object.fromEntries((inv.operacoes ?? []).flatMap((o) => {
+            const novo = txIdPorKey.get(keyPorOldTxId.get(String(o.transacao_caixa_id)) ?? '')
+            return novo ? [[String(o.transacao_caixa_id), novo]] : []
+          })),
         })
         if (res.ok) {
           const d = res.dados as { ativos?: number; posicoes?: number; operacoes?: number; dividendos?: number; historico?: number; questionarios?: number; avaliacoes?: number; indicadores?: number; avisos?: string[] } | null
@@ -3517,9 +3529,9 @@ function SecaoRestore() {
         } else addLog('erro', `Investimentos: ${res.erro}`)
 
         // Perfil de investidor + pesos globais (usuarios.*) — restaura se ausentes.
-        if ((inv.perfil || inv.pesos) && userId) {
+        if ((inv.perfil || inv.pesos || inv.nota_corte != null) && userId) {
           const { data: atual } = await supabase.schema('arqvalor').from('usuarios')
-            .select('inv_perfil, inv_pesos_criterio').eq('id', userId).single()
+            .select('inv_perfil, inv_pesos_criterio, inv_nota_corte_compra').eq('id', userId).single()
           if (inv.perfil && !atual?.inv_perfil) {
             const { error } = await supabase.schema('arqvalor').from('usuarios')
               .update({ inv_perfil: inv.perfil }).eq('id', userId)
@@ -3532,6 +3544,12 @@ function SecaoRestore() {
             addLog(error ? 'erro' : 'ok', error ? `Pesos dos critérios: ${error.message}` : 'Pesos dos critérios restaurados')
             qc.invalidateQueries({ queryKey: ['inv-pesos'] })
           } else if (inv.pesos) addLog('aviso', 'Pesos dos critérios já existentes — mantidos')
+          if (inv.nota_corte != null && atual?.inv_nota_corte_compra == null) {
+            const { error } = await supabase.schema('arqvalor').from('usuarios')
+              .update({ inv_nota_corte_compra: inv.nota_corte }).eq('id', userId)
+            addLog(error ? 'erro' : 'ok', error ? `Nota de corte: ${error.message}` : 'Nota de corte restaurada')
+            qc.invalidateQueries({ queryKey: ['inv-nota-corte'] })
+          }
         }
       }
 

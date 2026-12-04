@@ -43,6 +43,15 @@ export interface ChamadaIA {
    * prompt (ex.: Fatos Relevantes de FII). Ignorado nos demais provedores.
    */
   buscaWeb?: boolean;
+  /** Se informado, recebe os endereços que a busca na web devolveu (claude/gpt/gemini). */
+  fontesWeb?: FonteWeb[];
+}
+
+export interface FonteWeb { titulo: string; url: string }
+
+function anotarFonte(c: ChamadaIA, url?: string, titulo?: string) {
+  if (!c.fontesWeb || !url?.startsWith("https://") || c.fontesWeb.length >= 6) return;
+  if (!c.fontesWeb.some((f) => f.url === url)) c.fontesWeb.push({ titulo: (titulo || new URL(url).hostname).slice(0, 200), url });
 }
 
 /** Modelo padrão por provedor — usado quando o usuário não escolheu um. */
@@ -240,9 +249,11 @@ async function chamarClaude(c: ChamadaIA): Promise<string> {
     }),
   });
   if (!resp.ok) throw erroHttpIA("claude", resp.status, await resp.text());
-  const data = await resp.json() as { content?: Array<{ type: string; text: string }> };
-  return (data.content ?? [])
-    .filter(x => x.type === "text").map(x => x.text).join("\n").trim();
+  const data = await resp.json() as { content?: Array<{ type: string; text: string; citations?: Array<{ url?: string; title?: string }> }> };
+  const textos = (data.content ?? []).filter(x => x.type === "text");
+  for (const t of textos) for (const f of t.citations ?? []) anotarFonte(c, f.url, f.title);
+  // com citações a API fatia a frase em vários blocos: junta sem quebrar a linha
+  return textos.map(x => x.text).join(c.fontesWeb?.length ? "" : "\n").trim();
 }
 
 async function chamarOpenAICompat(provedor: string, url: string, model: string, c: ChamadaIA, extraHeaders?: Record<string, string>): Promise<string> {
@@ -300,7 +311,8 @@ async function chamarGPT(c: ChamadaIA): Promise<string> {
     }),
   });
   if (!resp.ok) throw erroHttpIA("gpt", resp.status, await resp.text());
-  const data = await resp.json() as { choices?: Array<{ message?: { content?: string } }> };
+  const data = await resp.json() as { choices?: Array<{ message?: { content?: string; annotations?: Array<{ url_citation?: { url?: string; title?: string } }> } }> };
+  for (const a of data.choices?.[0]?.message?.annotations ?? []) anotarFonte(c, a.url_citation?.url, a.url_citation?.title);
   return (data.choices?.[0]?.message?.content ?? "").trim();
 }
 
@@ -401,8 +413,12 @@ async function chamarGemini(c: ChamadaIA): Promise<string> {
     const resp = await chamarGeminiModelo(modelo, apiKey, persona, contents, tokens(c), !!c.buscaWeb);
     if (resp.ok) {
       const data = await resp.json() as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+          groundingMetadata?: { groundingChunks?: Array<{ web?: { uri?: string; title?: string } }> };
+        }>;
       };
+      for (const g of data.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []) anotarFonte(c, g.web?.uri, g.web?.title);
       return (data.candidates?.[0]?.content?.parts ?? [])
         .map(p => p.text ?? "").join("").trim();
     }

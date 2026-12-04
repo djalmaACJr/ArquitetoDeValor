@@ -267,10 +267,14 @@ export function idealPorAtivoDoTipo(
   return map
 }
 
+// Nota de corte padrão; o usuário pode trocar em Configurações.
+export const NOTA_CORTE_PADRAO = 5.5
+
 export function recomendacaoCompra(
   nota: number | null,
   pctCarteira: number | null,
   pctIdeal: number | null | undefined,
+  notaCorte: number = NOTA_CORTE_PADRAO,
 ): { recomendacao: Recomendacao; motivo: string } | null {
   if (nota == null || pctCarteira == null || pctIdeal == null) return null
 
@@ -278,13 +282,14 @@ export function recomendacaoCompra(
   const atual = Math.round(pctCarteira * 100) / 100
   const ideal = Math.round(pctIdeal * 100) / 100
 
-  if (nota > 5.5 && atual < ideal) {
-    return { recomendacao: 'COMPRAR', motivo: 'Nota acima de 5,5 e peso na carteira abaixo do ideal' }
+  const corte = notaCorte.toLocaleString('pt-BR')
+  if (nota > notaCorte && atual < ideal) {
+    return { recomendacao: 'COMPRAR', motivo: `Nota acima de ${corte} e peso na carteira abaixo do ideal` }
   }
-  if (nota < 5) return { recomendacao: 'AGUARDAR', motivo: 'Nota baixa — reavalie o ativo' }
+  if (nota < Math.min(5, notaCorte)) return { recomendacao: 'AGUARDAR', motivo: 'Nota baixa — reavalie o ativo' }
   if (atual > ideal) return { recomendacao: 'AGUARDAR', motivo: 'Peso na carteira acima do ideal' }
   return {
     recomendacao: 'NEUTRO',
-    motivo: atual < ideal ? 'Abaixo do ideal, mas a nota não passa de 5,5' : 'Peso na carteira igual ao ideal',
+    motivo: atual < ideal ? `Abaixo do ideal, mas a nota não passa de ${corte}` : 'Peso na carteira igual ao ideal',
   }
 }

@@ -61,6 +61,15 @@ const LS_PREFIXES_USER_SCOPED = [
   'av-tour-',  // av-tour-<pagina>-v1=1        (legado)
 ] as const
 
+/** Resumos de notícias pela IA (citam a carteira). Só saem em logout/troca de
+ *  usuário — não na limpeza de abertura do app, senão sumiriam de um dia para o outro. */
+export function apagarResumosNoticias(): void {
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i)
+    if (key?.startsWith('arqvalor:noticias-ia:')) localStorage.removeItem(key)
+  }
+}
+
 /**
  * Apaga TODO o estado client-side específico de usuário. Chamada pelo
  * listener de auth em main.tsx quando o usuário troca ou faz logout.

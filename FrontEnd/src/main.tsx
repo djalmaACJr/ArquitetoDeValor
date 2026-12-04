@@ -5,7 +5,7 @@ import { Capacitor } from '@capacitor/core'
 import { CapacitorUpdater } from '@capgo/capacitor-updater'
 import App from './App'
 import { supabase } from './lib/supabase'
-import { limparEstadoCliente } from './lib/clientCache'
+import { limparEstadoCliente, apagarResumosNoticias } from './lib/clientCache'
 import { LS_ULTIMA_ATIVIDADE } from './hooks/useAutoLogout'
 import { initEspacoAtivo } from './lib/espacoAtivo'
 import { iniciarTecladoMobile } from './lib/tecladoMobile'
@@ -180,6 +180,7 @@ supabase.auth.onAuthStateChange((event, session) => {
     queryClient.clear()
     localStorage.removeItem(LS_KEY)
     limparEstadoCliente()
+    apagarResumosNoticias()
   }
   currentUserId = newUserId
 })

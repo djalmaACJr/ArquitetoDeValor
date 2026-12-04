@@ -472,6 +472,21 @@ export async function recalcularProjecoesDividendos(c: Db, ativoId: string, cont
   }
 }
 
+// Operações lançadas com data futura (ex.: liquidação agendada) só entram no
+// saldo quando a posição é recalculada: aqui, na rotina diária, recalcula as que
+// venceram nos últimos 15 dias. Idempotente.
+export async function aplicarOperacoesProgramadas(c: Db, userId: string): Promise<void> {
+  const hoje = hojeISO();
+  const desde = new Date(Date.parse(`${hoje}T12:00:00Z`) - 15 * 86_400_000).toISOString().slice(0, 10);
+  const { data, error } = await c.from("inv_operacoes").select("posicao_id, data_operacao, created_at")
+    .eq("user_id", userId).gte("data_operacao", desde).lte("data_operacao", hoje);
+  if (error) { logError("Operações programadas", error); return; }
+  const ids = new Set((data ?? [])
+    .filter((o) => String(o.data_operacao) >= String(o.created_at).slice(0, 10)) // nasceu "no futuro" (ou no dia)
+    .map((o) => String(o.posicao_id)));
+  for (const id of ids) await recomputarPosicao(c, id);
+}
+
 // Encerra posições de renda fixa/Tesouro cujo vencimento já passou e que ainda
 // estão ATIVA: cria o RESGATE na data de vencimento (com a quantidade/preço de
 // custo vigentes NAQUELE momento) e recomputa — o resgate, já no passado, zera
@@ -488,6 +503,7 @@ export async function recalcularProjecoesDividendos(c: Db, ativoId: string, cont
 // acompanhado pela marcação a mercado (cotação atual) sem precisar de uma
 // operação fictícia no banco.
 export async function fecharPosicoesVencidas(c: Db, userId: string): Promise<void> {
+  await aplicarOperacoesProgramadas(c, userId);
   const hoje = hojeISO();
   const { data: posicoes } = await c.from("inv_posicoes")
     .select("id, quantidade, preco_custo, conta_id, user_id, inv_ativos!inner(tipo_ativo, rf_vencimento)")
@@ -529,6 +545,11 @@ export async function fecharPosicoesVencidas(c: Db, userId: string): Promise<voi
 // custo total, ligados por id_par_transferencia (migration 20261118000001).
 // ============================================================
 const TIPOS_TRANSFERIVEIS = ["ACOES", "ETF", "FII", "STOCKS", "ETF_INTERNACIONAL", "CRIPTOMOEDAS"];
+
+async function podeNoExtrato(c: Db, dono: string, contaId: string): Promise<boolean> {
+  const { data, error } = await c.rpc("fn_agregado_tem_acesso", { p_dono_id: dono, p_modulo: "EXTRATO", p_conta_id: contaId, p_escrita: true });
+  return !error && data === true;
+}
 
 export async function rotaTransferenciaAtivo(c: Db, req: Request, m: string, userId: string, criadoPor: string = userId) {
   const par = extrairId(req, "transferencias-ativo");
@@ -579,7 +600,12 @@ export async function rotaTransferenciaAtivo(c: Db, req: Request, m: string, use
       .eq("ativo_id", origem.id).eq("conta_id", String(body.conta_origem_id)).eq("status", "ATIVA").eq("user_id", userId);
     if (!posicoes || posicoes.length !== 1) return erro("O ativo de origem precisa ter exatamente uma posição ativa nessa conta", 400);
     const posOrigem = posicoes[0];
-    const qtdDisponivel = Number(posOrigem.quantidade) || 0;
+    // saídas já agendadas ainda não baixaram a posição: não podem sair duas vezes
+    const { data: agendadas } = await c.from("inv_operacoes").select("quantidade")
+      .eq("posicao_id", String(posOrigem.id)).eq("user_id", userId).in("tipo_operacao", ["VENDA", "RESGATE"]).gt("data_operacao", hojeISO());
+    const qtdAgendada = (agendadas ?? []).reduce((s, o) => s + (Number(o.quantidade) || 0), 0);
+    const qtdDisponivel = Math.max((Number(posOrigem.quantidade) || 0) - qtdAgendada, 0);
+    if (qtdDisponivel <= 1e-8) return erro("Já há uma saída agendada para toda a posição. Exclua a transferência agendada para refazer.", 409);
 
     const qtdSaida = body.quantidade_saida != null ? Number(body.quantidade_saida) : qtdDisponivel;
     if (!Number.isFinite(qtdSaida) || qtdSaida <= 0) return erro("quantidade_saida deve ser > 0");
@@ -589,18 +615,52 @@ export async function rotaTransferenciaAtivo(c: Db, req: Request, m: string, use
     const custo = body.custo_total != null ? Number(body.custo_total) : custoPadrao;
     if (!Number.isFinite(custo) || custo < 0) return erro("custo_total deve ser >= 0");
 
+    // Liquidação: a saída pode ter valor próprio (venda) e parte vir em dinheiro.
+    const valorSaida = body.valor_saida != null ? Number(body.valor_saida) : custo;
+    if (!Number.isFinite(valorSaida) || valorSaida < 0) return erro("valor_saida deve ser >= 0");
+    const caixa = body.caixa as { valor?: unknown; data?: unknown; categoria_id?: unknown } | undefined;
+    if (caixa) {
+      if (!(Number(caixa.valor) > 0)) return erro("caixa.valor deve ser > 0");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(caixa.data ?? ""))) return erro("caixa.data inválida (YYYY-MM-DD)");
+      const { data: cat } = await c.from("categorias").select("id")
+        .eq("id", String(caixa.categoria_id ?? "")).eq("user_id", userId).maybeSingle();
+      if (!cat) return erro("Categoria do dinheiro não encontrada", 404);
+      if (criadoPor !== userId && !(await podeNoExtrato(c, userId, String(body.conta_origem_id)))) {
+        return erro("Lançar o dinheiro exige permissão de escrita no Extrato.", 403);
+      }
+    }
+
     const posDestino = await acharOuCriarPosicao(c, userId, String(destino.id), contaDestinoId, dataOp);
     if (posDestino instanceof Response) return posDestino;
 
     const idPar = crypto.randomUUID();
     const base = { user_id: userId, criado_por: criadoPor, data_operacao: dataOp, id_par_transferencia: idPar };
+    let transacaoCaixaId: string | null = null;
+    if (caixa) {
+      const dataCaixa = String(caixa.data), valor = Math.round(Number(caixa.valor) * 100) / 100;
+      const futuro = dataCaixa > hojeISO();
+      const { data: tx, error: errTx } = await c.from("transacoes").insert({
+        user_id: userId, criado_por: criadoPor, conta_id: String(body.conta_origem_id),
+        categoria_id: String(caixa.categoria_id), data: dataCaixa, valor, tipo: "RECEITA",
+        descricao: `Liquidação ${origem.ticker} → ${destino.ticker}`,
+        status: futuro ? "PROJECAO" : "PAGO", valor_projetado: futuro ? valor : null,
+      }).select("id").single();
+      if (errTx) { logError("Lançar dinheiro da liquidação", errTx); return erro(`Falha ao lançar no extrato: ${errTx.message}`); }
+      transacaoCaixaId = String(tx.id);
+    }
+
+    // a coluna só vai no insert quando há dinheiro (as duas pernas com as mesmas chaves)
+    const doCaixa = (id: string | null) => transacaoCaixaId ? { transacao_caixa_id: id } : {};
     const { data: criadas, error } = await c.from("inv_operacoes").insert([
-      { ...base, posicao_id: String(posOrigem.id), conta_id: String(body.conta_origem_id), tipo_operacao: "VENDA",
-        quantidade: qtdSaida, preco_unitario: custo / qtdSaida, valor_total: custo },
-      { ...base, posicao_id: posDestino, conta_id: contaDestinoId, tipo_operacao: "COMPRA",
+      { ...base, ...doCaixa(transacaoCaixaId), posicao_id: String(posOrigem.id), conta_id: String(body.conta_origem_id), tipo_operacao: "VENDA",
+        quantidade: qtdSaida, preco_unitario: valorSaida / qtdSaida, valor_total: valorSaida },
+      { ...base, ...doCaixa(null), posicao_id: posDestino, conta_id: contaDestinoId, tipo_operacao: "COMPRA",
         quantidade: qtdEntrada, preco_unitario: custo / qtdEntrada, valor_total: custo },
     ]).select();
-    if (error) { logError("Criar transferência de ativo", error); return erro(error.message); }
+    if (error) {
+      if (transacaoCaixaId) await c.from("transacoes").delete().eq("id", transacaoCaixaId).eq("user_id", userId);
+      logError("Criar transferência de ativo", error); return erro(error.message);
+    }
 
     await recomputarPosicao(c, String(posOrigem.id));
     await recomputarPosicao(c, posDestino);
@@ -611,10 +671,20 @@ export async function rotaTransferenciaAtivo(c: Db, req: Request, m: string, use
   if (m === "DELETE" && par) {
     logRequest("DELETE", `/investimentos/transferencias-ativo/${par}`);
     const { data: ops } = await c.from("inv_operacoes")
-      .select("id, posicao_id").eq("id_par_transferencia", par).eq("user_id", userId);
+      .select("id, posicao_id, conta_id, transacao_caixa_id").eq("id_par_transferencia", par).eq("user_id", userId);
     if (!ops || ops.length === 0) return erro("Transferência não encontrada", 404);
+    // sem acesso ao Extrato a RLS apagaria zero linhas, em silêncio: barra antes
+    const comCaixa = ops.find((o) => o.transacao_caixa_id);
+    if (comCaixa && criadoPor !== userId && !(await podeNoExtrato(c, userId, String(comCaixa.conta_id)))) {
+      return erro("Excluir esta transferência apaga um lançamento do Extrato e exige permissão de escrita nele.", 403);
+    }
     const { error } = await c.from("inv_operacoes").delete().eq("id_par_transferencia", par).eq("user_id", userId);
     if (error) { logError("Excluir transferência de ativo", error); return erro(error.message); }
+    const idsCaixa = ops.flatMap((o) => o.transacao_caixa_id ? [String(o.transacao_caixa_id)] : []);
+    if (idsCaixa.length) {
+      const { error: errTx } = await c.from("transacoes").delete().in("id", idsCaixa).eq("user_id", userId);
+      if (errTx) logError("Excluir dinheiro da liquidação", errTx);
+    }
     for (const pid of new Set(ops.map((o) => String(o.posicao_id)))) await recomputarPosicao(c, pid);
     return json({ mensagem: "Transferência excluída com sucesso" });
   }

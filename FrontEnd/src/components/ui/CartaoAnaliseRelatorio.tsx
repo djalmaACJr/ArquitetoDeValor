@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { LinkDocumento, contagem } from './AvisoPrazoAcao'
+import { usePrazosAcao } from '../../hooks/usePrazosAcao'
 import { ExternalLink, Trash2, Check, AlertTriangle, ThumbsUp, ShieldAlert, UserRound, Sparkles } from 'lucide-react'
 import { formatData } from '../../lib/utils'
 import type { AnaliseRelatorioFii, AlinhamentoPessoal, VereditoRelatorio } from '../../types'
@@ -54,6 +56,12 @@ export default function CartaoAnaliseRelatorio({ a, onVisto, onExcluir, onPerson
   const v = VEREDITO[a.veredito]
   const nova = !a.visto_em
   const ticker = a.inv_ativos?.ticker ?? '—'
+  // ação com prazo citada nesta análise: vai em destaque, antes do resumo
+  const { prazos, marcarFeito } = usePrazosAcao()
+  const textoAnalise = [a.resumo, ...a.pontos_atencao].join(' ')
+  const acoes = prazos.filter((x) => x.ativo_id === a.ativo_id &&
+    (x.tipo === 'CUSTO_MEDIO' ? /(custo|preço) médio/i : /preferência/i).test(textoAnalise))
+  const urlAnalise = a.inv_relatorios_fii?.url_documento ?? a.inv_documentos_resultado?.url_documento
   return (
     <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: nova ? `${v.cor}55` : 'rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.02)' }}>
       <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -87,6 +95,18 @@ export default function CartaoAnaliseRelatorio({ a, onVisto, onExcluir, onPerson
         </div>
       </div>
 
+      {acoes.map((x) => (
+        <div key={x.chave} role="alert" className="rounded-lg border-2 px-3 py-2.5 text-[13px]" style={{ borderColor: '#f0b429', background: '#2b2008', color: '#fff' }}>
+          <p className="font-semibold flex items-center gap-1.5" style={{ color: '#f0b429' }}>
+            <AlertTriangle size={14} /> {x.titulo} até {formatData(x.prazo)} · {contagem(x.prazo)}
+          </p>
+          <p className="mt-0.5">{x.fazer} {x.consequencia}</p>
+          <div className="mt-1.5 flex items-center gap-2 text-[12px]">
+            {(x.url_documento ?? urlAnalise) && <LinkDocumento url={(x.url_documento ?? urlAnalise) as string} />}
+            <button type="button" onClick={() => marcarFeito(x.chave)} className="px-2.5 py-1 rounded-md border hover:opacity-80" style={{ borderColor: 'rgba(255,255,255,0.4)' }}>Já fiz</button>
+          </div>
+        </div>
+      ))}
       <p className="text-[14px] text-white/90" style={{ lineHeight: 1.5 }}>{a.resumo}</p>
       {a.mudancas && (
         <p className="text-[13px] rounded-lg px-3 py-2 border border-blue-400/25 bg-blue-400/[0.05]" style={{ color: '#93c5fd' }}>

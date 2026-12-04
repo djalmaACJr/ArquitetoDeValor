@@ -5,7 +5,7 @@
 // 2º nível (Y): Correções/Hotfixes (ex: 1.0.0, 1.1.0, 1.2.0) 
 // 3º nível (Z): Tentativas (ex: 1.1.1, 1.1.2)
 
-export const APP_VERSION = "9.0.2"
+export const APP_VERSION = "10.0.0"
 
 export const getVersionInfo = () => ({
   version: APP_VERSION,
@@ -19,8 +19,8 @@ export const getVersionInfo = () => ({
     // Data de lançamento (AAAA-MM-DD) — exibida em Sobre › Versão atual.
     // Ao subir a versão, mova a data/descrição antigas para VERSOES_ANTERIORES
     // em FrontEnd/src/pages/SobrePage.tsx.
-    date: "2026-12-03",
-    description: "Rentabilidade mensal corrigida, nova regra do Comprar? e atualização de balanços da CVM mais leve"
+    date: "2026-12-04",
+    description: "Notícias da carteira com o mentor, avisos de prazos que exigem ação e liquidação de ativos"
   }
 })
 

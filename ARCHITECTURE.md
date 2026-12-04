@@ -845,6 +845,7 @@ Convenção de pasta: `supabase/migrations/Aplicados/` guarda as migrations já 
 - `20260616000006_inv_questionarios.sql` — tabela `inv_questionarios`
 - `20260616000006_usuarios_data_nascimento.sql` — coluna `data_nascimento` em `usuarios`
 - `20260616000007_usuarios_inv_pesos_criterio.sql` — coluna `inv_pesos_criterio` em `usuarios`
+- `20261204000001_usuarios_inv_nota_corte_compra.sql` — coluna `inv_nota_corte_compra` em `usuarios` (nota de corte da regra de compra)
 - `20260618000001_inv_avaliacoes.sql` — tabela `inv_avaliacoes`
 - `20260618000002_inv_avaliacao_historico_agenda.sql` — colunas `historico` (em `inv_avaliacoes`) e `inv_avaliacao_agenda` (em `usuarios`)
 - `20260619000001_inv_rf_indice.sql` — ENUM `indice_rf` + colunas `rf_indice`/`rf_percentual_indice`/`rf_taxa_fixa`
@@ -965,3 +966,13 @@ Convenção de pasta: `supabase/migrations/Aplicados/` guarda as migrations já 
   - `.github/workflows/backend-api-tests.yml` — testes Jest em **2 jobs sequenciais** — `api-base` (suítes 01–10) e `api-pesados` (11–13, depois de uma pausa de 5 min pro compute do Supabase recuperar CPU; `needs` + `!cancelled()`), `--runInBand`, push/PR develop. ⚠️ `11_objetivos`/`12_investimentos` podem estourar timeout no runner (hooks de 300s, `testTimeout` 120s; a ordem das suítes é fixada por `tests/sequencer.js`, por nome) (compute do Supabase esgota o burst de CPU depois das suítes pesadas) — ver nota em `CLAUDE.md`; não é bug de código
   - `.github/workflows/frontend-quality.yml` — ESLint + build/TypeScript (push/PR develop e PR main). Substitui o antigo `frontend-lint.yml`, que não existe mais
   - `.github/workflows/frontend-e2e.yml` — Playwright Firefox (push/PR develop, mudanças em `FrontEnd/**`)
+
+### Prazos que exigem ação
+
+`inv_fatos_relevantes` ganhou `prazos`, `alerta_tipo`, `prazos_lidos_em`; `inv_prazos_feitos` (`user_id`, `chave`, RLS do dono). Migration `20261204000003`. Rotas `GET|POST /investimentos/prazos` (`prazosAcao.ts`; extração pura em `prazosTexto.ts`).
+
+### Notícias
+
+`GET /investimentos/noticias` — sem tabela nem cron; lógica pura testada em `investimentos/noticias.test.ts`. Detalhe em `BUSINESS_RULES.md`.
+
+- `20261204000002_inv_operacoes_transacao_caixa.sql` — `inv_operacoes.transacao_caixa_id` (dinheiro da liquidação no extrato)

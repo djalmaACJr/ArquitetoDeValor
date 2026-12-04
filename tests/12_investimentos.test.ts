@@ -676,6 +676,22 @@ describe("Investimentos — CA-INV01 a CA-INV18", () => {
     }
   }, 60000);
 
+  test("CA-INV39 — prazos e notícias: lista, marca como feito e valida a entrada", async () => {
+    const lista = await api("/investimentos/prazos");
+    expect(lista.status).toBe(200);
+    expect(Array.isArray(lista.data.dados)).toBe(true);
+    expect((await api("/investimentos/prazos", "POST", {})).status).toBe(400);
+    const chave = "jest|CUSTO_MEDIO|2000-01-01";
+    expect((await api("/investimentos/prazos", "POST", { chave })).status).toBe(200);
+    expect((await api("/investimentos/prazos", "POST", { chave })).status).toBe(200); // repetir não falha
+    const feitos = await api("/investimentos/prazos?feitos=1");
+    expect((feitos.data.dados as { chave: string }[]).filter((f) => f.chave === chave)).toHaveLength(1);
+
+    // resumo pelo mentor: entrada inválida é recusada antes de chamar a IA
+    expect((await api("/investimentos/noticias", "POST", { modo: "X", noticias: [] })).status).toBe(400);
+    expect((await api("/investimentos/noticias", "POST", { modo: "RESUMO", noticias: [] })).status).toBe(400);
+  }, 30000);
+
   // v7.8.0 — análise de relatórios também para stocks/REITs (EDGAR) e ações (CVM).
   // Sem depender de rede/IA: só o contrato das rotas (tipos aceitos, ativo inexistente,
   // sincronização por ativo sem documento) — a leitura real da SEC/CVM é coberta pelos

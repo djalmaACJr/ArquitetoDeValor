@@ -891,6 +891,11 @@ export const TUTORIAL_INVESTIMENTOS_CONFIG: PassoTutorial[] = [
     posicao: 'acima',
   },
   {
+    titulo: 'Regra de compra',
+    texto: 'Informe a nota de corte: a coluna “Comprar?” indica compra quando a nota do ativo é maior que ela e o peso dele está abaixo do ideal.',
+    seletor: '[data-tutorial="config-nota-corte"]',
+  },
+  {
     titulo: 'Questionários de avaliação',
     texto: 'Cada tipo de ativo com meta de alocação definida tem seu próprio questionário, separado por critério. Clique em "Abrir questionários" para editar as perguntas à mão ou pedir a um Mentor de IA para gerar um conjunto novo.',
     seletor: '[data-tutorial="config-questionarios"]',
@@ -953,5 +958,29 @@ export const TUTORIAL_INVESTIMENTOS_SIMULADOR: PassoTutorial[] = [
     titulo: 'Comparativo',
     texto: 'Os mesmos aportes e prazo aplicados aos outros produtos. Edite a taxa de cada um para refletir as ofertas reais.',
     seletor: '[data-tutorial="sim-comparativo"]',
+  },
+]
+
+export const TUTORIAL_NOTICIAS: PassoTutorial[] = [
+  {
+    titulo: 'Notícias',
+    texto: 'Manchetes recentes sobre os seus ativos, os setores deles e o mercado. Clique em uma notícia para abrir no site de origem.',
+    seletor: '',
+    flutuante: true,
+  },
+  {
+    titulo: 'Filtros',
+    texto: 'Escolha entre ativos, setores e mercado, selecione um assunto ou procure uma palavra nas manchetes.',
+    seletor: '[data-tutorial="noticias-filtros"]',
+  },
+  {
+    titulo: 'Mentor (opcional)',
+    texto: 'Com uma chave de IA cadastrada no Perfil, marque as notícias que quiser (ou use a lista filtrada) e peça ao mentor um resumo ou uma leitura de acordo com o seu perfil de investidor. Depois você pode continuar a conversa sobre a resposta. O quadro pode ser encolhido, e encolhe sozinho quando você troca o tipo ou o assunto das notícias. Ele fala do jeito do mentor que você escolheu. As últimas respostas e conversas ficam salvas neste navegador até você sair da conta.',
+    seletor: '[data-tutorial="noticias-ia"]',
+  },
+  {
+    titulo: 'Atualizar',
+    texto: 'As notícias ficam guardadas por 15 minutos. Use este botão para buscar de novo.',
+    seletor: '[data-tutorial="noticias-atualizar"]',
   },
 ]

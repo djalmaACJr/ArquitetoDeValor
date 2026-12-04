@@ -29,6 +29,7 @@
 import { json, erro, dbAdmin, autenticarCron } from "../_shared/utils.ts";
 import { logError, logRequest, logSuccess } from "../_shared/logger.ts";
 import { Db, hojeISO, recuarDias } from "./shared.ts";
+import { lerPrazosDosFatos } from "./prazosAcao.ts";
 
 const FNET_BASE = "https://fnet.bmfbovespa.com.br/fnet/publico/";
 export const FNET_HEADERS = {
@@ -126,7 +127,7 @@ export async function rotaFatosRelevantesCron(req: Request, m: string): Promise<
   const naoAutorizado = autenticarCron(req);
   if (naoAutorizado) return naoAutorizado;
   logRequest("POST", "/investimentos/fatos-relevantes-cron", {});
-  const resumo = await provisionarFatosRelevantes();
+  const resumo = { ...await provisionarFatosRelevantes(), prazos: await lerPrazosDosFatos() };
   logSuccess("Fatos relevantes atualizados", resumo);
   return json({ dados: resumo });
 }

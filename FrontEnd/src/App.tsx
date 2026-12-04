@@ -49,6 +49,7 @@ const DetalheInvestimentoPage = lazy(() => import('./pages/DetalheInvestimentoPa
 const DestaquesInvestimentosPage = lazy(() => import('./pages/DestaquesInvestimentosPage'))
 const ExtratoInvestimentosPage = lazy(() => import('./pages/ExtratoInvestimentosPage'))
 const DividendosPage         = lazy(() => import('./pages/DividendosPage'))
+const NoticiasPage           = lazy(() => import('./pages/NoticiasPage'))
 const SobrePage              = lazy(() => import('./pages/SobrePage'))
 const AdminCronsPage         = lazy(() => import('./pages/AdminCronsPage'))
 const AdminAuditoriaPage     = lazy(() => import('./pages/AdminAuditoriaPage'))
@@ -153,6 +154,7 @@ export default function App() {
             <Route path="investimentos/relatorios" element={<RelatoriosFiiPage/>}/>
             <Route path="investimentos/ativos/:id" element={<DetalheInvestimentoPage/>}/>
             <Route path="investimentos/dividendos" element={<DividendosPage/>}/>
+            <Route path="noticias"     element={<NoticiasPage/>}/>
             <Route path="importar-fatura"      element={<ImportarFaturaPage/>}/>
             <Route path="importar-fatura/:id"  element={<ImportarFaturaPage/>}/>
             <Route path="perfil"       element={<PerfilPage/>}/>
