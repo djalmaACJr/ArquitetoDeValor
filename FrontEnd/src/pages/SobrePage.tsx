@@ -25,6 +25,9 @@ const VERSOES_RECENTES = 5
 // AAAA-MM-DD → DD/MM/AAAA (sem passar por Date: evita virar o dia por fuso)
 const fmtDataVersao = (iso: string) => iso.split('-').reverse().join('/')
 
+// Data do primeiro commit do projeto.
+const DATA_INICIO_PROJETO = '2026-04-05'
+
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
     versao: '9.0.2',
@@ -469,6 +472,9 @@ export default function SobrePage() {
           <p className="text-[13px] text-av-green tracking-[2px] font-medium">BLUEPRINT</p>
           <p className="text-[14px] mt-1" style={{ color: '#8b92a8' }}>
             Gestão financeira pessoal — clareza e controle sobre o seu dinheiro.
+          </p>
+          <p className="text-[12px] mt-1" style={{ color: '#8b92a8' }}>
+            Em desenvolvimento desde {fmtDataVersao(DATA_INICIO_PROJETO)}
           </p>
         </div>
         <span className="ml-auto text-[13px] font-medium px-3 py-1.5 rounded-full self-start
