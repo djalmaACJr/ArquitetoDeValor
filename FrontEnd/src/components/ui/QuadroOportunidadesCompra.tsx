@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ShoppingCart, ArrowRight, ArrowUpDown, Info, X } from 'lucide-react'
 import { AlcaArrastar } from '../../hooks/useOrdemReordenavel'
+import { useInvNotaCorte } from '../../hooks/useInvNotaCorte'
 import { calcularOportunidadesCompra, type OportunidadeCompra } from '../../lib/oportunidadesCompra'
 import { formatBRL } from '../../lib/utils'
 import { TIPO_ATIVO_COR } from '../../lib/constants'
@@ -137,13 +138,14 @@ export default function QuadroOportunidadesCompra({ ativos, tipos, totalCarteira
   bordaClasse: string
 }) {
   const [aberto, setAberto] = useState(false)
-  const itens = useMemo(() => calcularOportunidadesCompra(ativos, tipos, totalCarteira), [ativos, tipos, totalCarteira])
+  const { notaCorte } = useInvNotaCorte()
+  const itens = useMemo(() => calcularOportunidadesCompra(ativos, tipos, totalCarteira, notaCorte), [ativos, tipos, totalCarteira, notaCorte])
 
   return (
     <div data-quadro-arrastavel className={`rounded-xl bg-white/[0.02] p-4 flex flex-col transition-all duration-150 ${bordaClasse}`} {...dropTargetProps}>
       <div className="flex items-center justify-between gap-2 text-[13px]" style={{ color: MUTED }}>
         <span className="flex items-center gap-2"><AlcaArrastar {...dragHandleProps} /><ShoppingCart size={14} />Oportunidades de compra</span>
-        <span title="Ativos com recomendação “Comprar” (nota acima de 5,5 e peso abaixo do ideal) e preço atual abaixo do seu preço médio."><Info size={15} /></span>
+        <span title={`Ativos com recomendação “Comprar” (nota acima de ${notaCorte.toLocaleString('pt-BR')} e peso abaixo do ideal) e preço atual abaixo do seu preço médio.`}><Info size={15} /></span>
       </div>
       <p className="text-[26px] font-semibold text-white mt-3">{itens.length} {itens.length === 1 ? 'ativo' : 'ativos'}</p>
       <button type="button" disabled={itens.length === 0} onClick={() => setAberto(true)}

@@ -77,7 +77,7 @@ export async function rotaAlertasFii(c: Db, m: string, userId: string): Promise<
   if (ativos.size === 0) return json({ dados: [] });
 
   const { data: fatos, error: errFatos } = await c.from("inv_fatos_relevantes")
-    .select("id, categoria, fundo_nome, fundo_pregao, resumo, data_entrega, url_documento")
+    .select("id, categoria, fundo_nome, fundo_pregao, resumo, data_entrega, url_documento, alerta_tipo")
     .gte("data_entrega", recuarDias(hojeISO(), JANELA_DIAS_ALERTA))
     .order("data_entrega", { ascending: false }).limit(3000);
   if (errFatos) { logError("Alertas FII (fatos)", errFatos); return erro(errFatos.message); }
@@ -85,7 +85,8 @@ export async function rotaAlertasFii(c: Db, m: string, userId: string): Promise<
   const alertas: AlertaFii[] = [];
   const jaVisto = new Set<string>(); // um alerta por (ativo, tipo): o mais recente
   for (const f of fatos ?? []) {
-    const tipo = classificarAlertaFii(f.resumo as string | null);
+    // resumo da bolsa costuma vir só com o nome do fundo: vale o que o PDF disse
+    const tipo = classificarAlertaFii(f.resumo as string | null) ?? (f.alerta_tipo as TipoAlertaFii | null);
     if (!tipo) continue;
     const pregao = normaliza(String(f.fundo_pregao ?? ""));
     const nomeFundo = normaliza(String(f.fundo_nome ?? ""));

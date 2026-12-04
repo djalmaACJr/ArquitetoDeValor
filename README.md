@@ -25,7 +25,7 @@
 
 ## Visão geral
 
-O **Arquiteto de Valor** é uma aplicação web para controle financeiro e patrimonial pessoal. Permite cadastrar contas bancárias, cartões (com cartões virtuais) e investimentos, lançar receitas e despesas, realizar transferências entre contas, categorizar movimentações, criar lembretes financeiros, importar faturas de cartão de crédito (PDF), acompanhar metas financeiras (Objetivos) e gerir uma carteira de investimentos completa (ações, FIIs, renda fixa, tesouro direto e cripto), com apoio de um assistente de lançamentos e de mentores de IA configuráveis.
+O **Arquiteto de Valor** é uma aplicação web para controle financeiro e patrimonial pessoal. Permite cadastrar contas bancárias, cartões (com cartões virtuais) e investimentos, lançar receitas e despesas, realizar transferências entre contas, categorizar movimentações, criar lembretes financeiros, acompanhar notícias da carteira e avisos de prazos que exigem ação, importar faturas de cartão de crédito (PDF), acompanhar metas financeiras (Objetivos) e gerir uma carteira de investimentos completa (ações, FIIs, renda fixa, tesouro direto e cripto), com apoio de um assistente de lançamentos e de mentores de IA configuráveis.
 
 A aplicação é composta por:
 - **Frontend** — React 19 + Vite 8 + TypeScript + Tailwind CSS
@@ -313,6 +313,7 @@ npm run test:contas         # módulo específico
 | `11_objetivos`, `12_investimentos` | Objetivos e Investimentos |
 | `13_agregados` | Compartilhamento. Se `TEST_EMAIL_B` já é agregada da conta de teste, esvazie `TEST_EMAIL_B`/`TEST_PASSWORD_B` (cria um usuário temporário; precisa de `SUPABASE_SERVICE_ROLE_KEY`) |
 | `14_*` | Libs puras: radar, destaques, yield, oportunidades de compra, ordem de transferências, conciliação de fatura |
+| `14_liquidacao_ativo` | Contas da liquidação de ativo |
 | `15_*` | Anúncio de provento, simuladores e calculadoras (libs puras) e fechamento de período |
 | `99_limpar` | Limpeza — somente manual |
 

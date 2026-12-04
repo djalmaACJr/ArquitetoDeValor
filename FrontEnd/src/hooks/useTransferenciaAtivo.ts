@@ -12,6 +12,9 @@ export interface CriarTransferenciaAtivoInput {
   quantidade_entrada: number
   custo_total?:       number   // padrão: qtd saída × preço médio (custo carregado, sem ganho/perda)
   data_operacao:      string
+  // liquidação: valor próprio da saída (padrão = custo) e dinheiro recebido
+  valor_saida?:       number
+  caixa?:             { valor: number; data: string; categoria_id: string }
 }
 
 export interface TransferenciaAtivoCriada {

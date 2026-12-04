@@ -10,7 +10,9 @@ import { useInvestimentosAlocacao, type AlocacaoInput } from '../hooks/useInvest
 import { useInvestimentosAtivos } from '../hooks/useInvestimentosAtivos'
 import { useBackfillHistorico } from '../hooks/useInvestimentosHistorico'
 import { useUsuarioPerfil } from '../hooks/useUsuarioPerfil'
+import { useInvNotaCorte } from '../hooks/useInvNotaCorte'
 import { useInvPesos } from '../hooks/useInvPesos'
+import { NOTA_CORTE_PADRAO } from '../lib/questionarioAtivos'
 import { useResumoAposentadoria } from '../hooks/useResumoAposentadoria'
 import { useTiposDividendo } from '../hooks/useTiposDividendo'
 import { useCategorias } from '../hooks/useCategorias'
@@ -99,6 +101,7 @@ export default function ConfiguracoesInvestimentosPage() {
       <div data-tutorial="config-aposentadoria"><SecaoMetaAposentadoria onToast={showToast} /></div>
       <div data-tutorial="config-metas"><SecaoMetas onToast={showToast} /></div>
       <div data-tutorial="config-pesos"><SecaoPesos onToast={showToast} /></div>
+      <div data-tutorial="config-nota-corte"><SecaoNotaCorte onToast={showToast} /></div>
       <div data-tutorial="config-questionarios"><SecaoQuestionarios /></div>
       <div data-tutorial="config-tipos-dividendo"><SecaoTiposDividendo onToast={showToast} /></div>
       <div data-tutorial="config-manutencao-proventos"><SecaoManutencaoProventos onToast={showToast} /></div>
@@ -533,6 +536,44 @@ function SecaoPesos({ onToast }: { onToast: (m: string) => void }) {
           style={{ borderColor: 'rgba(0,200,150,0.5)', color: VERDE }}>
           <Save size={14} /> {salvando ? 'Salvando…' : 'Salvar pesos'}
         </button>
+      </div>
+    </Secao>
+  )
+}
+
+// ════════════════════════════════════════════════════════════
+// Nota de corte da regra "Comprar?"
+// ════════════════════════════════════════════════════════════
+function SecaoNotaCorte({ onToast }: { onToast: (m: string) => void }) {
+  const { notaCorte, loading, salvar } = useInvNotaCorte()
+  const [edit, setEdit] = useState<string | null>(null)   // null = mostra o salvo
+  const [salvando, setSalvando] = useState(false)
+  const valor = edit ?? String(notaCorte)
+  const nota = Number(valor)
+  const ok = valor.trim() !== '' && nota >= 0 && nota <= 10
+
+  async function handleSalvar() {
+    if (!ok) { onToast('Informe uma nota entre 0 e 10.'); return }
+    setSalvando(true)
+    const res = await salvar(nota)
+    setSalvando(false)
+    if (res.ok) setEdit(null)
+    onToast(res.ok ? 'Nota de corte salva!' : (res.erro ?? 'Erro ao salvar a nota de corte'))
+  }
+
+  return (
+    <Secao icone={<Target size={16} />} titulo="Regra de compra"
+      subtitulo="A coluna “Comprar?” indica compra quando a nota do ativo é maior que a nota de corte e o peso dele na carteira está abaixo do ideal.">
+      <div className="flex items-center gap-3 flex-wrap">
+        <label htmlFor="nota-corte" className="text-[14px] text-white">Nota de corte</label>
+        <div className="w-28">
+          <Input id="nota-corte" type="number" min={0} max={10} step={0.1} value={valor}
+            disabled={loading} onChange={(e) => setEdit(e.target.value)} />
+        </div>
+        <span className="text-[12px]" style={{ color: ok ? MUTED : AMBAR }}>de 0 a 10 (padrão: {NOTA_CORTE_PADRAO.toLocaleString('pt-BR')})</span>
+        <div className="ml-auto w-48 flex">
+          <BtnSalvar editando onClick={handleSalvar} salvando={salvando} labelSalvar="Salvar nota de corte" />
+        </div>
       </div>
     </Secao>
   )

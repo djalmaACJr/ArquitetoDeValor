@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { LogoAtivo, SelectDark } from './shared'
 import { formatBRL, formatData } from '../../lib/utils'
 import { recomendacaoCompra, idealPorAtivoDoTipo } from '../../lib/questionarioAtivos'
+import { useInvNotaCorte } from '../../hooks/useInvNotaCorte'
 import { dyMedioPct, yocMedioPct } from '../../lib/yieldCarteira'
 import {
   calcularProtecaoPoderCompraCompleta, montarEntradaProtecaoPoderCompra,
@@ -120,7 +121,7 @@ function protecaoInfo(
 function valorOrdenacao(
   l: AtivoLinha, k: SortKey,
   ctx: {
-    idealPorAtivo: Map<string, number | null>; ipca12mPct: number | null
+    idealPorAtivo: Map<string, number | null>; ipca12mPct: number | null; notaCorte: number
     dividendosPorAtivo: Map<string, InvestimentoDividendo[]>; operacoesPorAtivo: Map<string, InvestimentoOperacao[]>
   },
 ): number | string {
@@ -141,7 +142,7 @@ function valorOrdenacao(
     case 'cart':       return l.participacao_pct
     case 'idealPct':   return ctx.idealPorAtivo.get(l.ativo_id) ?? -1
     case 'comprar': {
-      const rec = recomendacaoCompra(l.nota_usuario ?? null, l.participacao_pct, ctx.idealPorAtivo.get(l.ativo_id))
+      const rec = recomendacaoCompra(l.nota_usuario ?? null, l.participacao_pct, ctx.idealPorAtivo.get(l.ativo_id), ctx.notaCorte)
       return rec ? ORDEM_REC[rec.recomendacao] : -1
     }
     case 'venc':       return l.meta?.rf_vencimento ?? ''  // ISO yyyy-mm-dd ordena lexicalmente
@@ -366,6 +367,7 @@ export default function QuadroTipoAtivos({
   // fórmula do backend mudar (ex.: virar líquida de fluxo) e este quadro ficar
   // desatualizado silenciosamente.
   const variacaoPct = dados?.rentabilidade_pct ?? 0
+  const { notaCorte } = useInvNotaCorte()
 
   // DY/YoC médios do quadro (FII, Ações, ETF e ETF Internacional) —
   // ponderados por valor de mercado/custo, não é a média simples dos %: um
@@ -417,7 +419,7 @@ export default function QuadroTipoAtivos({
 
   // Agrupa as linhas pela dimensão escolhida (categoria/segmento) e ordena cada grupo
   const grupos = useMemo(() => {
-    const ctx = { idealPorAtivo, ipca12mPct: ipca12mPct ?? null, dividendosPorAtivo, operacoesPorAtivo }
+    const ctx = { notaCorte, idealPorAtivo, ipca12mPct: ipca12mPct ?? null, dividendosPorAtivo, operacoesPorAtivo }
     const ordenar = (lista: AtivoLinha[]) => {
       const arr = [...lista]
       arr.sort((x, y) => {
@@ -441,7 +443,7 @@ export default function QuadroTipoAtivos({
     return [...map.entries()]
       .map(([chave, lista]) => ({ chave, lista: ordenar(lista), total: lista.reduce((s, l) => s + l.valor_mercado, 0) }))
       .sort((a, b) => b.total - a.total)
-  }, [linhas, dimEf, sort, idealPorAtivo, ipca12mPct, dividendosPorAtivo, operacoesPorAtivo])
+  }, [linhas, dimEf, sort, idealPorAtivo, ipca12mPct, dividendosPorAtivo, operacoesPorAtivo, notaCorte])
 
   // Só há subdivisão real se houver mais de um grupo (ou um grupo nomeado)
   const semNome = dimEf === 'segmento' ? 'Sem segmento' : 'Sem categoria'
@@ -653,7 +655,7 @@ export default function QuadroTipoAtivos({
   function LinhaAtivo({ l, posicao, realce, alvo, primeira, ultima }: {
     l: AtivoLinha; posicao: number; realce: boolean; alvo: boolean; primeira: boolean; ultima: boolean
   }) {
-    const rec = recomendacaoCompra(l.nota_usuario ?? null, l.participacao_pct, idealPorAtivo.get(l.ativo_id))
+    const rec = recomendacaoCompra(l.nota_usuario ?? null, l.participacao_pct, idealPorAtivo.get(l.ativo_id), notaCorte)
     const estilo: CSSProperties = realce ? { background: `${cor}1f` } : {}
     if (alvo) {
       estilo.borderLeft = `1px solid ${cor}`
@@ -877,7 +879,7 @@ export default function QuadroTipoAtivos({
                       ))}
                       <th onClick={() => clickSort('comprar')}
                         className="px-2 font-medium text-center cursor-pointer select-none hover:text-white/80"
-                        title="Compara a nota e o % Cart. do ativo com o % Ideal dele: Comprar = nota acima de 5,5 e peso abaixo do ideal; Aguardar = nota abaixo de 5 ou peso acima do ideal; Neutro = os demais casos.">
+                        title={`Compara a nota e o % Cart. do ativo com o % Ideal dele: Comprar = nota acima de ${notaCorte.toLocaleString('pt-BR')} e peso abaixo do ideal; Aguardar = nota abaixo de ${Math.min(5, notaCorte).toLocaleString('pt-BR')} ou peso acima do ideal; Neutro = os demais casos.`}>
                         Comprar?{sort.key === 'comprar' ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}
                       </th>
                       {acoes && <th className="px-2 font-medium text-right">Ações</th>}

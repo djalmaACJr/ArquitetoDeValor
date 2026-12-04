@@ -799,7 +799,7 @@ function SecaoIA() {
                             <span
                               className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded"
                               style={{ background: 'rgba(99,140,255,0.14)', color: '#638cff' }}
-                              title="Busca na web ligada (avaliação de ativos)"
+                              title="Busca na web ligada (avaliação de ativos e conversa sobre notícias)"
                             >
                               <Search size={10}/> Busca web
                             </span>
@@ -1040,7 +1040,7 @@ function SecaoIA() {
               </div>
 
               {/* Busca na web (grounding nativo) — só provedores suportados, só afeta a
-                  avaliação de ativos por mentores (não o chat do mascote). */}
+                  avaliação de ativos por mentores e a conversa sobre notícias. */}
               {SUPORTA_BUSCA_WEB.has(provedorId) && (
                 <label
                   className="flex items-start gap-2.5 rounded-xl px-3 py-2.5 cursor-pointer"
@@ -1059,8 +1059,8 @@ function SecaoIA() {
                       Permitir busca na web nesta config
                     </span>
                     <span className="block text-[12px] mt-0.5 leading-relaxed" style={{ color: 'var(--text-faint)' }}>
-                      Reforço opcional só para a avaliação de ativos (mentores) — o mentor pode pesquisar
-                      na internet além do que já sabe. Deixa a avaliação mais lenta e pode ter custo extra
+                      Reforço opcional para a avaliação de ativos e a conversa sobre notícias — o mentor pode pesquisar
+                      na internet além do que já sabe. Deixa a resposta mais lenta e pode ter custo extra
                       no provedor; não afeta o chat do mascote.
                     </span>
                   </span>

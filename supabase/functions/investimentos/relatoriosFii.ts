@@ -260,6 +260,7 @@ Regras:
 - Em "pontos_atencao" explique o RISCO em termos de consequência para o bolso (ex.: "se o inquilino sair, o rendimento mensal pode cair").
 - Em "inconsistencias" coloque só informações que não batem entre si ou que o relatório deveria trazer e não trouxe. Se não houver, deixe a lista vazia.
 - Compare com a análise anterior em UMA frase (melhorou, piorou ou ficou igual).
+- Se o relatório pedir que o cotista FAÇA algo com prazo (informar preço médio, exercer preferência, votar), isso vem PRIMEIRO: comece o "resumo" com "Ação necessária até DD/MM/AAAA: ..." e repita como primeiro item de "pontos_atencao", dizendo o que acontece se não fizer.
 - Responda APENAS com um objeto JSON, sem texto fora dele, neste formato:
 {"veredito":"POSITIVO|NEUTRO|ATENCAO|NEGATIVO","resumo":"1 a 2 frases simples","pontos_fortes":["..."],"pontos_atencao":["..."],"inconsistencias":["..."],"mudancas":"1 frase sobre o que mudou vs. relatório anterior, ou null"}
 - Cada lista tem NO MÁXIMO 3 itens, de até 18 palavras cada. Listas vazias são aceitáveis.`;

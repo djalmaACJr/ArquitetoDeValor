@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { FileSearch, Sparkles } from 'lucide-react'
 import { useAssembleiasFii } from '../hooks/useAssembleiasFii'
 import InvestimentosNav from '../components/ui/InvestimentosNav'
+import AvisoPrazoAcao from '../components/ui/AvisoPrazoAcao'
 import { Toast, SelectDark } from '../components/ui/shared'
 import { useInvestimentosAtivos } from '../hooks/useInvestimentosAtivos'
 import { useInvestimentosPosicoes } from '../hooks/useInvestimentosPosicoes'
@@ -221,6 +222,7 @@ export default function RelatoriosFiiPage() {
         </>
       ) : (
         <>
+          <AvisoPrazoAcao fixo />
           {/* Filtros: valem para as 3 abas e ficam acima delas */}
           {!(aba === 'relatorios' && sub === 'config') && (analises.length > 0 || assembleias.length > 0 || emails.length > 0) && (
             <div className="flex flex-wrap items-end gap-3">

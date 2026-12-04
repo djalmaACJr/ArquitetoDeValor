@@ -49,6 +49,10 @@ describe('oportunidades de compra', () => {
     expect(rec(8, 3, 2)).toBe('AGUARDAR')
     expect(rec(8, 1.999, 2)).toBe('NEUTRO')         // iguais em 2 casas
     expect(recomendacaoCompra(8, 1, null)).toBeNull()
+    // nota de corte configurável
+    expect(recomendacaoCompra(6.5, 1, 2, 7)?.recomendacao).toBe('NEUTRO')
+    expect(recomendacaoCompra(4.5, 1, 2, 4)?.recomendacao).toBe('COMPRAR')
+    expect(recomendacaoCompra(4.5, 2, 2, 4)?.recomendacao).toBe('NEUTRO')
   })
 
   it('CA-OPC04 — nunca sugere valor negativo', () => {

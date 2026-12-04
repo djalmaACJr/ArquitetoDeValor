@@ -27,6 +27,18 @@ const fmtDataVersao = (iso: string) => iso.split('-').reverse().join('/')
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '9.0.2',
+    data:   '2026-12-03',
+    titulo: 'Rentabilidade mensal e regra do Comprar?',
+    icone:  <FileText size={16} />,
+    itens: [
+      { t: '📈 Rentabilidade mensal corrigida', d: 'o ganho de cada mês passa a usar o valor realmente pago ou recebido nas operações. Antes, comprar abaixo do preço médio podia aparecer como perda (e o contrário como ganho).' },
+      { t: '🏆 Posições no lucro: variação e rentabilidade', d: '“Variação” mostra só o preço contra o que você pagou; “Rentabilidade” inclui os proventos desde o início e define quem está no lucro ou no prejuízo.' },
+      { t: '🛒 “Comprar?” pelo peso do próprio ativo', d: 'a recomendação passa a ser Comprar quando a nota é maior que 5,5 e o peso do ativo está abaixo do ideal dele, mesmo que o tipo já tenha atingido a meta.' },
+      { t: '🧮 Valor Justo: atualização dos balanços', d: 'a busca mensal de dados na CVM voltou a terminar sem estourar o limite de memória do servidor.' },
+    ],
+  },
+  {
     versao: '9.0.1',
     data:   '2026-12-03',
     titulo: 'Preço Teto pela média de 5 anos',
@@ -388,6 +400,7 @@ interface Recurso {
 }
 
 const RECURSOS: Recurso[] = [
+  { icon: <FileText size={18} />,        titulo: 'Notícias',   texto: 'Manchetes sobre a sua carteira, com resumo e conversa opcionais com o mentor.' },
   { icon: <LayoutDashboard size={18} />, titulo: 'Dashboard',  texto: 'Visão geral do mês: resultados, saldo acumulado, calendário, vencidos e evolução.' },
   { icon: <List size={18} />,            titulo: 'Extratos',   texto: 'Lançamento de receitas e despesas com recorrência, busca multi-mês e ações em lote.' },
   { icon: <CreditCard size={18} />,      titulo: 'Contas',     texto: 'Corrente, remuneração, cartão, investimento e carteira — com saldo calculado automaticamente.' },
@@ -548,13 +561,14 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (9.0.2) */}
+        {/* Detalhe das novidades desta versão (10.0.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '📈 Rentabilidade mensal corrigida', d: 'o ganho de cada mês passa a usar o valor realmente pago ou recebido nas operações. Antes, comprar abaixo do preço médio podia aparecer como perda (e o contrário como ganho).' },
-            { t: '🏆 Posições no lucro: variação e rentabilidade', d: '“Variação” mostra só o preço contra o que você pagou; “Rentabilidade” inclui os proventos desde o início e define quem está no lucro ou no prejuízo.' },
-            { t: '🛒 “Comprar?” pelo peso do próprio ativo', d: 'a recomendação passa a ser Comprar quando a nota é maior que 5,5 e o peso do ativo está abaixo do ideal dele, mesmo que o tipo já tenha atingido a meta.' },
-            { t: '🧮 Valor Justo: atualização dos balanços', d: 'a busca mensal de dados na CVM voltou a terminar sem estourar o limite de memória do servidor.' },
+            { t: '⏰ Avisos de prazo', d: 'quando um documento pede uma ação sua com data (informar preço médio, direito de preferência), o app avisa ao entrar, na página do ativo e no relatório, com o link do documento, até você marcar “Já fiz”. Não é garantia: um prazo escrito de forma incomum pode passar.' },
+            { t: '📰 Notícias da carteira', d: 'nova tela com manchetes recentes sobre os seus ativos, setores e mercado.' },
+            { t: '🧑‍🏫 Mentor das notícias', d: 'o mentor resume ou interpreta as manchetes do jeito dele, com links numerados, e você pode continuar a conversa. Com a busca na web ligada, ele pesquisa a matéria e procura reportagens semelhantes se a original for fechada.' },
+            { t: '🔁 Liquidação de ativo', d: 'a transferência ganhou o modo Liquidação: cotas recebidas, dinheiro lançado no extrato com o IR e agendamento para data futura.' },
+            { t: '🎚️ Nota de corte do “Comprar?”', d: 'agora você escolhe a nota mínima em Investimentos → Configurações.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

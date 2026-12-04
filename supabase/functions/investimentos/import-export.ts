@@ -776,6 +776,13 @@ export async function rotaRestaurar(c: Db, req: Request, m: string, userId: stri
       for (const o of data ?? []) opExistSet.add(opKey(String(o.posicao_id), String(o.tipo_operacao), String(o.data_operacao), o.quantidade, o.valor_total));
     }
     const opInserir: Record<string, unknown>[] = [];
+    const txMap = (body.transacao_map ?? {}) as Record<string, string>;
+    const txIds = [...new Set(opIn.map((o) => txMap[String(o.transacao_caixa_id)]).filter(Boolean))];
+    const txMinhas = new Set<string>();
+    for (let i = 0; i < txIds.length; i += 200) {
+      const { data } = await c.from("transacoes").select("id").eq("user_id", userId).in("id", txIds.slice(i, i + 200));
+      for (const t of data ?? []) txMinhas.add(String(t.id));
+    }
     // Pares de transferência de ativo: gera um id novo por par do backup (o
     // original pode colidir/não existir) mantendo as duas pernas ligadas.
     const parMap = new Map<string, string>();
@@ -797,6 +804,8 @@ export async function rotaRestaurar(c: Db, req: Request, m: string, userId: stri
         quantidade: Number(o.quantidade) || 0, preco_unitario: Number(o.preco_unitario) || 0,
         valor_total: Number(o.valor_total) || 0, data_operacao: String(o.data_operacao),
         id_par_transferencia: novoPar(o.id_par_transferencia),
+        // só relinka com lançamento do próprio usuário (a FK não valida o dono)
+        transacao_caixa_id: txMinhas.has(txMap[String(o.transacao_caixa_id)]) ? txMap[String(o.transacao_caixa_id)] : null,
       });
     }
     if (opInserir.length) out.operacoes = (await inserirEmLote(c, "inv_operacoes", opInserir)).length;
@@ -915,6 +924,16 @@ export async function rotaRestaurar(c: Db, req: Request, m: string, userId: stri
     }
 
     logSuccess("Investimentos restaurados", out);
+    // "Já fiz" dos prazos: a chave começa pelo id do ativo, que muda no restore
+    const feitos = arr(body.prazos_feitos).flatMap((f) => {
+      const [antigo, ...resto] = String(f.chave ?? "").split("|");
+      return ativoMap[antigo] && resto.length === 2 ? [{ user_id: userId, chave: [ativoMap[antigo], ...resto].join("|") }] : [];
+    });
+    if (feitos.length) {
+      const { error } = await c.from("inv_prazos_feitos").upsert(feitos, { onConflict: "user_id,chave" });
+      if (error) avisos.push(`Prazos marcados: ${error.message}`);
+    }
+
     return json({ dados: { ...out, avisos } }, 201);
   } catch (e) {
     logError("Restaurar investimentos", e);

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, List, CreditCard, Tag, Target,
   ArrowLeftRight, FileText, Moon, Sun, LogOut,
   ChevronLeft, ChevronRight, ChevronDown, Settings, GitCompare, Repeat2, TrendingUp, X,
-  Receipt, Calculator,
+  Receipt, Calculator, Newspaper,
 } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuth } from '../../hooks/useAuth'
@@ -83,6 +83,7 @@ const navPrincipal: (NavItem & { modulo: ModuloAgregado })[] = [
   { to: '/lancamentos', icon: <List size={15}/>,            label: 'Extratos',         modulo: 'EXTRATO'       },
   { to: '/objetivos',   icon: <Target size={15}/>,          label: 'Objetivos',        modulo: 'OBJETIVOS'     },
   { to: '/investimentos', icon: <TrendingUp size={15}/>,    label: 'Investimentos',    modulo: 'INVESTIMENTOS' },
+  { to: '/noticias',    icon: <Newspaper size={15}/>,       label: 'Notícias',         modulo: 'INVESTIMENTOS' },
 ]
 const navCadastros: NavItem[] = [
   { to: '/contas',     icon: <CreditCard size={15}/>, label: 'Contas' },

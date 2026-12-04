@@ -789,3 +789,14 @@ export interface AnaliseAssembleiaFii {
   inv_ativos?:          { ticker: string; nome: string } | null
   inv_assembleias_fii?: { url_documento: string; tipo: string; especie: string; fundo_nome: string; links?: { tipo: 'link' | 'email'; valor: string }[] | null } | null
 }
+
+// ── Notícias da carteira ─────────────────────────────────
+export type GrupoNoticia = 'ATIVO' | 'SETOR' | 'MERCADO'
+export interface Noticia {
+  titulo: string
+  link:   string
+  fonte:  string
+  data:   string
+  temas:  { grupo: GrupoNoticia; rotulo: string }[]
+}
+export interface RespostaNoticias { noticias: Noticia[]; falhas: number; temas: number }

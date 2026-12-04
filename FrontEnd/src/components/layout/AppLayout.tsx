@@ -8,6 +8,7 @@ import NovidadesProventos from '../ui/NovidadesProventos'
 import AvisoAnaliseRelatorio from '../ui/AvisoAnaliseRelatorio'
 import AvisoAssembleiaFii from '../ui/AvisoAssembleiaFii'
 import AvisoFiiMigracao from '../ui/AvisoFiiMigracao'
+import AvisoPrazoAcao from '../ui/AvisoPrazoAcao'
 import AvisoDataComProxima from '../ui/AvisoDataComProxima'
 import AvisoAnuncioProvento from '../ui/AvisoAnuncioProvento'
 import AvisoRevogacaoAgregado from '../ui/AvisoRevogacaoAgregado'
@@ -213,6 +214,8 @@ export default function AppLayout() {
           pointer-events-none pra não bloquear cliques no espaço vazio entre
           os cards; cada card reativa pointer-events-auto em si mesmo. */}
       <div className="fixed bottom-4 right-4 z-50 flex flex-col-reverse gap-3 pointer-events-none">
+        {/* Prazos que exigem ação: primeiro da pilha (fica mais perto do canto) */}
+        <Arrastavel><AvisoPrazoAcao /></Arrastavel>
         {/* Proventos provisionados pelo job BRL (já mostra a Data COM quando a fonte tem) */}
         <Arrastavel><NovidadesProventos /></Arrastavel>
         {/* Análises de relatórios gerenciais de FII ainda não lidas */}

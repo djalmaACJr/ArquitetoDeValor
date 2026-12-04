@@ -256,6 +256,7 @@ async function reconstruirQtdPorOperacoes(
   const { data: ops, error } = await c.from("inv_operacoes")
     .select("tipo_operacao, quantidade, preco_unitario, data_operacao")
     .in("posicao_id", posicaoIds)
+    .lte("data_operacao", hojeISO())
     .order("data_operacao", { ascending: true });
   if (error) { logError("Reconstruir qtd por operações", error); return porMes; }
 

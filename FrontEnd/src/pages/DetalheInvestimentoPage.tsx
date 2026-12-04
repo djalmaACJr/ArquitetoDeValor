@@ -20,6 +20,7 @@ import DrawerAtivo from '../components/ui/DrawerAtivo'
 import DrawerMovimentacoes from '../components/ui/DrawerMovimentacoes'
 import DrawerTransferenciaAtivo from '../components/ui/DrawerTransferenciaAtivo'
 import BannerFiiMigracao from '../components/ui/BannerFiiMigracao'
+import AvisoPrazoAcao from '../components/ui/AvisoPrazoAcao'
 import { useAlertasFii } from '../hooks/useAlertasFii'
 import ProtecaoPoderCompra from '../components/ui/ProtecaoPoderCompra'
 import { calcularIpcaAcumulado12m, montarEntradaProtecaoPoderCompra } from '../lib/protecaoPoderCompra'
@@ -37,6 +38,7 @@ import {
 import { calcularNota, recomendacaoCompra, idealPorAtivoDoTipo } from '../lib/questionarioAtivos'
 import { CRITERIOS_QUESTAO, CRITERIO_LABEL } from '../lib/constants'
 import { useInvQuestionarios } from '../hooks/useInvQuestionarios'
+import { useInvNotaCorte } from '../hooks/useInvNotaCorte'
 import { useInvPerfil } from '../hooks/useInvPerfil'
 import { useInvPesos } from '../hooks/useInvPesos'
 import QuadroRelatoriosFii from '../components/ui/QuadroRelatoriosFii'
@@ -196,6 +198,7 @@ export default function DetalheInvestimentoPage() {
   const { operacoes } = useInvestimentosOperacoes(ativoId ? { ativo_id: ativoId } : {})
   const { dashboard } = useInvestimentosDashboard()
   const { ranking } = useInvestimentosRanking()
+  const { notaCorte } = useInvNotaCorte()
 
   const emEspacoAgregado = useEmEspacoDeAgregado()
   const { porAtivo: alertasPorAtivo } = useAlertasFii()
@@ -803,6 +806,7 @@ export default function DetalheInvestimentoPage() {
     ativo.nota_usuario,
     ranking ? noRanking?.participacao_pct ?? 0 : null,
     idealPorAtivoDoTipo(doTipo, tipoDash?.percentual_ideal ?? 0).get(ativo.id),
+    notaCorte,
   )
   const COR_RECOMENDACAO = { COMPRAR: '#00c896', NEUTRO: '#8b92a8', AGUARDAR: '#ffb74d' } as const
 
@@ -967,6 +971,7 @@ export default function DetalheInvestimentoPage() {
       )}
 
       {/* Alerta especial: FII em liquidação/fusão/transformação/troca de código */}
+      <div className="mb-3 empty:hidden"><AvisoPrazoAcao ativoId={ativo.id} /></div>
       {ativo.tipo_ativo === 'FII' && (
         <div className="mb-3"><BannerFiiMigracao alertas={alertasPorAtivo.get(ativo.id) ?? []} ehPosicaoDoUsuario={!emEspacoAgregado} /></div>
       )}

@@ -27,6 +27,7 @@
 //   dashboard.ts            — /dashboard, /ranking
 //   indicadores.ts          — /indicadores (watchlist de ETF/ETF internacional
 //                             usada como benchmark na página Gerenciar dados)
+//   noticias.ts           — /noticias (RSS do Google Notícias pela carteira)
 // ============================================================
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { erro, db, autenticar, corsPreFlight, executarComLogDeCron, resolverContexto } from "../_shared/utils.ts";
@@ -50,6 +51,7 @@ import { rotaRelatoriosFiiCron, rotaRelatoriosFii } from "./relatoriosFii.ts";
 import { rotaAssembleiasFii } from "./assembleiasFii.ts";
 import { rotaEmailEntrada } from "./emailEntrada.ts";
 import { rotaAlertasFii } from "./alertasFii.ts";
+import { rotaPrazos } from "./prazosAcao.ts";
 import { rotaCvmFiiCron } from "./cvm.ts";
 import { rotaCvmAcoesCron } from "./cvmAcoes.ts";
 import { rotaAnunciosProventosCron, rotaAnunciosProventos } from "./anunciosProventos.ts";
@@ -60,6 +62,8 @@ import {
 import { dashboard, ranking } from "./dashboard.ts";
 import { rotaCronExecucoes } from "./admin.ts";
 import { rotaIndicadores } from "./indicadores.ts";
+import { rotaNoticias } from "./noticias.ts";
+import { rotaNoticiasIA } from "./noticiasIA.ts";
 
 Deno.serve((req: Request) => comOrigem(req, async () => {
   if (req.method === "OPTIONS") return corsPreFlight();
@@ -206,6 +210,8 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
       case "email-entrada": return await rotaEmailEntrada(c, req, m, userId);
       // Sempre o próprio usuário (nunca o contexto de um dono): aviso informativo de login.
       case "anuncios-proventos": return await rotaAnunciosProventos(c, m, userId, new URL(req.url).searchParams.get("todos") === "1");
+      // Ação pessoal: sempre o próprio usuário.
+      case "prazos":          return await rotaPrazos(c, req, m, userId);
       case "alertas-fii": {
         const ctx = await resolverContexto(req, c, userId, ["INVESTIMENTOS"]);
         if (ctx instanceof Response) return ctx;
@@ -257,6 +263,13 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
       case "atualizar-ativos": return await rotaAtualizarAtivos(c, req, m, userId);
       case "normalizar-tesouro": return await rotaNormalizarTesouro(c, req, m, userId);
       case "restaurar":       return await rotaRestaurar(c, req, m, userId);
+      case "noticias": {
+        // IA: chave e perfil de quem pede, nunca os de um dono.
+        if (m === "POST") return await rotaNoticiasIA(c, req, userId);
+        const ctx = await resolverContexto(req, c, userId, ["INVESTIMENTOS"]);
+        if (ctx instanceof Response) return ctx;
+        return await rotaNoticias(c, m, ctx.userId);
+      }
       case "dashboard": {
         if (m !== "GET") return erro("Método não permitido", 405);
         const ctx = await resolverContexto(req, c, userId, ["INVESTIMENTOS"]);

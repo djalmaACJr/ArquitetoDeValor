@@ -1,7 +1,7 @@
 // Oportunidades de compra (página Destaques): ativos com recomendação "Comprar"
-// (mesma régua da coluna "Comprar?" de QuadroTipoAtivos: nota acima de 5,5 e
+// (mesma régua da coluna "Comprar?" de QuadroTipoAtivos: nota acima do corte e
 // peso do ativo abaixo do ideal dele) E preço atual abaixo do preço médio pago. Função pura — sem rede.
-import { recomendacaoCompra, idealPorAtivoDoTipo } from './questionarioAtivos'
+import { recomendacaoCompra, idealPorAtivoDoTipo, NOTA_CORTE_PADRAO } from './questionarioAtivos'
 import type { InvestimentoRankingAtivo, InvestimentoDashboardTipo } from '../types'
 
 export interface OportunidadeCompra {
@@ -16,6 +16,7 @@ export function calcularOportunidadesCompra(
   ativos: InvestimentoRankingAtivo[],
   tipos: InvestimentoDashboardTipo[],
   totalCarteira: number,
+  notaCorte: number = NOTA_CORTE_PADRAO,
 ): OportunidadeCompra[] {
   const tipoPor = new Map(tipos.map((t) => [t.tipo_ativo, t]))
 
@@ -35,7 +36,7 @@ export function calcularOportunidadesCompra(
   const out: OportunidadeCompra[] = []
   for (const a of ativos) {
     if (a.quantidade <= 0) continue
-    const rec = recomendacaoCompra(a.nota_usuario ?? null, a.participacao_pct, idealPct.get(a.ativo_id))
+    const rec = recomendacaoCompra(a.nota_usuario ?? null, a.participacao_pct, idealPct.get(a.ativo_id), notaCorte)
     if (rec?.recomendacao !== 'COMPRAR') continue
     const precoMedio = a.valor_custo / a.quantidade
     const precoAtual = a.valor_mercado / a.quantidade

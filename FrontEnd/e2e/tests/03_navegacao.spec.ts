@@ -12,6 +12,7 @@ test.describe('Navegação e Persistência de Estado', () => {
       { link: /categorias/i,          url: '/categorias'  },
       { link: /relatórios/i,          url: '/relatorios'  },
       { link: /ferramentas/i,         url: '/importexport'},
+      { link: /notícias/i,            url: '/noticias'    },
       { link: /painel/i,              url: '/'            },
     ]
 
