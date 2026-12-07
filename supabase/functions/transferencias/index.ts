@@ -300,10 +300,14 @@ async function editar(c: ReturnType<typeof db>, idPar: string, body: Record<stri
   const novaDestino = body.conta_destino_id ?? par.credito.conta_id;
   if (novaOrigem === novaDestino) return erro("conta_origem_id e conta_destino_id devem ser diferentes", 422);
 
-  // Validação PROJECAO só para datas futuras
+  // Validação PROJECAO só para datas futuras — considera o status efetivo
+  // pós-update (mesmo raciocínio de transacoes/index.ts::editar()): um PUT
+  // parcial que só manda `data` não pode escapar dessa checagem numa
+  // transferência que já está PROJECAO.
   const hoje = hojeBR();
-  const dataEfetiva = String(body.data ?? par.debito.data);
-  if (body.status === "PROJECAO" && dataEfetiva <= hoje)
+  const dataEfetiva   = String(body.data   ?? par.debito.data);
+  const statusEfetivo = String(body.status ?? par.debito.status);
+  if (statusEfetivo === "PROJECAO" && dataEfetiva <= hoje)
     return erro("RV-008: status PROJECAO só é permitido para datas futuras", 422);
 
   const desc = body.descricao !== undefined ? (body.descricao as string) : null;

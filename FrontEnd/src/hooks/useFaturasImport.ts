@@ -258,8 +258,14 @@ export function useFaturaImportSessao(id: string | null) {
     decisoes?:    Record<string, 'CRIAR' | 'ATUALIZAR'>
     descricoes?:  Record<string, string>
     grupos?:      GrupoPayload[]
-  }): Promise<OpResult<{ criadas: number; atualizadas: number; modo: string }>> => {
-    const r = await apiMutate<{ criadas: number; atualizadas: number; modo: string }>(
+  }): Promise<OpResult<{
+    criadas: number; atualizadas: number; modo: string
+    falhas: { item_id: string; descricao: string; erro: string }[]
+  }>> => {
+    const r = await apiMutate<{
+      criadas: number; atualizadas: number; modo: string
+      falhas: { item_id: string; descricao: string; erro: string }[]
+    }>(
       `/faturas/${id}/confirmar`, 'POST', payload,
     )
     if (r.ok) {

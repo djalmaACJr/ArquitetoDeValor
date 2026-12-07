@@ -28,3 +28,25 @@ Deno.test("rentabilidade com proventos compõe os meses", () => {
   assertAlmostEquals(r!, 4.5, 0.01); // 1,10 × 0,95
   assertEquals(rentabilidadeComProventos([], new Map()), null);
 });
+
+Deno.test("dividendo do 1º mês de posse (variação 0%) não é descartado", () => {
+  // 1º mês: sem "mês anterior" pra comparar, calcularDesempenho força
+  // variacao_percentual=0 — mas o FII já paga o aluguel desse mês mesmo
+  // assim. Antes, esse mês inteiro (preço E proventos) era descartado.
+  const meses = [
+    { mes_ano: "2026-01", rentabilidade_mes: 0, variacao_percentual: 0, valor_mercado: 1000 },
+  ];
+  const r = rentabilidadeComProventos(meses, new Map([["2026-01", 10]]));
+  assertAlmostEquals(r!, 1, 0.01); // 10 / 1000 × 100
+
+  // Sem valor_mercado (dado indisponível) ou sem dividendo nenhum: mantém o
+  // comportamento antigo de descartar o mês (não dá pra compor sem base).
+  assertEquals(rentabilidadeComProventos(
+    [{ mes_ano: "2026-01", rentabilidade_mes: 0, variacao_percentual: 0 }],
+    new Map([["2026-01", 10]]),
+  ), null);
+  assertEquals(rentabilidadeComProventos(
+    [{ mes_ano: "2026-01", rentabilidade_mes: 0, variacao_percentual: 0, valor_mercado: 1000 }],
+    new Map(),
+  ), null);
+});

@@ -615,8 +615,8 @@ export async function ranking(c: Db, params: URLSearchParams, userId: string) {
 
   // Rentabilidade desde o início COM proventos (histórico e proventos inteiros).
   const [histTudo, divTudo] = await Promise.all([
-    buscarTodasLinhas<{ ativo_id: string; mes_ano: string; rentabilidade_mes: number; variacao_percentual: number }>((de, ate) => {
-      let q = c.from("inv_historico_mensal").select("ativo_id, mes_ano, rentabilidade_mes, variacao_percentual")
+    buscarTodasLinhas<{ ativo_id: string; mes_ano: string; rentabilidade_mes: number; variacao_percentual: number; valor_mercado: number }>((de, ate) => {
+      let q = c.from("inv_historico_mensal").select("ativo_id, mes_ano, rentabilidade_mes, variacao_percentual, valor_mercado")
         .eq("user_id", userId).order("mes_ano").order("id").range(de, ate);
       if (contaFiltro) q = q.eq("conta_id", contaFiltro);
       return q;

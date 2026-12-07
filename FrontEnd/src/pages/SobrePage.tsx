@@ -25,7 +25,23 @@ const VERSOES_RECENTES = 5
 // AAAA-MM-DD → DD/MM/AAAA (sem passar por Date: evita virar o dia por fuso)
 const fmtDataVersao = (iso: string) => iso.split('-').reverse().join('/')
 
+// Data do primeiro commit do projeto.
+const DATA_INICIO_PROJETO = '2026-04-05'
+
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
+  {
+    versao: '10.0.0',
+    data:   '2026-12-04',
+    titulo: 'Notícias com o mentor, avisos de prazos e liquidação de ativo',
+    icone:  <FileText size={16} />,
+    itens: [
+      { t: '⏰ Avisos de prazo', d: 'quando um documento pede uma ação sua com data (informar preço médio, direito de preferência), o app avisa ao entrar, na página do ativo e no relatório, com o link do documento, até você marcar “Já fiz”. Não é garantia: um prazo escrito de forma incomum pode passar.' },
+      { t: '📰 Notícias da carteira', d: 'nova tela com manchetes recentes sobre os seus ativos, setores e mercado.' },
+      { t: '🧑‍🏫 Mentor das notícias', d: 'o mentor resume ou interpreta as manchetes do jeito dele, com links numerados, e você pode continuar a conversa. Com a busca na web ligada, ele pesquisa a matéria e procura reportagens semelhantes se a original for fechada.' },
+      { t: '🔁 Liquidação de ativo', d: 'a transferência ganhou o modo Liquidação: cotas recebidas, dinheiro lançado no extrato com o IR e agendamento para data futura.' },
+      { t: '🎚️ Nota de corte do “Comprar?”', d: 'agora você escolhe a nota mínima em Investimentos → Configurações.' },
+    ],
+  },
   {
     versao: '9.0.2',
     data:   '2026-12-03',
@@ -470,6 +486,9 @@ export default function SobrePage() {
           <p className="text-[14px] mt-1" style={{ color: '#8b92a8' }}>
             Gestão financeira pessoal — clareza e controle sobre o seu dinheiro.
           </p>
+          <p className="text-[12px] mt-1" style={{ color: '#8b92a8' }}>
+            Em desenvolvimento desde {fmtDataVersao(DATA_INICIO_PROJETO)}
+          </p>
         </div>
         <span className="ml-auto text-[13px] font-medium px-3 py-1.5 rounded-full self-start
           bg-av-green/15 text-av-green border border-av-green/30">
@@ -561,14 +580,16 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (10.0.0) */}
+        {/* Detalhe das novidades desta versão (10.0.1) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '⏰ Avisos de prazo', d: 'quando um documento pede uma ação sua com data (informar preço médio, direito de preferência), o app avisa ao entrar, na página do ativo e no relatório, com o link do documento, até você marcar “Já fiz”. Não é garantia: um prazo escrito de forma incomum pode passar.' },
-            { t: '📰 Notícias da carteira', d: 'nova tela com manchetes recentes sobre os seus ativos, setores e mercado.' },
-            { t: '🧑‍🏫 Mentor das notícias', d: 'o mentor resume ou interpreta as manchetes do jeito dele, com links numerados, e você pode continuar a conversa. Com a busca na web ligada, ele pesquisa a matéria e procura reportagens semelhantes se a original for fechada.' },
-            { t: '🔁 Liquidação de ativo', d: 'a transferência ganhou o modo Liquidação: cotas recebidas, dinheiro lançado no extrato com o IR e agendamento para data futura.' },
-            { t: '🎚️ Nota de corte do “Comprar?”', d: 'agora você escolhe a nota mínima em Investimentos → Configurações.' },
+            { t: '🧾 "Criar novo" na fatura corrigido', d: 'quando um item da fatura tinha um vínculo sugerido com um lançamento existente e você escolhia "Criar novo", o sistema às vezes atualizava o lançamento antigo por engano em vez de criar um novo. Corrigido.' },
+            { t: '⚠️ Aviso de item não importado', d: 'se algum item da fatura falhar ao confirmar a importação, o app agora avisa quais itens não entraram, em vez de dizer "tudo certo" silenciosamente.' },
+            { t: '💳 Estorno do Mercado Pago', d: 'a importação de fatura do Mercado Pago passa a reconhecer corretamente estornos e créditos, como já acontecia com os outros bancos.' },
+            { t: '🔒 Objetivos mais protegidos em conta compartilhada', d: 'reforçamos a validação de posse de contas e categorias nos Objetivos para quem usa conta conjunta com mais de um vínculo.' },
+            { t: '🔁 Transferência parcelada mais protegida', d: 'editar um lançamento de uma transferência recorrente nunca mais mistura conta de origem e destino, em nenhum escopo de edição.' },
+            { t: '💰 Renda fixa com lotes de taxas diferentes', d: 'quando o mesmo título tem mais de um lote comprado em taxas diferentes, a tela deixa de mostrar uma rentabilidade por lote que podia confundir um lote antigo com um recente — o valor total do ativo nunca foi afetado.' },
+            { t: '📈 Dividendo do mês da compra', d: 'um provento recebido no mesmo mês da compra do ativo (comum em FIIs) agora entra certinho no cálculo de rentabilidade com proventos.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

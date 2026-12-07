@@ -1114,10 +1114,22 @@ function Sandbox({ id }: { id: string }) {
 
     setConfirmando(false)
     if (r.ok) {
-      const c_ = r.dados?.criadas     ?? 0
-      const u  = r.dados?.atualizadas ?? 0
-      toast(`Importação confirmada. ${c_} criado${c_ !== 1 ? 's' : ''}, ${u} atualizado${u !== 1 ? 's' : ''}.`)
-      setTimeout(() => navigate('/importar-fatura'), 1200)
+      const c_      = r.dados?.criadas     ?? 0
+      const u       = r.dados?.atualizadas ?? 0
+      const falhas  = r.dados?.falhas      ?? []
+      if (falhas.length > 0) {
+        // Não navega embora: o usuário precisa ver quais itens falharam
+        // (ex.: reabrir a análise e tentar de novo) em vez de achar que deu
+        // tudo certo porque a sessão foi confirmada.
+        toast(
+          `${c_} criado${c_ !== 1 ? 's' : ''}, ${u} atualizado${u !== 1 ? 's' : ''} — ` +
+          `${falhas.length} item(ns) NÃO foram importados: ` +
+          falhas.map(f => f.descricao).join(', '),
+        )
+      } else {
+        toast(`Importação confirmada. ${c_} criado${c_ !== 1 ? 's' : ''}, ${u} atualizado${u !== 1 ? 's' : ''}.`)
+        setTimeout(() => navigate('/importar-fatura'), 1200)
+      }
     } else {
       toast(r.erro ?? 'Falha ao confirmar.')
     }
