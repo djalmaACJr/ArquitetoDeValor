@@ -187,6 +187,29 @@ async function editar(c: ReturnType<typeof db>, id: string, body: Record<string,
   const corInvalida = validarCor(body.cor);
   if (corInvalida) return corInvalida;
 
+  // Regra de hierarquia — máximo 2 níveis (mesma checagem de criar()).
+  // A UI atual só oferece categorias-raiz no seletor de pai, então não é
+  // alcançável por lá — mas o endpoint em si aceitava qualquer id_pai,
+  // incluindo o de uma subcategoria, criando um 3º nível não suportado pelo
+  // resto do sistema (agrupamento por categoria pai em relatórios, cascata
+  // de inativação).
+  if (body.id_pai !== undefined && body.id_pai) {
+    if (body.id_pai === id) {
+      logResponse(422, { erro: "Uma categoria não pode ser pai dela mesma" });
+      return erro("Uma categoria não pode ser pai dela mesma", 422);
+    }
+    const { data: pai, error: ep } = await c.from("categorias")
+      .select("id,id_pai").eq("id", body.id_pai).single();
+    if (ep) {
+      logResponse(404, { erro: "Categoria pai não encontrada" });
+      return erro("Categoria pai não encontrada", 404);
+    }
+    if (pai.id_pai) {
+      logResponse(422, { erro: "Máximo 2 níveis de hierarquia" });
+      return erro("Máximo 2 níveis de hierarquia");
+    }
+  }
+
   // id_pai incluído para permitir mover subcategoria para outro pai
   const campos = camposParaAtualizar(body, ["descricao","icone","cor","ativa","id_pai","despesa_esporadica"]);
   const { data, error } = await c.from("categorias").update(campos).eq("id", id).select().single();

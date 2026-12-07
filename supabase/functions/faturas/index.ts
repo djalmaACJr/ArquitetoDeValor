@@ -613,23 +613,34 @@ async function confirmar(c: ReturnType<typeof db>, req: Request, sessaoId: strin
   const catNome = new Map((cats ?? []).map((c) => [c.id as string, c.descricao as string]));
 
   let criadas = 0, atualizadas = 0;
+  // Falhas por item nunca devem passar em silêncio: antes, um erro de
+  // INSERT/UPDATE era só logado (logWarn + continue) e a sessão virava
+  // CONFIRMADA do mesmo jeito, sem nenhuma indicação pro usuário de que um
+  // lançamento específico não entrou. Agora acumulamos e devolvemos na
+  // resposta — a sessão continua sendo marcada CONFIRMADA (os itens que
+  // deram certo já são transações reais), mas o front avisa o usuário.
+  const falhas: { item_id: string; descricao: string; erro: string }[] = [];
 
   if (modo === "REGISTRO") {
     for (const item of naoIgnorados) {
+      // Em RE-CONFIRMAÇÃO (após "Reabrir análise"), o item já tem
+      // transacao_criada_id apontando pra tx criada na confirmação anterior
+      // (ou transacao_existente_id, de um vínculo sugerido/manual) — por
+      // padrão tratamos como ATUALIZAR pra evitar duplicação, MAS uma decisão
+      // explícita do usuário em decisoesOv (ex.: "Criar novo" depois de ver
+      // um vínculo sugerido que não fazia sentido) sempre vence. Sem isso,
+      // "Criar novo" acabava sobrescrevendo silenciosamente a transação
+      // vinculada em vez de criar uma nova.
+      const txParaAtualizar = item.transacao_existente_id ?? item.transacao_criada_id ?? null;
       const decisaoFinal: "CRIAR" | "ATUALIZAR" =
-        decisoesOv[item.id] ??
-        (item.transacao_existente_id ? "ATUALIZAR" : "CRIAR");
+        decisoesOv[item.id] ?? (txParaAtualizar ? "ATUALIZAR" : "CRIAR");
       const descricao = (descricoesOv[item.id] ?? item.descricao).trim();
       const tipoTx    = item.tipo ?? "DESPESA";
 
       let txCriadaId: string | null = null;
 
       let idRecVinculo: string | null = null;
-      // Em RE-CONFIRMAÇÃO (após "Reabrir análise"), o item já tem
-      // transacao_criada_id apontando pra tx criada na confirmação anterior.
-      // Tratamos como ATUALIZAR pra evitar duplicação.
-      const txParaAtualizar = item.transacao_existente_id ?? item.transacao_criada_id ?? null;
-      if ((decisaoFinal === "ATUALIZAR" || txParaAtualizar) && txParaAtualizar) {
+      if (decisaoFinal === "ATUALIZAR" && txParaAtualizar) {
         // Atualiza tx existente. Trigger fn_preservar_valor_projetado preserva
         // valor_projetado se status atual era PROJECAO.
         const { data: txAtual, error } = await c
@@ -646,7 +657,7 @@ async function confirmar(c: ReturnType<typeof db>, req: Request, sessaoId: strin
           .eq("id", txParaAtualizar)
           .select("id, id_recorrencia")
           .single();
-        if (error) { logWarn("update tx", error.message); continue; }
+        if (error) { logWarn("update tx", error.message); falhas.push({ item_id: item.id, descricao, erro: error.message }); continue; }
         txCriadaId = txAtual?.id ?? null;
         idRecVinculo = (txAtual?.id_recorrencia as string | null) ?? null;
         atualizadas++;
@@ -679,7 +690,7 @@ async function confirmar(c: ReturnType<typeof db>, req: Request, sessaoId: strin
         }
         const { data: txs, error } = await c.from("transacoes").insert(inserts)
           .select("id, nr_parcela");
-        if (error) { logWarn("insert serie", error.message); continue; }
+        if (error) { logWarn("insert serie", error.message); falhas.push({ item_id: item.id, descricao, erro: error.message }); continue; }
         txCriadaId = (txs ?? []).find((t) => t.nr_parcela === item.parcela_atual)?.id ?? null;
         criadas += (txs?.length ?? 0);
       } else {
@@ -695,7 +706,7 @@ async function confirmar(c: ReturnType<typeof db>, req: Request, sessaoId: strin
           status:       "PENDENTE",
           observacao:   item.observacao,
         }).select("id").single();
-        if (error) { logWarn("insert avulso", error.message); continue; }
+        if (error) { logWarn("insert avulso", error.message); falhas.push({ item_id: item.id, descricao, erro: error.message }); continue; }
         txCriadaId = tx?.id ?? null;
         criadas++;
       }
@@ -750,7 +761,11 @@ async function confirmar(c: ReturnType<typeof db>, req: Request, sessaoId: strin
           descricao, valor, data: dataLancto,
           categoria_id: catId, tipo: tipoTx, status: "PENDENTE", observacao,
         }).eq("id", txAlvo).select("id, id_recorrencia").single();
-        if (error) { logWarn("update grupo cat", error.message); return; }
+        if (error) {
+          logWarn("update grupo cat", error.message);
+          falhas.push({ item_id: items[0]?.id ?? catId, descricao, erro: error.message });
+          return;
+        }
         txCriadaId = tx?.id ?? null;
         idRecVinculo = (tx?.id_recorrencia as string | null) ?? null;
         atualizadas++;
@@ -760,7 +775,11 @@ async function confirmar(c: ReturnType<typeof db>, req: Request, sessaoId: strin
           categoria_id: catId, descricao, valor,
           data: dataLancto, tipo: tipoTx, status: "PENDENTE", observacao,
         }).select("id").single();
-        if (error) { logWarn("insert grupo cat", error.message); return; }
+        if (error) {
+          logWarn("insert grupo cat", error.message);
+          falhas.push({ item_id: items[0]?.id ?? catId, descricao, erro: error.message });
+          return;
+        }
         txCriadaId = tx?.id ?? null;
         criadas++;
       }
@@ -821,7 +840,14 @@ async function confirmar(c: ReturnType<typeof db>, req: Request, sessaoId: strin
             gItems.find((i) => i.transacao_criada_id)?.transacao_criada_id ?? null,
           g.categoria_id,
         );
-        const decisaoEfetiva = txAlvo ? "ATUALIZAR" : g.decisao;
+        // `g.decisao` é a escolha explícita do usuário (inclui "Criar novo"
+        // mesmo quando algum item do grupo ainda carrega um
+        // transacao_existente_id/transacao_criada_id "preso" de uma sugestão
+        // anterior) — só cai pra CRIAR à força quando NÃO há alvo nenhum
+        // (não dá pra "atualizar" o nada). Antes, a presença de QUALQUER
+        // vínculo nos itens forçava ATUALIZAR mesmo com "Criar novo"
+        // escolhido, sobrescrevendo silenciosamente a transação vinculada.
+        const decisaoEfetiva: "CRIAR" | "ATUALIZAR" = txAlvo ? g.decisao : "CRIAR";
         await processarGrupo(g.categoria_id, gItems, decisaoEfetiva, descricao, txAlvo);
         if (txAlvo) txUsadas.add(txAlvo);
       }
@@ -852,11 +878,17 @@ async function confirmar(c: ReturnType<typeof db>, req: Request, sessaoId: strin
     }
   }
 
-  // 4. Marca sessão como CONFIRMADA
+  // 4. Marca sessão como CONFIRMADA — os itens que deram certo já viraram
+  // transações reais; falhas pontuais (se houver) são reportadas abaixo em
+  // vez de silenciadas, mas não impedem a confirmação do restante.
   await c.from("fatura_import_sessao").update({ status: "CONFIRMADA" }).eq("id", sessaoId);
 
-  logSuccess("Sessão confirmada", { sessaoId, modo, criadas, atualizadas });
-  return json({ mensagem: "Importação confirmada.", criadas, atualizadas, modo });
+  const mensagem = falhas.length > 0
+    ? `Importação confirmada com ${falhas.length} item(ns) não processado(s) — veja os detalhes.`
+    : "Importação confirmada.";
+  logSuccess("Sessão confirmada", { sessaoId, modo, criadas, atualizadas, falhas: falhas.length });
+  if (falhas.length > 0) logWarn("confirmar", `${falhas.length} item(ns) falharam`, falhas);
+  return json({ mensagem, criadas, atualizadas, modo, falhas });
 }
 
 

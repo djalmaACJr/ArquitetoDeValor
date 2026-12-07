@@ -673,10 +673,14 @@ async function editar(
   if (body.tipo !== undefined && !TIPOS_TX.includes(String(body.tipo)))
     return erro("tipo deve ser RECEITA ou DESPESA");
 
-  // Validação PROJECAO só para datas futuras
+  // Validação PROJECAO só para datas futuras — considera o status EFETIVO
+  // pós-update (body.status se enviado, senão o que já estava gravado): um
+  // PUT parcial que só manda `data` (sem repetir status) não pode escapar
+  // dessa checagem num lançamento que já está PROJECAO.
   const hoje = hojeBR();
-  const dataEfetiva = String(body.data ?? atual.data);
-  if (body.status === "PROJECAO" && dataEfetiva <= hoje)
+  const dataEfetiva  = String(body.data   ?? atual.data);
+  const statusEfetivo = String(body.status ?? atual.status);
+  if (statusEfetivo === "PROJECAO" && dataEfetiva <= hoje)
     return erro("RV-008: status PROJECAO só é permitido para datas futuras", 422);
 
   // Categoria: não pode ser removida; se está sendo alterada, a nova deve estar ativa
@@ -802,22 +806,31 @@ async function editar(
     }
   }
 
+  // Perna de transferência: nunca editar isoladamente campos que diferem por
+  // natureza entre as pernas (conta_id/categoria_id/tipo/descricao) — o par
+  // (débito+crédito) precisa permanecer sincronizado (CLAUDE.md › Consistência
+  // de transferências). Isso vale em QUALQUER escopo: numa transferência
+  // recorrente, ESTE_E_SEGUINTES/TODOS atualiza em lote TODAS as linhas da
+  // série (débito e crédito de cada parcela, já que compartilham
+  // id_recorrencia) — campos não-propagáveis aplicados em lote gravariam a
+  // MESMA conta_id/descricao nas duas pernas, quebrando a transferência.
+  // Só status/valor/data/observacao são (e devem ser) iguais nos dois lados,
+  // e só esses seguem para o update em lote abaixo. Mudar conta/categoria/
+  // tipo/descrição exige PUT /transferencias/:id_par.
+  if (atual.id_par_transferencia) {
+    const CAMPOS_PROPAGAVEIS = ["status", "valor", "data", "observacao"];
+    const camposNaoPropagaveis = Object.keys(dadosUpdate).filter(k => !CAMPOS_PROPAGAVEIS.includes(k));
+    if (camposNaoPropagaveis.length > 0) {
+      return erro(
+        `Este lançamento é parte de uma transferência — ${camposNaoPropagaveis.join(", ")} só pode ser alterado pela tela de Transferências.`,
+        422,
+      );
+    }
+  }
+
   // Somente recorrências podem ter escopo estendido
   if (!atual.id_recorrencia || escopo === "SOMENTE_ESTE") {
-    // Perna de transferência: nunca editar isoladamente — o par (débito+
-    // crédito) precisa permanecer sincronizado (CLAUDE.md › Consistência de
-    // transferências). Campos que diferem por natureza entre as pernas
-    // (conta_id/categoria_id/tipo/descricao) só podem mudar via
-    // PUT /transferencias/:id_par, que sabe montar cada lado corretamente.
     if (atual.id_par_transferencia) {
-      const CAMPOS_PROPAGAVEIS = ["status", "valor", "data", "observacao"];
-      const camposNaoPropagaveis = Object.keys(dadosUpdate).filter(k => !CAMPOS_PROPAGAVEIS.includes(k));
-      if (camposNaoPropagaveis.length > 0) {
-        return erro(
-          `Este lançamento é parte de uma transferência — ${camposNaoPropagaveis.join(", ")} só pode ser alterado pela tela de Transferências.`,
-          422,
-        );
-      }
       const { data: parAtualizado, error: eParUp } = await c.rpc("fn_atualizar_par_transferencia", {
         p_id_par_transferencia: atual.id_par_transferencia,
         p_campos: dadosUpdate,

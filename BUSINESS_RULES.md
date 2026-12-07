@@ -15,6 +15,7 @@
 | `CARTAO` | Cartão de crédito |
 | `INVESTIMENTO` | Conta de investimentos |
 | `CARTEIRA` | Dinheiro em espécie |
+| `OUTROS` | Contas que não se encaixam nos demais tipos (adicionada em `20260929000009`) |
 
 ### Campos
 
@@ -194,7 +195,7 @@ Toda transferência é representada por **2 transações** ligadas pelo mesmo `i
 | Lado | Conta | Tipo | Categoria | Descrição |
 |---|---|---|---|---|
 | Débito | origem | `DESPESA` | Transferências (protegida) | `[Transf. saída] <descricao>` |
-| Crédito | destino | `RECEITA` | Transferências (protegida) | `<descricao>` |
+| Crédito | destino | `RECEITA` | Transferências (protegida) | `[Transf. entrada] <descricao>` |
 
 ### Regras
 
