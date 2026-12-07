@@ -30,6 +30,8 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@supabase/supabase-js": "^2.103.0",
     "@tanstack/react-query": "^5.100.9",
+    "baseline-browser-mapping": "^2.11.42",
+    "caniuse-lite": "^1.0.30001832",
     "chart.js": "^4.5.1",
     "clsx": "^2.1.1",
     "exceljs": "^4.4.0",

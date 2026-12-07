@@ -252,6 +252,9 @@ export function useFaturaImportSessao(id: string | null) {
    *   - modo REGISTRO: decisoes + descricoes por item.id
    *   - modo CATEGORIA: grupos[] com agrupamento explícito (parcelas separadas)
    *                     ou legado decisoes/descricoes por categoria_id
+   * `falhas` (v10.0.1): itens que não foram criados/atualizados por erro
+   * pontual — a sessão ainda é confirmada, mas o caller deve avisar o usuário
+   * em vez de assumir sucesso total.
    */
   const confirmar = async (payload?: {
     modo:         'REGISTRO' | 'CATEGORIA'
