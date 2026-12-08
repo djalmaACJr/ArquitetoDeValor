@@ -33,6 +33,7 @@ export interface ResumoLimpeza {
   contas: number;
   agregados: number;
   usuariosTemp: number;
+  ocultarValores: boolean;
   pulado?: string;
 }
 
@@ -51,7 +52,7 @@ export async function limparLixoDeExecucoesInterrompidas(
   log: (msg: string) => void = (m) => console.log(m),
   opcoes: { simular?: boolean } = {},
 ): Promise<ResumoLimpeza> {
-  const resumo: ResumoLimpeza = { lancamentos: 0, objetivos: 0, contas: 0, agregados: 0, usuariosTemp: 0 };
+  const resumo: ResumoLimpeza = { lancamentos: 0, objetivos: 0, contas: 0, agregados: 0, usuariosTemp: 0, ocultarValores: false };
   const rotulo = "[limpeza prévia]";
   const simular = opcoes.simular === true;
   if (process.env.LIMPEZA_PREVIA === "0") { resumo.pulado = "desligada (LIMPEZA_PREVIA=0)"; log(`${rotulo} ${resumo.pulado}`); return resumo; }
@@ -172,6 +173,22 @@ export async function limparLixoDeExecucoesInterrompidas(
         if (resumo.usuariosTemp > 0) log(`${rotulo} ${resumo.usuariosTemp} usuários temporários removidos`);
       }
     } catch (e) { log(`${rotulo} usuários temporários: ${(e as Error).message}`); }
+
+    // 6) "Ocultar valores" (usuarios.ocultar_valores) — toggle global que os testes E2E-CT07/
+    // DB03/REL07 ligam e desligam (useOcultarValores.ts): se o teste falhar ANTES do clique que
+    // restaura, o valor fica travado em `true` pro resto da conta de teste. Achado real dez/2026:
+    // foi essa trava (não as contas AGR-OBJ, já corrigidas) que manteve os mesmos 3 testes
+    // falhando em DUAS rodadas de CI seguidas da versão 10.0.1 — toda página carregava o botão
+    // já como "Mostrar" em vez de "Ocultar", e o regex /ocultar/i nunca encontrava nada. Sempre
+    // reseta para `false` (não é um padrão de nome pra filtrar, é 1 flag booleana por usuário).
+    try {
+      if (simular) { log(`${rotulo} [simulação] verificaria ocultar_valores`); }
+      else {
+        const { error: eUp } = await dbUsuario.from("usuarios").update({ ocultar_valores: false }).eq("id", uid);
+        if (eUp) throw new Error(eUp.message);
+        resumo.ocultarValores = true;
+      }
+    } catch (e) { log(`${rotulo} ocultar_valores: ${(e as Error).message}`); }
   } catch (e) {
     log(`${rotulo} abortada sem efeito nas suítes: ${(e as Error).message}`);
   }

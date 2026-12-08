@@ -35,12 +35,23 @@ Revisar o diff desde a última tag (`git diff <última tag>...HEAD`) **antes** d
   - front: `staleTime`/invalidação coerentes, sem refetch em loop, listas grandes paginadas, chunk novo pesado só com `lazy`;
   - migration pesada (índice em tabela grande, backfill): avaliar `CREATE INDEX CONCURRENTLY`/janela e tempo de lock.
 - **Testes**: para cada mudança do diff, verificar se exige **novos testes** ou **ajuste dos existentes** (API em `tests/`, E2E em `FrontEnd/e2e/tests/`) — comportamento alterado de UI/rota quebra testes antigos (ex.: E2E-DB16). Criar/atualizar antes do bump, para a CI da develop já validar.
+- **Teste novo/alterado não pode deixar lixo pra trás** (achado real dez/2026, ver etapa 1): se o diff adiciona ou muda um teste que cria dado na conta de teste (conta, categoria, lançamento, objetivo, vínculo de agregado), confira:
+  1. Ele tem `afterAll`/teardown que apaga o que criou, mesmo se um `expect` no meio falhar antes (teardown em bloco próprio, não dependente do corpo do teste ter chegado ao fim)?
+  2. Se usa um prefixo de nome **novo** (ex.: uma variação de `AGR-*`, `Jest *`, `E2E *` ainda não coberta), esse prefixo está nos padrões de `tests/limpezaPrevia.ts`/`FrontEnd/e2e/limpezaPrevia.ts` (`PADRAO_LANCAMENTO`, `PADRAO_OBJETIVO`, o `.like("nome", ...)` de contas)? Se não, **adicione** — é exatamente a lacuna (prefixo novo nunca cadastrado na rede de segurança) que causou 3 falsos-negativos de E2E nesta mesma release, só descobertos depois de gastar uma rodada de CI.
+  Sem teardown próprio OU sem o prefixo cadastrado, uma rodada interrompida desse teste específico (CI cancelada, timeout) deixa lixo que nenhum mecanismo existente apaga.
 - Registrar no relato final o que foi revisado e os achados (corrigidos ou aceitos), e quais testes foram criados/alterados (ou por que nenhum).
 
 ## 1. Pré-checagem
 - `git status`; anote a branch atual (já validada como `release/*` no passo inicial) e a última tag (`git tag | tail`).
 - `git log <última tag>..HEAD --oneline` para montar o resumo das novidades.
 - Em `FrontEnd/`: `npx tsc -b`, `npx eslint <arquivos alterados>`, `npm run build`. Rode localmente só os testes afetados (`npx jest --runInBand tests/<arquivo>`).
+- **Lixo residual na conta de teste** (achado real dez/2026: 2 contas `AGR-OBJ-*` de uma rodada interrompida meses antes escaparam da limpeza prévia — pattern incompleto — e só foram descobertas quando confundiram 3 testes de E2E sem relação nenhuma com o release em questão, custando uma rodada de CI inteira): antes de empurrar pra `develop`, rode a limpeza prévia em modo simulação a partir da raiz —
+  ```ts
+  // ts-node -T -r dotenv/config (com tests/.env carregado)
+  import { limparLixoDeExecucoesInterrompidas } from "./tests/limpezaPrevia";
+  limparLixoDeExecucoesInterrompidas(console.log, { simular: true }).then(r => console.log(JSON.stringify(r)));
+  ```
+  Qualquer contagem > 0 (ou um aviso "NÃO apagados: X não parecem de teste") é **achado real de dados**, não teoria — explique ao usuário o que achou antes de decidir limpar (rode sem `simular` para apagar de fato, sempre via API/RPC, nunca DELETE direto na tabela) ou seguir. Isso é diferente da limpeza que cada suíte já faz sozinha: aqui é uma checagem avulsa, fora de qualquer teste, pensada pra pegar lixo ANTES de gastar uma rodada de CI com ele.
 
 ## 2. Versão e histórico
 - `version.ts` (raiz): `APP_VERSION`, `current.date` (AAAA-MM-DD, **hoje**), `current.description` (1 frase).
@@ -90,6 +101,7 @@ gh run list --branch develop --limit 6
 gh run watch <id> --exit-status      # um por workflow do SHA da etapa 4
 ```
 Use `run_in_background` para esperar (são ~30 min); não faça polling curto.
+- **Sem `gh` CLI/token no ambiente** (achado real dez/2026): a API pública do GitHub lista runs e checks sem auth (`curl https://api.github.com/repos/djalmaACJr/ArquitetoDeValor/actions/runs?branch=develop`, e `.../commits/<sha>/check-runs` pra ver `conclusion` por workflow — isso basta pra montar o próprio loop de espera), mas **logs de job e artefatos exigem token com permissão de admin** (`.../actions/jobs/<id>/logs` e `.../actions/artifacts/<id>/zip` devolvem 401/403 sem ele) — não tente contornar lendo credenciais salvas (git credential helper, `~/.netrc`, `gh` config), é bloqueado por bom motivo. Se faltar `gh`/token pra ler o log de uma falha, peça ao usuário pra abrir o run no navegador e colar o texto da aba que falhou (ou baixar e salvar o relatório) — foi assim que o achado do item anterior (contas `AGR-OBJ-*`) foi confirmado nesta mesma release.
 - **Todos os 3 workflows do SHA com `success`** → seguir.
 - **Qualquer falha ou cancelamento** → PARE o merge na main e leia o log (`gh run view <id> --log-failed`) para classificar a causa:
   - **Timeout do banco / limite de carga** (`statement timeout`/`57014`, `Exceeded timeout`, `canceling statement`, hooks `beforeAll` estourando, 429/rate limit, limite de convites/hora): é infraestrutura (compute burstable do Supabase, ver `CLAUDE.md`). **Avise o usuário** (causa + qual teste) e **espere o limite se recuperar antes de repetir**: 10 min para timeout/CPU; 60 min se for limite por hora (convites, rate limit). Depois `gh run rerun <id> --failed` (ou o run inteiro se o job dependente rodar em sequência) e volte a esperar. No máximo **2 repetições** por causa — se persistir, PARE: trate como problema real (consulta lenta nova? veja a etapa 0) e relate ao usuário.
