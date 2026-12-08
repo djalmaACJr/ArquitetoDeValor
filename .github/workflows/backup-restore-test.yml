@@ -116,17 +116,29 @@ jobs:
             CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
           "
 
+      - name: Popular o stub de auth.users com os IDs que o dump referencia
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          # ADD CONSTRAINT valida as FKs existentes mesmo com
+          # session_replication_role=replica (isso só afeta trigger em
+          # INSERT/UPDATE/DELETE vivo, não a validação da própria ALTER
+          # TABLE) — então o stub precisa ter de fato os IDs que aparecem
+          # no dump. Superconjunto (pega todo UUID do arquivo, não só
+          # user_id) é inofensivo, só preenche o stub a mais.
+          grep -oE '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}' backup.sql \
+            | sort -u > uuids.txt
+          wc -l uuids.txt
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c "\copy auth.users(id) from 'uuids.txt'"
+
       - name: Restaurar o dump
         env:
           PGPASSWORD: postgres
         run: |
           set -euo pipefail
-          # session_replication_role=replica desliga a validação de FK/triggers
-          # (auth.users aqui é só um stub vazio — não tem as linhas reais de
-          # usuário, então as FKs user_id→auth.users(id) nunca bateriam).
-          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 \
-            -c "SET session_replication_role = replica;" \
-            -f backup.sql
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f backup.sql
 
       - name: Checagem de sanidade (tabelas-chave têm dado)
         env:
