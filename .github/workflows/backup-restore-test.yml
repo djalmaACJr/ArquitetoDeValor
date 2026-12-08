@@ -114,6 +114,9 @@ jobs:
             CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
             CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\" WITH SCHEMA extensions;
             CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
+            DO \$do\$ BEGIN CREATE ROLE anon; EXCEPTION WHEN duplicate_object THEN NULL; END \$do\$;
+            DO \$do\$ BEGIN CREATE ROLE authenticated; EXCEPTION WHEN duplicate_object THEN NULL; END \$do\$;
+            DO \$do\$ BEGIN CREATE ROLE service_role; EXCEPTION WHEN duplicate_object THEN NULL; END \$do\$;
           "
 
       - name: Popular o stub de auth.users com os IDs que o dump referencia
