@@ -100,7 +100,7 @@ jobs:
           gunzip backup.sql.gz
           test -s backup.sql
 
-      - name: Preparar schemas auxiliares (tabela/função do Supabase Auth que o dump referencia)
+      - name: Preparar schemas auxiliares (tabela/função/extensões do Supabase que o dump referencia)
         env:
           PGPASSWORD: postgres
         run: |
@@ -110,6 +110,9 @@ jobs:
             CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY);
             CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
               LANGUAGE sql STABLE AS \$\$ SELECT NULL::uuid \$\$;
+            CREATE SCHEMA IF NOT EXISTS extensions;
+            CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+            CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\" WITH SCHEMA extensions;
           "
 
       - name: Restaurar o dump
