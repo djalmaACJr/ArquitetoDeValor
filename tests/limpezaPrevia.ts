@@ -9,7 +9,8 @@
 //  • tudo é "melhor esforço": qualquer falha só é logada, NUNCA derruba a suíte;
 //  • lançamentos e objetivos só são apagados quando TODOS os da conta batem com os padrões de
 //    teste (se aparecer um lançamento "de verdade", nada é apagado e o motivo é logado);
-//  • contas só as de nome "AGR-ATV-…"; vínculos de agregado só os já encerrados/recusados ou
+//  • contas só as de nome "AGR-…" (prefixo comum a todas as contas que os testes de agregados
+//    criam: AGR-ATV, AGR-OBJ, AGR-INV, AGR-Liberada, AGR-NaoLiberada, AGR-W); vínculos de agregado só os já encerrados/recusados ou
 //    com e-mail @example.com; usuários do Auth só `jest-rls-*` / `e2e-seletor-*` `@example.com` com mais de 1 h
 //    (nunca o de uma rodada em andamento);
 //  • SUPABASE_SERVICE_ROLE_KEY é opcional: sem ela (caso da CI) a limpeza usa só o login da conta de
@@ -110,19 +111,26 @@ export async function limparLixoDeExecucoesInterrompidas(
       else { resumo.objetivos = await limpar("objetivos"); log(`${rotulo} ${resumo.objetivos} objetivos apagados`); }
     } catch (e) { log(`${rotulo} objetivos: ${(e as Error).message}`); }
 
-    // 3) Contas "AGR-ATV-…" (testes de agregados) — depois dos lançamentos, senão o banco bloqueia
+    // 3) Contas "AGR-…" (testes de agregados: AGR-ATV, AGR-OBJ, AGR-INV, AGR-Liberada,
+    // AGR-NaoLiberada, AGR-W) — depois dos lançamentos, senão o banco bloqueia.
+    // Achado real dez/2026: o padrão era só "AGR-ATV-%", então contas "AGR-OBJ-…" de uma
+    // rodada interrompida de 13_agregados.test.ts (beforeAll cria 2 contas "AGR-OBJ-Liberada"/
+    // "AGR-OBJ-Fora" para os testes de Objetivos compartilhados) nunca eram varridas — foi o
+    // que causou os 3 falsos-negativos de E2E-CT07/DB03/REL07 ("Ocultar valores" não encontrado)
+    // na CI da versão 10.0.1: 2 contas extras acumuladas mudaram o layout o bastante pra
+    // confundir o seletor do Playwright.
     try {
-      const { data: contas, error } = await banco.from("contas").select("id").eq("user_id", uid).like("nome", "AGR-ATV-%");
+      const { data: contas, error } = await banco.from("contas").select("id").eq("user_id", uid).like("nome", "AGR-%");
       if (error) throw new Error(error.message);
       const ids = (contas ?? []).map((c) => c.id as string);
-      if (ids.length > 0 && simular) { resumo.contas = ids.length; log(`${rotulo} [simulação] apagaria ${ids.length} contas AGR-ATV`); }
+      if (ids.length > 0 && simular) { resumo.contas = ids.length; log(`${rotulo} [simulação] apagaria ${ids.length} contas AGR-*`); }
       else if (ids.length > 0) {
         for (let i = 0; i < ids.length; i += 50) {
           const { error: eDel, count } = await banco.from("contas").delete({ count: "exact" }).in("id", ids.slice(i, i + 50));
           if (eDel) throw new Error(eDel.message);
           resumo.contas += count ?? 0;
         }
-        log(`${rotulo} ${resumo.contas} contas AGR-ATV apagadas`);
+        log(`${rotulo} ${resumo.contas} contas AGR-* apagadas`);
       }
     } catch (e) { log(`${rotulo} contas: ${(e as Error).message}`); }
 
