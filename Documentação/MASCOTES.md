@@ -10,6 +10,8 @@ Os quatro mascotes do **Arquiteto de Valor** são personagens recorrentes do sit
 
 > 👨‍🦳 *"O tempo é o melhor sócio que você pode ter. Compre paciência antes de comprar qualquer ativo."*
 
+> **Nota de nomenclatura**: o `id` interno deste mascote é sempre `sabio`; na interface do app ele é exibido como **"Conselheiro"**. O rótulo mudou, a persona/arquétipo abaixo não.
+
 ### Arquétipo
 Mentor financeiro experiente. Viveu várias crises, juros de 30% ao ano e euforias de bolsa. Ensina por experiência, não por moda. Defende a **disciplina** acima da habilidade.
 
