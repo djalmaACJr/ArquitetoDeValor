@@ -168,6 +168,9 @@ export default function DetalheInvestimentoPage() {
   const [transferindo, setTransferindo] = useState(false)
   // Operação a editar ao abrir o drawer de movimentações (botão do quadro "Operações recentes").
   const [editarOperacaoId, setEditarOperacaoId] = useState<string | undefined>(undefined)
+  // Par de transferência a editar ao abrir o drawer de Transferir (tag "TRANSFERÊNCIA"
+  // do quadro "Operações recentes") — ver DrawerTransferenciaAtivo.
+  const [editarParTransferencia, setEditarParTransferencia] = useState<string | undefined>(undefined)
   const [simulando, setSimulando] = useState(false)
   // Preenche "Nova movimentação" com os números da simulação quando o usuário
   // decide transformá-la numa compra de verdade (ver DrawerSimularCompra).
@@ -1763,7 +1766,29 @@ export default function DetalheInvestimentoPage() {
                           <span className="font-semibold" style={{ color: corOperacao }}>
                             {saida ? '-' : '+'}{fmtNativo(o.valor_total)}
                           </span>
-                          {podeEscrever && o.data_operacao <= new Date().toISOString().split('T')[0] && (
+                          {/* Perna de uma transferência de ativo (ex.: troca de ticker):
+                              não pode ser editada isolada — o backend rejeita com 409
+                              ("exclua a transferência e refaça"), e sem este guard o
+                              clique aqui abria o formulário normalmente e só travava
+                              (sem fechar) ao salvar, achado real dez/2026. A própria tag
+                              abre a transferência (as 2 pernas) em modo de edição no
+                              drawer de Transferir, em vez do de Movimentações. */}
+                          {o.id_par_transferencia ? (
+                            podeEscrever ? (
+                              <button onClick={() => { setEditarParTransferencia(o.id_par_transferencia!); setTransferindo(true) }}
+                                title="Editar esta transferência (as 2 pontas)"
+                                className="text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 hover:brightness-125"
+                                style={{ color: '#93c5fd', background: 'rgba(59,130,246,0.14)' }}>
+                                TRANSFERÊNCIA
+                              </button>
+                            ) : (
+                              <span title="Faz parte de uma transferência de ativo"
+                                className="text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0"
+                                style={{ color: '#93c5fd', background: 'rgba(59,130,246,0.14)' }}>
+                                TRANSFERÊNCIA
+                              </span>
+                            )
+                          ) : podeEscrever && o.data_operacao <= new Date().toISOString().split('T')[0] && (
                             <button onClick={() => { setEditarOperacaoId(o.id); setGerenciar(true) }}
                               title="Editar operação" aria-label="Editar operação"
                               className="w-6 h-6 rounded-md border border-white/10 flex items-center justify-center hover:border-white/25"
@@ -1825,7 +1850,8 @@ export default function DetalheInvestimentoPage() {
       )}
 
       {transferindo && (
-        <DrawerTransferenciaAtivo ativo={ativo} onClose={() => setTransferindo(false)} onToast={showToast} />
+        <DrawerTransferenciaAtivo ativo={ativo} editarParId={editarParTransferencia}
+          onClose={() => { setTransferindo(false); setEditarParTransferencia(undefined) }} onToast={showToast} />
       )}
 
       {simulando && (

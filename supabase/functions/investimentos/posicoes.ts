@@ -115,6 +115,10 @@ export async function rotaOperacoes(c: Db, req: Request, m: string, userId: stri
     const tipoAtivo = params.get("tipo_ativo");
     const de        = params.get("de"); // data_operacao >= de (YYYY-MM-DD)
     const ate       = params.get("ate"); // data_operacao <= ate (YYYY-MM-DD)
+    // Busca as 2 pernas de uma transferência de ativo (podem ser de ativos
+    // diferentes — a origem pode já estar ENCERRADA, então não aparece num
+    // filtro por ativo_id/posicao_id ATIVA). Usado pra pré-preencher a edição.
+    const idPar     = params.get("id_par_transferencia");
 
     // inv_operacoes não tem ativo_id/tipo_ativo direto — resolve via posições
     // (RLS de inv_posicoes já escopa por user_id). Evita trazer TODAS as
@@ -144,6 +148,7 @@ export async function rotaOperacoes(c: Db, req: Request, m: string, userId: stri
         .range(deReg, ateReg);
       if (posicaoId) q = q.eq("posicao_id", posicaoId);
       if (posIdsFiltro) q = q.in("posicao_id", posIdsFiltro);
+      if (idPar) q = q.eq("id_par_transferencia", idPar);
       if (de)  q = q.gte("data_operacao", de);
       if (ate) q = q.lte("data_operacao", ate);
       return q;
