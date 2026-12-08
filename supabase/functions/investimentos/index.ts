@@ -60,7 +60,7 @@ import {
   rotaMigrarConta, rotaImportar, rotaAtualizarAtivos, rotaNormalizarTesouro, rotaRestaurar,
 } from "./import-export.ts";
 import { dashboard, ranking } from "./dashboard.ts";
-import { rotaCronExecucoes } from "./admin.ts";
+import { rotaCronExecucoes, rotaCronReport } from "./admin.ts";
 import { rotaIndicadores } from "./indicadores.ts";
 import { rotaNoticias } from "./noticias.ts";
 import { rotaNoticiasIA } from "./noticiasIA.ts";
@@ -155,6 +155,14 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
   if (recurso === "anuncios-proventos-cron") {
     try { return await executarComLogDeCron("anuncios-proventos-diario", () => rotaAnunciosProventosCron(req, m)); }
     catch (e) { logError("Handler anuncios-proventos-cron", e); return erro("Erro interno", 500); }
+  }
+
+  // Ingestão de relato de cron que roda FORA do Supabase (GitHub Actions —
+  // backup diário + teste semanal de restore). Sem JWT — secret próprio
+  // (BACKUP_REPORT_SECRET), não o CRON_SECRET dos crons internos. Ver admin.ts.
+  if (recurso === "cron-report") {
+    try { return await rotaCronReport(req); }
+    catch (e) { logError("Handler cron-report", e); return erro("Erro interno", 500); }
   }
 
   const auth = await autenticar(req);

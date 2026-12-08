@@ -3,7 +3,7 @@
 // libera SELECT pra usuarios.admin = true) — este handler só formata a
 // resposta; um usuário não-admin recebe { dados: [] } (RLS filtra tudo),
 // nunca um 403 que revelasse a existência de dados.
-import { json, erro } from "../_shared/utils.ts";
+import { json, erro, autenticarCron, registrarExecucaoCron } from "../_shared/utils.ts";
 import { logRequest, logError } from "../_shared/logger.ts";
 import { Db } from "./shared.ts";
 
@@ -43,4 +43,33 @@ export async function rotaCronExecucoes(c: Db, m: string, userId: string, params
   if (error) { logError("cron-execucoes", error); return erro("Erro ao buscar execuções"); }
 
   return json({ dados: data ?? [] });
+}
+
+// POST /investimentos/cron-report — ingestão de execução de cron job que roda
+// FORA do Supabase (GitHub Actions), autenticada pelo mesmo mecanismo x-cron-secret
+// dos outros crons (nome do secret próprio: BACKUP_REPORT_SECRET). Usada pelos
+// workflows backup-db.yml e backup-restore-test.yml pra registrar sucesso/erro do
+// backup diário e do teste semanal de restore em cron_execucoes — mesma tabela/tela
+// /admin/crons dos crons internos, sem endpoint/mecanismo paralelo. Diferente dos
+// crons internos (que chamam registrarExecucaoCron via executarComLogDeCron, que
+// mede a duração em volta do próprio trabalho), aqui o chamador já mediu/sabe o
+// resultado — o corpo da requisição é só o relato, não um gatilho de trabalho.
+export async function rotaCronReport(req: Request): Promise<Response> {
+  const naoAutorizado = autenticarCron(req, "BACKUP_REPORT_SECRET");
+  if (naoAutorizado) return naoAutorizado;
+  if (req.method !== "POST") return erro("Método não permitido", 405);
+
+  let corpo: Record<string, unknown>;
+  try { corpo = await req.json(); } catch { return erro("Corpo inválido", 400); }
+
+  const jobNome = typeof corpo.job_nome === "string" ? corpo.job_nome.trim() : "";
+  const status = corpo.status === "sucesso" || corpo.status === "erro" ? corpo.status : null;
+  if (!jobNome || !status) return erro("job_nome e status ('sucesso'|'erro') são obrigatórios", 400);
+
+  const duracaoMs = Number.isFinite(corpo.duracao_ms) ? Number(corpo.duracao_ms) : 0;
+  const erroMsg = typeof corpo.erro === "string" ? corpo.erro : null;
+
+  logRequest("POST", "/investimentos/cron-report", { jobNome, status });
+  await registrarExecucaoCron(jobNome, status, corpo.resumo ?? null, erroMsg, duracaoMs);
+  return json({ dados: { ok: true } });
 }

@@ -42,6 +42,9 @@ jobs:
           --health-retries 10
 
     steps:
+      - name: Marcar início (pra medir duração do relato)
+        run: echo "INICIO_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+
       - name: Instalar cliente PostgreSQL (versão atual via PGDG)
         run: |
           set -euo pipefail
@@ -119,10 +122,39 @@ jobs:
           PGPASSWORD: postgres
         run: |
           set -euo pipefail
-          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
-            SELECT 'usuarios' AS tabela, count(*) AS linhas FROM arqvalor.usuarios
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -t -A -F',' <<'SQL' | tee sanidade.csv
+            SELECT 'usuarios', count(*) FROM arqvalor.usuarios
             UNION ALL
             SELECT 'contas', count(*) FROM arqvalor.contas
             UNION ALL
             SELECT 'transacoes', count(*) FROM arqvalor.transacoes;
           SQL
+
+      # O Postgres temporário morre junto com o job (service container do
+      # GitHub Actions) — nada fica guardado, nenhum espaço do Supabase é
+      # usado. Esta linha é só documentação, não é preciso "limpar" nada.
+
+      - name: Relatar sucesso pro Arquiteto de Valor (visível em /admin/crons)
+        if: success()
+        run: |
+          DURACAO=$(( $(date +%s%3N) - INICIO_MS ))
+          RESUMO=$(jq -n --arg csv "$(cat sanidade.csv)" '{linhas_por_tabela: $csv}')
+          BODY=$(jq -n --argjson duracao "$DURACAO" --argjson resumo "$RESUMO" \
+            '{job_nome:"backup-restore-test", status:"sucesso", duracao_ms:$duracao, resumo:$resumo}')
+          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/investimentos/cron-report" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
+            -d "$BODY"
+
+      - name: Relatar falha pro Arquiteto de Valor (visível em /admin/crons)
+        if: failure()
+        run: |
+          DURACAO=$(( $(date +%s%3N) - INICIO_MS ))
+          BODY=$(jq -n --argjson duracao "$DURACAO" \
+            --arg erro "Teste semanal de restore falhou — ver https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            '{job_nome:"backup-restore-test", status:"erro", duracao_ms:$duracao, erro:$erro}')
+          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/investimentos/cron-report" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
+            -d "$BODY" \
+          || true # nunca falhar o job por causa do próprio relato de erro
