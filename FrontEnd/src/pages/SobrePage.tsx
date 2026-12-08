@@ -590,6 +590,8 @@ export default function SobrePage() {
             { t: '🔁 Transferência parcelada mais protegida', d: 'editar um lançamento de uma transferência recorrente nunca mais mistura conta de origem e destino, em nenhum escopo de edição.' },
             { t: '💰 Renda fixa com lotes de taxas diferentes', d: 'quando o mesmo título tem mais de um lote comprado em taxas diferentes, a tela deixa de mostrar uma rentabilidade por lote que podia confundir um lote antigo com um recente — o valor total do ativo nunca foi afetado.' },
             { t: '📈 Dividendo do mês da compra', d: 'um provento recebido no mesmo mês da compra do ativo (comum em FIIs) agora entra certinho no cálculo de rentabilidade com proventos.' },
+            { t: '✏️ Editar transferência de ativo', d: 'agora dá para corrigir uma transferência de ativo (ex.: troca de ticker) direto pela tag "TRANSFERÊNCIA" na lista de operações, sem excluir e recriar na mão; o "Valor de mercado" do ativo de destino atualiza na hora.' },
+            { t: '🆕 Cadastrar o destino sem duplicar saldo', d: 'ao criar o ativo de destino durante uma transferência, o formulário deixou de pedir uma "1ª compra" que duplicava a posição — a própria transferência já define a quantidade e o custo.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

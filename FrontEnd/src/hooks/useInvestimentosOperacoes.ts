@@ -33,6 +33,9 @@ export interface FiltrosOperacoes {
   // posicao_id também vierem junto de tipo_ativo (backend prioriza ativo_id).
   de?: string
   ate?: string
+  // As 2 pernas de uma transferência de ativo — podem ser de ativos
+  // diferentes (origem/destino), então não cabem num filtro por ativo_id só.
+  id_par_transferencia?: string
 }
 
 async function fetchOperacoes(filtros: FiltrosOperacoes): Promise<InvestimentoOperacao[]> {
@@ -42,6 +45,7 @@ async function fetchOperacoes(filtros: FiltrosOperacoes): Promise<InvestimentoOp
   if (filtros.tipo_ativo) params.set('tipo_ativo', filtros.tipo_ativo)
   if (filtros.de)         params.set('de', filtros.de)
   if (filtros.ate)        params.set('ate', filtros.ate)
+  if (filtros.id_par_transferencia) params.set('id_par_transferencia', filtros.id_par_transferencia)
   const qs  = params.toString()
   const res = await apiFetch<InvestimentoOperacao[]>(`/investimentos/operacoes${qs ? `?${qs}` : ''}`)
   if (!res.ok) throw new Error(res.erro ?? 'Erro ao carregar operações')

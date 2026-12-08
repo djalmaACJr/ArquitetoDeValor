@@ -19,8 +19,8 @@ export const getVersionInfo = () => ({
     // Data de lançamento (AAAA-MM-DD) — exibida em Sobre › Versão atual.
     // Ao subir a versão, mova a data/descrição antigas para VERSOES_ANTERIORES
     // em FrontEnd/src/pages/SobrePage.tsx.
-    date: "2026-12-07",
-    description: "Correções na importação de fatura, em transferências recorrentes e no compartilhamento de Objetivos"
+    date: "2026-12-08",
+    description: "Correções na importação de fatura, em transferências recorrentes, no compartilhamento de Objetivos e na edição de transferência de ativo"
   }
 })
 
