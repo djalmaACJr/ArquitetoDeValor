@@ -12,6 +12,12 @@ name: Backup — Dump diário do banco (schema arqvalor)
 # nem secrets do Supabase (IA_KEYS_ENCRYPTION_KEY, BREVO_API_KEY, etc. —
 # a API do Supabase não permite ler o valor de volta, só sobrescrever;
 # backup desses valores é manual, fora desta rotina).
+#
+# Cifrado para DOIS destinatários age: a chave real (BACKUP_AGE_PUBLIC_KEY,
+# cujo par privado só existe no Cofre do usuário) e uma 2ª chave só de teste
+# (BACKUP_AGE_TEST_PUBLIC_KEY) cujo par privado fica em secret de CI e é usado
+# só pelo workflow backup-restore-test.yml pra validar que o backup restaura
+# de verdade, toda semana — sem nunca expor a chave real.
 
 on:
   schedule:
@@ -63,12 +69,13 @@ jobs:
             | gzip -9 > backup.sql.gz
           test -s backup.sql.gz # falha o job se o dump saiu vazio
 
-      - name: Cifrar o dump com age
+      - name: Cifrar o dump com age (chave real + chave de teste)
         env:
           AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+          AGE_TEST_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_TEST_PUBLIC_KEY }}
         run: |
           set -euo pipefail
-          age -r "$AGE_PUBLIC_KEY" -o backup.sql.gz.age backup.sql.gz
+          age -r "$AGE_PUBLIC_KEY" -r "$AGE_TEST_PUBLIC_KEY" -o backup.sql.gz.age backup.sql.gz
           rm backup.sql.gz
 
       - name: Configurar SSH (deploy key do repo de backups)
