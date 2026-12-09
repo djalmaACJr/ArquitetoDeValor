@@ -7,7 +7,7 @@
 ## 📥 Carregamento de contexto
 
 - **`CLAUDE.md`** é o contexto base padrão e é suficiente para a maioria das tarefas (UI, hooks, refactors localizados, bugs pontuais, testes, CI).
-- **`BUSINESS_RULES.md`** deve ser lido **sob demanda** quando a tarefa envolver: recorrência de transações, antecipação de parcelas, par débito+crédito de transferências, escopo de edição (`SOMENTE_ESTE` / `ESTE_E_SEGUINTES` / `TODOS`), categorias protegidas, cálculo de saldo, **Investimentos** (posições/operações, dividendos/DY/YoC, renda fixa/tesouro, cripto, avaliações por IA), **Objetivos** (Sonho/Meta/Projeto/Crescimento), **Importação de fatura** ou **Usuários agregados** (compartilhamento de dados — módulos/permissões, escopo de conta, `criado_por`).
+- **`BUSINESS_RULES.md`** deve ser lido **sob demanda** quando a tarefa envolver: recorrência de transações, antecipação de parcelas, par débito+crédito de transferências, escopo de edição (`SOMENTE_ESTE` / `ESTE_E_SEGUINTES` / `TODOS`), categorias protegidas, cálculo de saldo, **Investimentos** (posições/operações, dividendos/DY/YoC, renda fixa/tesouro, cripto, avaliações por IA), **Objetivos** (Patrimônio/Renda Recorrente/Projeto/Evolução Anual — internamente `SONHO`/`OBJETIVO`/`PROJETO`/`CRESCIMENTO`), **Importação de fatura** ou **Usuários agregados** (compartilhamento de dados — módulos/permissões, escopo de conta, `criado_por`).
 - **`ARCHITECTURE.md`** deve ser lido **sob demanda** quando a tarefa envolver: criar novo módulo/endpoint, mexer em RLS/migrations, alterar contrato da API, integrações entre camadas, **cron jobs** (`pg_cron`/`pg_net`), o schema das tabelas de Investimentos/Objetivos/Faturas, ou o mecanismo de contexto (`X-Contexto-User-Id` / `resolverContexto()`) dos **Usuários agregados**.
 - Quando precisar ler um desses arquivos extras, avise antes de agir.
 
@@ -28,11 +28,11 @@ Permite:
 - Lembretes/alertas vinculáveis a lançamentos futuros
 - Filtros salvos por página (Dashboard, Extrato, Relatórios)
 - Assistente de lançamentos (sugestão automática por descrição)
-- **Objetivos** (Sonho/Meta de Renda/Projeto/Crescimento Anual) — metas financeiras com progresso calculado por trigger
+- **Objetivos** (Patrimônio/Renda Recorrente/Projeto/Evolução Anual) — metas financeiras com progresso calculado por trigger
 - **Investimentos** — carteira (ações, FIIs, renda fixa, tesouro direto, cripto, stocks/ETFs), dividendos/proventos com DY/YoC, avaliação de ativos por mentores de IA, snapshot mensal de patrimônio
 - **Importação de fatura de cartão** (PDF Nubank/C6/Inter/Itaú/MercadoPago/genérico) com matching automático e revisão assistida
 - Cartões virtuais (sub-identificadores de um cartão físico, só organizacionais)
-- Análises client-side sobre o extrato: Assinaturas (detecção de recorrência), Comparativo Mensal, Projeção de Economia
+- Análises client-side sobre o extrato: Gastos Recorrentes (detecção de recorrência), Comparativo Períodos, Projeção de Economia
 - **Usuários agregados** ("conta conjunta") — um dono convida outro usuário a ver/editar seus dados de Extrato/Objetivos/Investimentos, com permissão de leitura ou leitura+escrita por módulo e escopo por conta; um **seletor de espaço** na Sidebar troca entre "Meus dados" e "Conta de \<dono\>" sem nunca misturar os dois
 - **App Android** (Capacitor, mesmo código React) — login por digital (biometria), auto-logout mais curto e atualização OTA do bundle sem passar pela Play Store
 
@@ -312,6 +312,17 @@ Antes da migration `20260505000001`, qualquer UPDATE em `transacoes` revalidava 
 
 > ⚠️ **`11_objetivos.test.ts` pode falhar por timeout sob carga** (achado ago/2026): o projeto Supabase roda no compute compartilhado/burstable (plano **Free** desde 2026-12-02; antes, Pro sem Compute Instance pago). `--runInBand` executa `12_investimentos`/`04_transferencias`/`03_transacoes` (as 3 suítes mais pesadas) logo antes de `11_objetivos`; sob ~6min de carga contínua o burst de CPU esgota e até um `GET /contas` trivial no `beforeAll` pode passar de 60s. Os hooks `beforeAll`/`afterAll` desse arquivo têm timeout de 300s (eram 150s), o `testTimeout` global é 120s e `CA-INV26` tem 180s. **CI em 2 jobs** (`backend-api-tests.yml`): `api-base` roda 01–10, 14 e 15 e `api-pesados` roda 11–13 depois de um `sleep 300` (o crédito de CPU do compute burstable recupera); ajuste a pausa ali se voltar a estourar. **Ordem das suítes**: `jest.config.js` usa `tests/sequencer.js` (ordem por nome, 01…13) — sem isso, em CI sem cache o Jest roda o maior arquivo primeiro, e a `13_agregados` (a maior, ~195s) passou a consumir o burst de CPU antes das suítes pesadas (out/2026: `CA-INV26` e os hooks de `11_objetivos` estouraram na CI). Se voltar a estourar, a causa raiz não é bug de código — é o compute (Compute Instance pago exige plano pago) ou aceitar mais alguma margem.
 
+### Unitários Deno — `supabase/functions/**/*.test.ts`
+
+Testes `Deno.test` de funções puras (parsing, extração, cálculo, validação) que ficam **ao lado do código** das Edge Functions (`investimentos/*.test.ts`, `entrada_email/emailEntrada.test.ts`). **Não** entram no Jest (que só enxerga `tests/`). Rodam na CI pelo workflow `backend-deno-unit.yml` (sem Supabase, em paralelo à API) e localmente com:
+
+```bash
+cd supabase/functions
+deno test --allow-env --allow-read --no-check investimentos/ entrada_email/
+```
+
+Teste novo de função pura de Edge Function vai nesta pasta, não em `tests/`.
+
 ### E2E (Playwright) — `FrontEnd/e2e/tests/`
 
 `00_cadastro`, `01_contas`, `02_categorias`, `03_navegacao`, `04_extrato`, `05_dashboard`, `06_relatorios`, `07_transferencias`, `08_lembretes`, `09_assistente`, `10_objetivos`, `11_investimentos`, `12_agregados`, `12_seguranca_sessao`, `13_seletor_espaco`, `15_simulador`, `15_calculadoras`, `zz_teardown` (+ `auth.setup.ts`, `data.setup.ts`, `helpers.ts`).
@@ -471,6 +482,10 @@ ENTRADA_EMAIL_DOMINIO=entrada.arquitetodevalor.com.br   # opcional (tem default)
 SEC_CONTACT_EMAIL=...    # contato exigido pela SEC/EDGAR — definir_secret_sec.bat
 POLYGON_API_KEY=...      # dividendos em USD
 BRAPI_TOKEN=...          # opcional
+
+# Backup do banco (GitHub Actions → /investimentos/cron-report)
+BACKUP_REPORT_SECRET=... # secret próprio de POST /investimentos/cron-report; o MESMO valor vai
+                         # como secret do repositório no GitHub. Ver "Backup do banco" em ARCHITECTURE.md
 ```
 
 ### `.env` da raiz do repo (script `npm run publish:ota` — NUNCA em `FrontEnd/.env`)

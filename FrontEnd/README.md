@@ -156,7 +156,7 @@ Inventário completo em [`CLAUDE.md`](../CLAUDE.md) › "📁 Estrutura relevant
 - Login por digital (Android) — ativar/desativar
 
 ### Objetivos
-- 4 tipos: Sonho (saldo acumulado), Meta de Renda, Projeto (orçamento, ainda oculto na UI), Crescimento Anual
+- 4 tipos: Patrimônio (saldo acumulado), Renda Recorrente, Projeto (orçamento, ainda oculto na UI), Evolução Anual
 - Progresso calculado sempre por trigger no banco, nunca pela API
 
 ### Investimentos

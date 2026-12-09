@@ -627,7 +627,7 @@ Por item: normaliza a descrição (remove sufixo de parcela), busca o melhor pad
 
 Três páginas processam dados de `transacoes` inteiramente no navegador — não têm edge function, migration nem tabela dedicada:
 
-- **Assinaturas** (`AssinaturasPage`): detecta gastos recorrentes agrupando por categoria + descrição normalizada, calculando intervalo médio entre ocorrências para classificar frequência. Ignora **intencionalmente** o `id_recorrencia` real do banco — é heurística sobre texto/valor/data, não a série de recorrência.
+- **Gastos Recorrentes** (`AssinaturasPage`, antes "Assinaturas"): detecta gastos recorrentes agrupando por categoria + descrição normalizada, calculando intervalo médio entre ocorrências para classificar frequência. Ignora **intencionalmente** o `id_recorrencia` real do banco — é heurística sobre texto/valor/data, não a série de recorrência.
 - **Comparativo Mensal** (`ComparativoMensalPage`): compara dois períodos livres lado a lado, somando receita/despesa por categoria (ignora transferências) e gerando insights de variação.
 - **Projeção de Economia** (`ProjecaoEconomiaPage`): simula patrimônio futuro por juros compostos a partir da média de receita/despesa dos últimos 6 meses, com sliders de rendimento/redução de despesas/horizonte.
 
