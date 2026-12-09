@@ -43,7 +43,7 @@ function Resumo({ resumo }: { resumo: unknown }) {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5">
       {entradas.map(([k, v]) => (
-        <span key={k} className="text-[13px]" style={{ color: '#8b92a8' }}>
+        <span key={k} className="text-[13px] min-w-0 max-w-full break-all" style={{ color: '#8b92a8' }}>
           {k}: <span style={{ color: '#c5cbd3' }}>{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
         </span>
       ))}
