@@ -30,6 +30,23 @@ const DATA_INICIO_PROJETO = '2026-04-05'
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '10.0.1',
+    data:   '2026-12-08',
+    titulo: 'Correções na fatura, em transferências e nos Objetivos compartilhados',
+    icone:  <FileText size={16} />,
+    itens: [
+      { t: '🧾 "Criar novo" na fatura corrigido', d: 'quando um item da fatura tinha um vínculo sugerido com um lançamento existente e você escolhia "Criar novo", o sistema às vezes atualizava o lançamento antigo por engano em vez de criar um novo. Corrigido.' },
+      { t: '⚠️ Aviso de item não importado', d: 'se algum item da fatura falhar ao confirmar a importação, o app agora avisa quais itens não entraram, em vez de dizer "tudo certo" silenciosamente.' },
+      { t: '💳 Estorno do Mercado Pago', d: 'a importação de fatura do Mercado Pago passa a reconhecer corretamente estornos e créditos, como já acontecia com os outros bancos.' },
+      { t: '🔒 Objetivos mais protegidos em conta compartilhada', d: 'reforçamos a validação de posse de contas e categorias nos Objetivos para quem usa conta conjunta com mais de um vínculo.' },
+      { t: '🔁 Transferência parcelada mais protegida', d: 'editar um lançamento de uma transferência recorrente nunca mais mistura conta de origem e destino, em nenhum escopo de edição.' },
+      { t: '💰 Renda fixa com lotes de taxas diferentes', d: 'quando o mesmo título tem mais de um lote comprado em taxas diferentes, a tela deixa de mostrar uma rentabilidade por lote que podia confundir um lote antigo com um recente — o valor total do ativo nunca foi afetado.' },
+      { t: '📈 Dividendo do mês da compra', d: 'um provento recebido no mesmo mês da compra do ativo (comum em FIIs) agora entra certinho no cálculo de rentabilidade com proventos.' },
+      { t: '✏️ Editar transferência de ativo', d: 'agora dá para corrigir uma transferência de ativo (ex.: troca de ticker) direto pela tag "TRANSFERÊNCIA" na lista de operações, sem excluir e recriar na mão; o "Valor de mercado" do ativo de destino atualiza na hora.' },
+      { t: '🆕 Cadastrar o destino sem duplicar saldo', d: 'ao criar o ativo de destino durante uma transferência, o formulário deixou de pedir uma "1ª compra" que duplicava a posição — a própria transferência já define a quantidade e o custo.' },
+    ],
+  },
+  {
     versao: '10.0.0',
     data:   '2026-12-04',
     titulo: 'Notícias com o mentor, avisos de prazos e liquidação de ativo',
@@ -580,18 +597,12 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (10.0.1) */}
+        {/* Detalhe das novidades desta versão (10.0.2) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🧾 "Criar novo" na fatura corrigido', d: 'quando um item da fatura tinha um vínculo sugerido com um lançamento existente e você escolhia "Criar novo", o sistema às vezes atualizava o lançamento antigo por engano em vez de criar um novo. Corrigido.' },
-            { t: '⚠️ Aviso de item não importado', d: 'se algum item da fatura falhar ao confirmar a importação, o app agora avisa quais itens não entraram, em vez de dizer "tudo certo" silenciosamente.' },
-            { t: '💳 Estorno do Mercado Pago', d: 'a importação de fatura do Mercado Pago passa a reconhecer corretamente estornos e créditos, como já acontecia com os outros bancos.' },
-            { t: '🔒 Objetivos mais protegidos em conta compartilhada', d: 'reforçamos a validação de posse de contas e categorias nos Objetivos para quem usa conta conjunta com mais de um vínculo.' },
-            { t: '🔁 Transferência parcelada mais protegida', d: 'editar um lançamento de uma transferência recorrente nunca mais mistura conta de origem e destino, em nenhum escopo de edição.' },
-            { t: '💰 Renda fixa com lotes de taxas diferentes', d: 'quando o mesmo título tem mais de um lote comprado em taxas diferentes, a tela deixa de mostrar uma rentabilidade por lote que podia confundir um lote antigo com um recente — o valor total do ativo nunca foi afetado.' },
-            { t: '📈 Dividendo do mês da compra', d: 'um provento recebido no mesmo mês da compra do ativo (comum em FIIs) agora entra certinho no cálculo de rentabilidade com proventos.' },
-            { t: '✏️ Editar transferência de ativo', d: 'agora dá para corrigir uma transferência de ativo (ex.: troca de ticker) direto pela tag "TRANSFERÊNCIA" na lista de operações, sem excluir e recriar na mão; o "Valor de mercado" do ativo de destino atualiza na hora.' },
-            { t: '🆕 Cadastrar o destino sem duplicar saldo', d: 'ao criar o ativo de destino durante uma transferência, o formulário deixou de pedir uma "1ª compra" que duplicava a posição — a própria transferência já define a quantidade e o custo.' },
+            { t: '💾 Seus dados com mais segurança', d: 'o banco de dados agora tem backup diário automático e criptografado, com verificação semanal de que ele realmente pode ser restaurado. Se algum dia uma dessas rotinas falhar ou deixar de rodar, o sistema avisa em vez de ficar em silêncio.' },
+            { t: '🛠️ Rotinas automáticas mais organizadas', d: 'as rotinas que rodam sozinhas todo dia (cotações, proventos, relatórios, snapshots) passaram a ser tratadas num módulo próprio, mais fácil de acompanhar e de manter, sem mudar nada no seu uso.' },
+            { t: '📋 Histórico mais legível', d: 'o histórico de execuções das rotinas deixou de estourar o quadro quando os detalhes eram longos.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}
