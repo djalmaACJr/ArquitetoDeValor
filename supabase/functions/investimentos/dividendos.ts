@@ -17,6 +17,7 @@ import {
   baixarCupomTesouro, tipoTituloTesouro, type CupomTesouro,
 } from "./mercado.ts";
 import { recomputarPosicao, acharOuCriarPosicao } from "./posicoes.ts";
+import { eventoAnteriorAPosicao } from "./posicaoProvento.ts";
 
 export async function rotaDividendos(c: Db, req: Request, m: string, userId: string, criadoPor: string = userId) {
   const id   = extrairId(req, "dividendos");
@@ -1156,9 +1157,18 @@ export async function provisionarProventosBrl(
   for (const ativo of (ativos ?? []) as AtivoBrl[]) {
     try {
       const { data: posicoes } = await admin.from("inv_posicoes")
-        .select("conta_id, quantidade").eq("ativo_id", ativo.id).eq("status", "ATIVA");
+        .select("id, conta_id, quantidade").eq("ativo_id", ativo.id).eq("status", "ATIVA");
       if (!posicoes || posicoes.length === 0) continue;
       usuariosTocados.add(ativo.user_id);
+
+      // Início da posição = 1ª operação do ativo (a migração entre tickers
+      // entra como COMPRA na data da migração) — ver eventoAnteriorAPosicao.
+      const { data: primeiraOp } = await admin.from("inv_operacoes")
+        .select("data_operacao")
+        .in("posicao_id", (posicoes as { id: string }[]).map((p) => p.id))
+        .order("data_operacao", { ascending: true }).limit(1);
+      const inicioPosicao = primeiraOp?.[0]?.data_operacao
+        ? String(primeiraOp[0].data_operacao).slice(0, 10) : null;
 
       // Pausa aleatória curta (250–1250ms) — cordialidade com a B3
       await new Promise((r) => setTimeout(r, 250 + Math.floor(Math.random() * 1000)));
@@ -1194,6 +1204,7 @@ export async function provisionarProventosBrl(
         // Futuros (PROJECAO) + retroativos recentes (lançados como PAGO);
         // cobre dias em que o job não rodou.
         if (pv.payDate < dataCorte) continue;
+        if (eventoAnteriorAPosicao(pv.dataCom, pv.payDate, inicioPosicao)) continue;
         const nomeTipo = tipoNomePorLabelB3(pv.label, ativo.tipo_ativo);
         const chaveVista = `${pv.payDate}|${nomeTipo}|${pv.rate}`;
         if (vistos.has(chaveVista)) continue;

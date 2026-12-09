@@ -337,6 +337,14 @@ Projeto extra **`mobile`** (`npm run test:e2e:mobile`) roda a MESMA suíte em vi
 
 ## 🛠️ Como o assistente deve agir
 
+### 🧰 Skills do projeto (`.claude/skills/`)
+
+- Ao **criar tabela nova ou alterar o schema de tabela existente** (coluna, constraint, policy), use a skill `nova-tabela`.
+- Ao **criar Edge Function ou rota nova**, use `novo-endpoint`.
+- Ao **rodar os testes Jest da API**, use `rodar-testes-api`.
+- Releases: `criar-branch-release` e `liberar-versao`.
+- Uma feature/módulo novo costuma exigir `nova-tabela` + `novo-endpoint` juntas: invoque as duas, não só uma.
+
 ### ✅ Deve
 
 - Seguir a estrutura existente (pastas e padrões)
