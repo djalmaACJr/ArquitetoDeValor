@@ -693,6 +693,21 @@ trg_atualizar_progresso_objetivo      BEFORE I/U     objetivos
 | `vw_objetivos_detalhes` | Objetivos + nome de conta/categoria + `dias_restantes` + `crescimento_mensal_necessario` |
 | `vw_inv_ultimo_mercado` | Último snapshot de `inv_historico_mensal` por (usuário, ativo, conta) |
 
+### 💾 Backup do banco e crons externos (GitHub Actions, dez/2026)
+
+O plano **Free** do Supabase não tem backup gerenciado nem PITR, então duas rotinas rodam **fora do Supabase**, agendadas pelo GitHub (não por `pg_cron`):
+
+| Workflow | Quando | O que faz |
+|---|---|---|
+| `backup-db.yml` | diário, 06:00 UTC (03h BRT) | `pg_dump --schema=arqvalor` → gzip → cifra com `age` (2 destinatários: chave real, cujo par privado fica só no Cofre do dono, e uma chave de teste) → envia a um repositório privado de backups via deploy key só de escrita; retenção de 30 dias |
+| `backup-restore-test.yml` | domingo, 07:00 UTC | clona o repositório de backups (deploy key só de leitura), decifra com a chave de teste, restaura num Postgres temporário e falha se qualquer tabela-chave (`usuarios`/`contas`/`transacoes`) voltar com 0 linhas |
+
+**Relato para `/admin/crons`**: ao final, cada workflow chama `POST /investimentos/cron-report` (`rotaCronReport` em `investimentos/admin.ts`), autenticado por `x-cron-secret` com um secret PRÓPRIO — `BACKUP_REPORT_SECRET` (secret das Edge Functions **e** secret do repositório no GitHub). O endpoint só aceita `job_nome` `backup-db` ou `backup-restore-test` (whitelist — impede forjar o histórico de um job interno) e limita `resumo` a 4000 caracteres. Grava via `registrarExecucaoCron`, na mesma tabela dos crons internos.
+
+**Detecção de silêncio**: se o GitHub simplesmente não disparar o workflow (schedule desativado após 60 dias sem atividade, outage), não sobra rastro nenhum. `fn_verificar_saude_cron()` (job `cron-saude-diario`, `20261208000001` + correção `20261209000001`) insere um erro "Nenhuma execução registrada…" quando `backup-db` fica 26h e `backup-restore-test` 8 dias sem relato. O `max(executado_em)` **ignora as próprias linhas de aviso** — sem isso, o aviso contava como execução e silenciava o alarme.
+
+⚠️ **O que o backup NÃO cobre**: o schema `auth` (`auth.users` — logins e senhas) e os buckets do Storage (`faturas-pdf`, `app-releases`). Todas as tabelas de domínio têm FK para `auth.users`; num projeto Supabase NOVO é preciso recriar os usuários com os mesmos UUIDs antes de restaurar (o teste semanal usa um stub de `auth.users` só com os IDs). Restaurar no próprio projeto não é afetado. Secrets do Supabase (`IA_KEYS_ENCRYPTION_KEY` etc.) também não podem ser lidos de volta pela API: backup manual, fora da rotina.
+
 ### ⏰ Cron jobs (`pg_cron` + `pg_net`)
 
 Todos autenticam via header `x-cron-secret` (não JWT de usuário), lendo URL/secret do Vault, e rodam em bloco `DO/EXCEPTION` (não falham se `pg_cron`/Vault não estiverem prontos no ambiente).

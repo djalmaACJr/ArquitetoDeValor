@@ -156,6 +156,15 @@ jobs:
             SELECT 'transacoes', count(*) FROM arqvalor.transacoes;
           SQL
 
+          # Só contar linhas deixava passar um dump "vazio mas restaurável"
+          # (ex.: pg_dump apontando pro banco errado). Zero em qualquer tabela-chave
+          # = backup inútil: falha o job (e o relato de erro vai pro /admin/crons).
+          if awk -F',' '$2+0 == 0 { vazio=1; print "Tabela vazia após o restore: " $1 } END { exit vazio }' sanidade.csv; then
+            echo "Sanidade OK: todas as tabelas-chave têm linhas."
+          else
+            exit 1
+          fi
+
       # O Postgres temporário morre junto com o job (service container do
       # GitHub Actions) — nada fica guardado, nenhum espaço do Supabase é
       # usado. Esta linha é só documentação, não é preciso "limpar" nada.

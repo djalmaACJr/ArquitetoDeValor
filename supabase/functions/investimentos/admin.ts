@@ -54,6 +54,13 @@ export async function rotaCronExecucoes(c: Db, m: string, userId: string, params
 // crons internos (que chamam registrarExecucaoCron via executarComLogDeCron, que
 // mede a duração em volta do próprio trabalho), aqui o chamador já mediu/sabe o
 // resultado — o corpo da requisição é só o relato, não um gatilho de trabalho.
+// Só os workflows externos conhecidos podem gravar por aqui: sem a whitelist,
+// quem tivesse o BACKUP_REPORT_SECRET poderia forjar o histórico de qualquer
+// job interno (ex.: uma falha falsa de snapshot-diario).
+export const JOBS_EXTERNOS_PERMITIDOS = ["backup-db", "backup-restore-test"] as const;
+const RESUMO_MAX_CHARS = 4000;
+const ERRO_MAX_CHARS = 2000;
+
 export async function rotaCronReport(req: Request): Promise<Response> {
   const naoAutorizado = autenticarCron(req, "BACKUP_REPORT_SECRET");
   if (naoAutorizado) return naoAutorizado;
@@ -65,9 +72,16 @@ export async function rotaCronReport(req: Request): Promise<Response> {
   const jobNome = typeof corpo.job_nome === "string" ? corpo.job_nome.trim() : "";
   const status = corpo.status === "sucesso" || corpo.status === "erro" ? corpo.status : null;
   if (!jobNome || !status) return erro("job_nome e status ('sucesso'|'erro') são obrigatórios", 400);
+  if (!(JOBS_EXTERNOS_PERMITIDOS as readonly string[]).includes(jobNome)) {
+    return erro(`job_nome inválido: use ${JOBS_EXTERNOS_PERMITIDOS.join(" | ")}`, 400);
+  }
+  // resumo é JSON livre vindo de fora: limita o tamanho gravado na tabela.
+  if (corpo.resumo != null && JSON.stringify(corpo.resumo).length > RESUMO_MAX_CHARS) {
+    return erro(`resumo grande demais (máx. ${RESUMO_MAX_CHARS} caracteres)`, 400);
+  }
 
   const duracaoMs = Number.isFinite(corpo.duracao_ms) ? Number(corpo.duracao_ms) : 0;
-  const erroMsg = typeof corpo.erro === "string" ? corpo.erro : null;
+  const erroMsg = typeof corpo.erro === "string" ? corpo.erro.slice(0, ERRO_MAX_CHARS) : null;
 
   logRequest("POST", "/investimentos/cron-report", { jobNome, status });
   await registrarExecucaoCron(jobNome, status, corpo.resumo ?? null, erroMsg, duracaoMs);

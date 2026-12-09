@@ -8,6 +8,13 @@ name: Backup — Dump diário do banco (schema arqvalor)
 # amplo). A chave privada de decriptação NUNCA é secret de CI: só existe
 # guardada fora deste repositório (gerenciador de senhas do usuário).
 #
+# ⚠️ Não cobre o schema auth (auth.users: logins/senhas) nem os buckets do
+# Storage (faturas-pdf, app-releases) — só o schema arqvalor. Todas as tabelas
+# têm FK pra auth.users, então um restore num projeto NOVO exige recriar os
+# usuários com os MESMOS UUIDs antes (o teste semanal usa um stub de auth.users
+# só com os IDs). Restaurar no próprio projeto (dados corrompidos/apagados)
+# não é afetado.
+#
 # Não cobre: código das Edge Functions (já versionado neste próprio repo)
 # nem secrets do Supabase (IA_KEYS_ENCRYPTION_KEY, BREVO_API_KEY, etc. —
 # a API do Supabase não permite ler o valor de volta, só sobrescrever;

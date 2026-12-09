@@ -1,0 +1,45 @@
+name: Backend — Testes unitários (Deno)
+
+# Os testes `*.test.ts` que ficam AO LADO do código das Edge Functions
+# (supabase/functions/investimentos/*.test.ts, entrada_email/*.test.ts) usam
+# `Deno.test` e funções puras — sem rede e sem Supabase. Até 12/2026 nenhum
+# workflow os executava (o Jest só enxerga tests/), então uma regressão em
+# parsing/extração/cálculo só aparecia em produção.
+#
+# Workflow separado de backend-api-tests.yml de propósito: não usa a conta de
+# teste do Supabase, então não entra no grupo de concorrência dela e roda em
+# paralelo, em segundos.
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'supabase/functions/**'
+      - '.github/workflows/backend-deno-unit.yml'
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'supabase/functions/**'
+      - '.github/workflows/backend-deno-unit.yml'
+
+jobs:
+  deno-unit:
+    name: Deno test — funções puras das Edge Functions
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4.2.2
+
+      - name: Configurar Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      # --no-check: evita baixar/checar tipos de imports remotos (jsr/npm) só
+      # pra testar lógica pura; o tipo já é conferido no deploy das funções.
+      - name: Rodar testes
+        run: deno test --allow-env --allow-read --no-check investimentos/ entrada_email/
