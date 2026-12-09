@@ -60,7 +60,7 @@ import {
   rotaMigrarConta, rotaImportar, rotaAtualizarAtivos, rotaNormalizarTesouro, rotaRestaurar,
 } from "./import-export.ts";
 import { dashboard, ranking } from "./dashboard.ts";
-import { rotaCronExecucoes, rotaCronReport } from "./admin.ts";
+import { rotaCronExecucoes, rotaCronReport, rotaBackupDisparar } from "./admin.ts";
 import { rotaIndicadores } from "./indicadores.ts";
 import { rotaNoticias } from "./noticias.ts";
 import { rotaNoticiasIA } from "./noticiasIA.ts";
@@ -292,6 +292,7 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
       }
       case "busca-externa":   return m === "GET" ? await buscaExterna(url.searchParams) : erro("Método não permitido", 405);
       case "cron-execucoes":  return await rotaCronExecucoes(c, m, userId, url.searchParams);
+      case "backup-disparar": return await rotaBackupDisparar(c, m, userId);
       case "indicadores": {
         const ctx = m === "GET"
           ? await resolverContexto(req, c, userId, ["INVESTIMENTOS"])

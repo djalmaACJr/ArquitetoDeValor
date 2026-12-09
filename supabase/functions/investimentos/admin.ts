@@ -87,3 +87,70 @@ export async function rotaCronReport(req: Request): Promise<Response> {
   await registrarExecucaoCron(jobNome, status, corpo.resumo ?? null, erroMsg, duracaoMs);
   return json({ dados: { ok: true } });
 }
+
+// ── Disparo manual do backup (botão em /admin/crons) ─────────────────────────
+// POST /investimentos/backup-disparar — pede ao GitHub pra rodar o workflow
+// backup-db.yml agora (workflow_dispatch). O backup em si roda no GitHub; a tela
+// acompanha o resultado em /admin/crons (o workflow relata via cron-report).
+//
+// Segurança: admin-only checado AQUI (usuarios.admin lido com o JWT do próprio
+// chamador — RLS deixa cada um ler só a própria linha) porque, diferente das
+// rotas de leitura deste arquivo, esta TEM efeito colateral externo. Token do
+// GitHub: secret GITHUB_DISPATCH_TOKEN (fine-grained PAT, só este repositório,
+// permissão "Actions: Read and write") — nunca vai pro frontend.
+const GITHUB_REPO_PADRAO = "djalmaACJr/ArquitetoDeValor";
+const WORKFLOW_BACKUP = "backup-db.yml";
+const GITHUB_API = "https://api.github.com";
+
+function cabecalhosGitHub(token: string): Record<string, string> {
+  return {
+    "Authorization": `Bearer ${token}`,
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "arquiteto-de-valor-admin",
+  };
+}
+
+export async function rotaBackupDisparar(c: Db, m: string, userId: string): Promise<Response> {
+  if (m !== "POST") return erro("Método não permitido", 405);
+
+  const { data: u, error: errU } = await c.from("usuarios").select("admin").eq("id", userId).maybeSingle();
+  if (errU) { logError("backup-disparar (admin)", errU); return erro("Erro ao verificar permissão"); }
+  if (!u?.admin) return erro("Acesso restrito a administradores", 403);
+
+  const token = Deno.env.get("GITHUB_DISPATCH_TOKEN") ?? "";
+  if (!token) {
+    return erro("Disparo manual não configurado: defina o secret GITHUB_DISPATCH_TOKEN nas Edge Functions", 503);
+  }
+  const repo = Deno.env.get("GITHUB_REPO") ?? GITHUB_REPO_PADRAO;
+  const base = `${GITHUB_API}/repos/${repo}/actions/workflows/${WORKFLOW_BACKUP}`;
+  logRequest("POST", "/investimentos/backup-disparar", { userId, repo });
+
+  try {
+    // Já tem backup rodando/na fila? Evita empilhar disparos (e custo de minutos de CI).
+    const rRuns = await fetch(`${base}/runs?per_page=5`, { headers: cabecalhosGitHub(token) });
+    if (!rRuns.ok) {
+      logError("backup-disparar (listar runs)", `HTTP ${rRuns.status}`);
+      return erro(`GitHub recusou a consulta (HTTP ${rRuns.status}) — confira o GITHUB_DISPATCH_TOKEN`, 502);
+    }
+    const runs = (await rRuns.json()) as { workflow_runs?: { status: string }[] };
+    if ((runs.workflow_runs ?? []).some((r) => r.status !== "completed")) {
+      return erro("Já existe um backup em andamento — aguarde terminar", 409);
+    }
+
+    const rDisp = await fetch(`${base}/dispatches`, {
+      method: "POST",
+      headers: { ...cabecalhosGitHub(token), "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main" }),
+    });
+    if (rDisp.status !== 204) {
+      logError("backup-disparar (dispatch)", `HTTP ${rDisp.status}`);
+      return erro(`GitHub recusou o disparo (HTTP ${rDisp.status}) — o token precisa de "Actions: Read and write"`, 502);
+    }
+  } catch (e) {
+    logError("backup-disparar (rede)", e);
+    return erro("Não foi possível falar com o GitHub", 502);
+  }
+
+  return json({ dados: { disparado: true } });
+}

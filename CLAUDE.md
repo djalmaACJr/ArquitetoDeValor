@@ -491,6 +491,10 @@ BACKUP_REPORT_SECRET=... # secret próprio de POST /investimentos/cron-report; o
 ### `.env` da raiz do repo (script `npm run publish:ota` — NUNCA em `FrontEnd/.env`)
 
 ```env
+# Disparo manual do backup (botão em /admin/crons → POST /investimentos/backup-disparar)
+GITHUB_DISPATCH_TOKEN=... # fine-grained PAT, SÓ este repo, permissão Actions: Read and write — definir_secret_github_backup.bat
+# GITHUB_REPO=owner/repo  # opcional (padrão djalmaACJr/ArquitetoDeValor)
+
 SUPABASE_URL=...
 SUPABASE_SERVICE_ROLE_KEY=...          # Dashboard > Project Settings > API — sobe a release pro Storage/tabela, bypassa RLS
 CAPGO_UPDATER_PRIVATE_KEY=...          # assina/cifra o bundle (E2E v2). Gere com: npx @capgo/cli key create

@@ -50,5 +50,9 @@ export function useCronExecucoes(enabled = true) {
     return res
   }
 
-  return { execucoes: data ?? [], loading: isLoading, erro: error, recarregar: refetch, limparAntigas }
+  /** Pede ao servidor pra rodar o workflow de backup no GitHub agora. O resultado (sucesso/erro)
+   *  chega depois, por /admin/crons — o próprio workflow relata via cron-report. */
+  const dispararBackup = () => apiMutate<{ disparado: boolean }>('/investimentos/backup-disparar', 'POST')
+
+  return { execucoes: data ?? [], loading: isLoading, erro: error, recarregar: refetch, limparAntigas, dispararBackup }
 }

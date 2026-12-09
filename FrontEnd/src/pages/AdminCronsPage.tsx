@@ -14,7 +14,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, RefreshCw, ShieldAlert, CheckCircle2, XCircle, Trash2 } from 'lucide-react'
+import { ArrowLeft, RefreshCw, ShieldAlert, CheckCircle2, XCircle, Trash2, DatabaseBackup } from 'lucide-react'
 import { useAdmin } from '../hooks/useAdmin'
 import { useCronExecucoes, type CronExecucao } from '../hooks/useCronExecucoes'
 
@@ -91,7 +91,9 @@ export default function AdminCronsPage() {
   const isAdmin = useAdmin()
   const [filtro, setFiltro] = useState<string>('todos')
   const [filtroStatus, setFiltroStatus] = useState<'todos' | 'sucesso' | 'erro'>('todos')
-  const { execucoes, loading, recarregar, limparAntigas } = useCronExecucoes(isAdmin)
+  const { execucoes, loading, recarregar, limparAntigas, dispararBackup } = useCronExecucoes(isAdmin)
+  const [disparando, setDisparando] = useState(false)
+  const [msgBackup, setMsgBackup] = useState<{ ok: boolean; texto: string } | null>(null)
   const [diasLimpeza, setDiasLimpeza] = useState<number>(30)
   const [limpando, setLimpando] = useState(false)
   const [msgLimpeza, setMsgLimpeza] = useState<{ ok: boolean; texto: string } | null>(null)
@@ -128,6 +130,17 @@ export default function AdminCronsPage() {
     setMsgLimpeza(res.ok
       ? { ok: true, texto: `${res.dados?.removidas ?? 0} execução(ões) removida(s).` }
       : { ok: false, texto: res.erro ?? 'Não foi possível limpar.' })
+  }
+
+  const rodarBackup = async () => {
+    if (!window.confirm('Disparar o backup do banco agora? Ele roda no GitHub e leva cerca de 1 minuto.')) return
+    setMsgBackup(null)
+    setDisparando(true)
+    const res = await dispararBackup()
+    setDisparando(false)
+    setMsgBackup(res.ok
+      ? { ok: true, texto: 'Backup disparado. Em cerca de 1 minuto o resultado aparece na lista abaixo (job backup-db) — use o botão de atualizar.' }
+      : { ok: false, texto: res.erro ?? 'Não foi possível disparar o backup.' })
   }
 
   // Os dois filtros se combinam (job E status). Os contadores de status respeitam o filtro de
@@ -207,6 +220,24 @@ export default function AdminCronsPage() {
             </button>
           )
         })}
+      </div>
+
+      {/* Backup manual — o workflow roda no GitHub (backup-db.yml); o resultado volta pra esta lista. */}
+      <div className="rounded-xl border p-3 mb-4 flex flex-wrap items-center gap-3"
+        style={{ background: '#1a1f2e', borderColor: 'rgba(255,255,255,0.1)' }}>
+        <DatabaseBackup size={15} style={{ color: '#8b92a8' }} />
+        <span className="text-[13px]" style={{ color: '#8b92a8' }}>Backup do banco (roda sozinho todo dia às 03h)</span>
+        <button
+          onClick={rodarBackup}
+          disabled={disparando}
+          className="text-[13px] px-3 py-1.5 rounded-lg border transition-colors disabled:opacity-50"
+          style={{ color: '#00c896', borderColor: 'rgba(0,200,150,0.4)', background: 'rgba(0,200,150,0.08)' }}
+        >
+          {disparando ? 'Disparando…' : 'Fazer backup agora'}
+        </button>
+        {msgBackup && (
+          <p className="text-[13px] w-full" style={{ color: msgBackup.ok ? '#00c896' : '#f87171' }}>{msgBackup.texto}</p>
+        )}
       </div>
 
       {/* Limpeza — nunca apaga execuções com menos de 30 dias (regra também no banco). */}
