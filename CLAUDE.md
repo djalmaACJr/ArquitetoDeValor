@@ -100,7 +100,7 @@ Permite:
 | `functions/filtros/` | CRUD de filtros nomeados por página (Dashboard, Extrato, Relatórios) |
 | `functions/objetivos/` | CRUD de `objetivos` (tipos SONHO/OBJETIVO/PROJETO/CRESCIMENTO) + `POST /sincronizar-progresso` (RPC de recálculo em massa) |
 | `functions/agregados/` | Ciclo de vida do compartilhamento ("usuários agregados"): `POST /agregados` convida por e-mail, `POST /:id/reenviar`\|`/revogar`\|`/sair` (o próprio agregado deixa de acessar; só vínculo ACEITO, o dono pode reconvidar), `POST /aceitar`\|`/recusar` (por token, link de e-mail) e `POST /:id/aceitar`\|`/:id/recusar` (por id, tela "Convites que recebi"), `PUT /:id/permissoes` (módulo EXTRATO\|OBJETIVOS\|INVESTIMENTOS + `pode_escrever`), `PUT /:id/contas` (escopo de conta liberada — compartilhado entre Extrato e Investimentos), `GET /agregados`\|`/convites-recebidos`\|`/:id`. Nunca devolve a coluna `token` na API pública. Rotas de escrita de outros módulos (`contas`, `categorias`, `transacoes`, `transferencias`, `objetivos`, `investimentos`) chamam `resolverContexto()` (`_shared/utils.ts`) pra validar o header `X-Contexto-User-Id` contra `fn_agregado_tem_acesso` antes de ler/escrever como o dono — ver `BUSINESS_RULES.md`/`ARCHITECTURE.md`. |
-| `functions/investimentos/` | Módulo maior do sistema (~6.500 linhas): CRUD de ativos/posições/operações/dividendos/questionários/avaliações, dashboard/ranking (DY/YoC e rentabilidade com proventos; o desempenho mensal é calculado em `desempenho.ts`, pelo valor das operações), notícias da carteira (`noticias.ts`), cotações compartilhadas (PTAX/índices/tesouro/ativos), import/restore, e rotas de cron (`snapshot-cron`, `dividendos-cron`, `dividendos-cron-br`, `rendimento-cripto-cron`, `cupom-tesouro-cron`) autenticadas por `x-cron-secret` em vez de JWT. As 5 rotas de cron são envolvidas por `executarComLogDeCron()`, que grava sucesso/erro/duração em `cron_execucoes` — consultável por admin em `GET /investimentos/cron-execucoes` (`admin.ts`) e exibido em `/admin/crons` no frontend |
+| `functions/investimentos/` | Módulo maior do sistema (~6.500 linhas): CRUD de ativos/posições/operações/dividendos/questionários/avaliações, dashboard/ranking (DY/YoC e rentabilidade com proventos; o desempenho mensal é calculado em `desempenho.ts`, pelo valor das operações), notícias da carteira (`noticias.ts`), cotações compartilhadas (PTAX/índices/tesouro/ativos), import/restore, e a lógica dos cron jobs (`snapshot`, `dividendos`, `dividendos-br`, `rendimento-cripto`, `cupom-tesouro`, `fatos-relevantes`, `relatorios-fii`, `cvm-fii`, `cvm-acoes`, `anuncios-proventos`), **atendidos pela função `crons`** (autenticados por `x-cron-secret` em vez de JWT). Os jobs são envolvidos por `executarComLogDeCron()` (em `crons/index.ts`), que grava sucesso/erro/duração em `cron_execucoes` — consultável por admin em `GET /crons/execucoes` (função `crons`) e exibido em `/admin/crons` no frontend |
 | `functions/faturas/` | Importação de fatura de cartão (upload PDF → parse por emissor em `parsers/` → sessão de revisão com matching automático → confirmação em massa por item ou por categoria/grupo). O PDF original fica no bucket privado `faturas-pdf` (`GET /faturas/:id/pdf` devolve URL assinada de 60s; botão "Baixar PDF"). |
 | `functions/excluir_conta/` | Exclui todos os dados do usuário (chama `fn_excluir_dados_usuario`) |
 | `functions/version/` | Endpoint de versão (introspecção) |
@@ -110,6 +110,7 @@ Permite:
 | `functions/convite/` | Envia convite de cadastro por e-mail via Brevo (sem rastreamento — não há tabela de convites). Chamada pela seção "Convidar amigos" do Perfil; o compartilhamento via WhatsApp é só um link `wa.me` gerado no frontend, sem endpoint próprio. |
 | `functions/app_updates/` | `POST /app_updates` — endpoint **público** (sem JWT) consultado pelo `@capgo/capacitor-updater` a cada abertura do app Android; devolve o bundle OTA mais recente de `arqvalor.app_releases` se houver versão mais nova que a instalada. Publicado por `FrontEnd/scripts/publish-android-ota.mjs` (`npm run publish:ota`), nunca pela API. |
 | `functions/entrada_email/` | `POST /entrada_email` — webhook do Resend (e-mail de entrada), **sem JWT**: assinatura Svix obrigatória, usuário resolvido pelo código no destinatário, remetente desconhecido ou sem DKIM/DMARC vai para quarentena; corpo só é guardado com opt-in (`guardar_corpo`). Detalhe em `BUSINESS_RULES.md`. |
+| `functions/crons/` | **Todos os cron jobs** do sistema + administração deles (tela `/admin/crons`). `POST /crons/<job>-cron` (10 jobs agendados por pg_cron, `x-cron-secret`, cada um via `executarComLogDeCron`; a lógica fica em `investimentos/*.ts`, importada) e: `GET`/`DELETE /crons/execucoes` (histórico e limpeza ≥ 30 dias, RLS/RPC admin), `POST /crons/report` (relato dos workflows do GitHub, sem JWT, `x-cron-secret` = `BACKUP_REPORT_SECRET`, whitelist `backup-db`/`backup-restore-test`), `POST /crons/backup-disparar` (admin; `workflow_dispatch` do backup via `GITHUB_DISPATCH_TOKEN`). Nunca honra `X-Contexto-User-Id`. |
 | `functions/auditoria/` | `GET /auditoria` — consulta `trilha_auditoria` (filtros `tabela`/`operacao`/`registro_id`/`user_id`/`desde`/`ate`/`limit`). `GET`/`PUT /auditoria/config` — lê/edita o período de retenção (`config_auditoria.retencao_dias`, padrão 365 dias; apagado automaticamente por um job diário via pg_cron, sem Edge Function envolvida na purga em si). Escopo padrão = só a própria trilha (`user_id = auth.uid()` no handler); a trilha de todos exige `?escopo=todos`, enviado só por `AdminAuditoriaPage` (a RLS continua sendo a garantia: não-admin nunca vê a de outros). Fora isso, sem lógica de admin no handler — roda com o client do próprio usuário e a RLS decide o que cada um vê/edita. Itens trazem `criado_por_nome` só quando quem lançou ≠ dono (conta compartilhada). Consultável em `/admin/auditoria` no frontend. |
 | `migrations/` | DDL idempotente (schema, ENUMs, triggers, views, RLS, seed de usuário) |
 
@@ -314,11 +315,11 @@ Antes da migration `20260505000001`, qualquer UPDATE em `transacoes` revalidava 
 
 ### Unitários Deno — `supabase/functions/**/*.test.ts`
 
-Testes `Deno.test` de funções puras (parsing, extração, cálculo, validação) que ficam **ao lado do código** das Edge Functions (`investimentos/*.test.ts`, `entrada_email/emailEntrada.test.ts`). **Não** entram no Jest (que só enxerga `tests/`). Rodam na CI pelo workflow `backend-deno-unit.yml` (sem Supabase, em paralelo à API) e localmente com:
+Testes `Deno.test` de funções puras (parsing, extração, cálculo, validação) que ficam **ao lado do código** das Edge Functions (`investimentos/*.test.ts`, `entrada_email/emailEntrada.test.ts`, `crons/handlers.test.ts`). **Não** entram no Jest (que só enxerga `tests/`). Rodam na CI pelo workflow `backend-deno-unit.yml` (sem Supabase, em paralelo à API) e localmente com:
 
 ```bash
 cd supabase/functions
-deno test --allow-env --allow-read --no-check investimentos/ entrada_email/
+deno test --allow-env --allow-read --no-check investimentos/ entrada_email/ crons/
 ```
 
 Teste novo de função pura de Edge Function vai nesta pasta, não em `tests/`.
@@ -483,18 +484,18 @@ SEC_CONTACT_EMAIL=...    # contato exigido pela SEC/EDGAR — definir_secret_sec
 POLYGON_API_KEY=...      # dividendos em USD
 BRAPI_TOKEN=...          # opcional
 
-# Backup do banco (GitHub Actions → /investimentos/cron-report)
-BACKUP_REPORT_SECRET=... # secret próprio de POST /investimentos/cron-report; o MESMO valor vai
+# Disparo manual do backup (botão em /admin/crons → POST /crons/backup-disparar)
+GITHUB_DISPATCH_TOKEN=... # fine-grained PAT, SÓ este repo, permissão Actions: Read and write — definir_secret_github_backup.bat
+# GITHUB_REPO=owner/repo  # opcional (padrão djalmaACJr/ArquitetoDeValor)
+
+# Backup do banco (GitHub Actions → /crons/report)
+BACKUP_REPORT_SECRET=... # secret próprio de POST /crons/report; o MESMO valor vai
                          # como secret do repositório no GitHub. Ver "Backup do banco" em ARCHITECTURE.md
 ```
 
 ### `.env` da raiz do repo (script `npm run publish:ota` — NUNCA em `FrontEnd/.env`)
 
 ```env
-# Disparo manual do backup (botão em /admin/crons → POST /investimentos/backup-disparar)
-GITHUB_DISPATCH_TOKEN=... # fine-grained PAT, SÓ este repo, permissão Actions: Read and write — definir_secret_github_backup.bat
-# GITHUB_REPO=owner/repo  # opcional (padrão djalmaACJr/ArquitetoDeValor)
-
 SUPABASE_URL=...
 SUPABASE_SERVICE_ROLE_KEY=...          # Dashboard > Project Settings > API — sobe a release pro Storage/tabela, bypassa RLS
 CAPGO_UPDATER_PRIVATE_KEY=...          # assina/cifra o bundle (E2E v2). Gere com: npx @capgo/cli key create

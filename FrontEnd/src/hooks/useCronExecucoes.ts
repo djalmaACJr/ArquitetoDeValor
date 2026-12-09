@@ -31,7 +31,7 @@ export function useCronExecucoes(enabled = true) {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.cronExecucoes(uid),
     queryFn: async (): Promise<CronExecucao[]> => {
-      const res = await apiFetch<CronExecucao[]>('/investimentos/cron-execucoes')
+      const res = await apiFetch<CronExecucao[]>('/crons/execucoes')
       if (!res.ok) throw new Error(res.erro ?? 'Erro ao carregar execuções')
       return res.dados ?? []
     },
@@ -44,15 +44,15 @@ export function useCronExecucoes(enabled = true) {
    *  `simular`, só conta quantas seriam apagadas, sem apagar nada. */
   const limparAntigas = async (dias: number, simular = false) => {
     const res = await apiMutate<LimpezaCron>(
-      `/investimentos/cron-execucoes?dias=${dias}${simular ? '&simular=true' : ''}`, 'DELETE',
+      `/crons/execucoes?dias=${dias}${simular ? '&simular=true' : ''}`, 'DELETE',
     )
     if (res.ok && !simular) await qc.invalidateQueries({ queryKey: qk.cronExecucoes(uid) })
     return res
   }
 
   /** Pede ao servidor pra rodar o workflow de backup no GitHub agora. O resultado (sucesso/erro)
-   *  chega depois, por /admin/crons — o próprio workflow relata via cron-report. */
-  const dispararBackup = () => apiMutate<{ disparado: boolean }>('/investimentos/backup-disparar', 'POST')
+   *  chega depois, por /admin/crons — o próprio workflow relata via crons/report. */
+  const dispararBackup = () => apiMutate<{ disparado: boolean }>('/crons/backup-disparar', 'POST')
 
   return { execucoes: data ?? [], loading: isLoading, erro: error, recarregar: refetch, limparAntigas, dispararBackup }
 }

@@ -137,7 +137,7 @@ jobs:
         if: success()
         run: |
           DURACAO=$(( $(date +%s%3N) - INICIO_MS ))
-          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/investimentos/cron-report" \
+          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
             -H "Content-Type: application/json" \
             -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
             -d "{\"job_nome\":\"backup-db\",\"status\":\"sucesso\",\"duracao_ms\":${DURACAO},\"resumo\":{\"arquivo\":\"${ARQUIVO}\",\"tamanho_bytes\":${TAMANHO_BYTES}}}"
@@ -146,7 +146,7 @@ jobs:
         if: failure()
         run: |
           DURACAO=$(( $(date +%s%3N) - INICIO_MS ))
-          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/investimentos/cron-report" \
+          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
             -H "Content-Type: application/json" \
             -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
             -d "{\"job_nome\":\"backup-db\",\"status\":\"erro\",\"duracao_ms\":${DURACAO},\"erro\":\"Workflow backup-db falhou — ver https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \

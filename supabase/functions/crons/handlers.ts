@@ -1,19 +1,21 @@
-// supabase/functions/investimentos/admin.ts
+// supabase/functions/crons/handlers.ts
 // Rotas admin-only. A proteção de verdade é a RLS de cron_execucoes (só
 // libera SELECT pra usuarios.admin = true) — este handler só formata a
 // resposta; um usuário não-admin recebe { dados: [] } (RLS filtra tudo),
 // nunca um 403 que revelasse a existência de dados.
 import { json, erro, autenticarCron, registrarExecucaoCron } from "../_shared/utils.ts";
 import { logRequest, logError } from "../_shared/logger.ts";
-import { Db } from "./shared.ts";
+import { db } from "../_shared/utils.ts";
 
-// GET /investimentos/cron-execucoes — histórico das últimas execuções dos
+export type Db = ReturnType<typeof db>;
+
+// GET /crons/execucoes — histórico das últimas execuções dos
 // 4 cron jobs do sistema (dividendos-diario, dividendos-br-diario,
 // snapshot-diario, rendimento-cripto-diario). Ver cron_execucoes na
 // migration 20260806000002 — nasceu da auditoria 2026-08-06 (cron ficou
 // 19 dias falhando sem nenhum sinal visível em lugar nenhum).
 export async function rotaCronExecucoes(c: Db, m: string, userId: string, params = new URLSearchParams()) {
-  // DELETE /investimentos/cron-execucoes?dias=30[&simular=true] — limpeza manual do histórico
+  // DELETE /crons/execucoes?dias=30[&simular=true] — limpeza manual do histórico
   // (botão "Limpar logs antigos" em /admin/crons). Quem manda é a RPC fn_limpar_cron_execucoes:
   // exige usuarios.admin e RECUSA período < 30 dias (regra "nunca apagar menos de 1 mês" no
   // banco, não só na tela). simular=true só conta quantas seriam apagadas.
@@ -23,10 +25,10 @@ export async function rotaCronExecucoes(c: Db, m: string, userId: string, params
       return erro("dias deve ser um inteiro ≥ 30 — não é possível limpar execuções com menos de 30 dias", 400);
     }
     const simular = params.get("simular") === "true";
-    logRequest("DELETE", "/investimentos/cron-execucoes", { userId, dias, simular });
+    logRequest("DELETE", "/crons/execucoes", { userId, dias, simular });
     const { data, error } = await c.rpc("fn_limpar_cron_execucoes", { p_dias: dias, p_simular: simular });
     if (error) {
-      logError("cron-execucoes (limpar)", error);
+      logError("crons/execucoes (limpar)", error);
       if (/ACESSO_NEGADO/.test(error.message)) return erro("Acesso restrito a administradores", 403);
       if (/PERIODO_MINIMO/.test(error.message)) return erro(error.message, 400);
       return erro("Erro ao limpar execuções");
@@ -34,18 +36,18 @@ export async function rotaCronExecucoes(c: Db, m: string, userId: string, params
     return json({ dados: { removidas: Number(data) || 0, simulado: simular, dias } });
   }
   if (m !== "GET") return erro("Método não permitido", 405);
-  logRequest("GET", "/investimentos/cron-execucoes", { userId });
+  logRequest("GET", "/crons/execucoes", { userId });
 
   const { data, error } = await c.from("cron_execucoes")
     .select("id, job_nome, status, resumo, erro, duracao_ms, executado_em")
     .order("executado_em", { ascending: false })
     .limit(100);
-  if (error) { logError("cron-execucoes", error); return erro("Erro ao buscar execuções"); }
+  if (error) { logError("crons/execucoes", error); return erro("Erro ao buscar execuções"); }
 
   return json({ dados: data ?? [] });
 }
 
-// POST /investimentos/cron-report — ingestão de execução de cron job que roda
+// POST /crons/report — ingestão de execução de cron job que roda
 // FORA do Supabase (GitHub Actions), autenticada pelo mesmo mecanismo x-cron-secret
 // dos outros crons (nome do secret próprio: BACKUP_REPORT_SECRET). Usada pelos
 // workflows backup-db.yml e backup-restore-test.yml pra registrar sucesso/erro do
@@ -83,15 +85,15 @@ export async function rotaCronReport(req: Request): Promise<Response> {
   const duracaoMs = Number.isFinite(corpo.duracao_ms) ? Number(corpo.duracao_ms) : 0;
   const erroMsg = typeof corpo.erro === "string" ? corpo.erro.slice(0, ERRO_MAX_CHARS) : null;
 
-  logRequest("POST", "/investimentos/cron-report", { jobNome, status });
+  logRequest("POST", "/crons/report", { jobNome, status });
   await registrarExecucaoCron(jobNome, status, corpo.resumo ?? null, erroMsg, duracaoMs);
   return json({ dados: { ok: true } });
 }
 
 // ── Disparo manual do backup (botão em /admin/crons) ─────────────────────────
-// POST /investimentos/backup-disparar — pede ao GitHub pra rodar o workflow
+// POST /crons/backup-disparar — pede ao GitHub pra rodar o workflow
 // backup-db.yml agora (workflow_dispatch). O backup em si roda no GitHub; a tela
-// acompanha o resultado em /admin/crons (o workflow relata via cron-report).
+// acompanha o resultado em /admin/crons (o workflow relata via crons/report).
 //
 // Segurança: admin-only checado AQUI (usuarios.admin lido com o JWT do próprio
 // chamador — RLS deixa cada um ler só a própria linha) porque, diferente das
@@ -124,7 +126,7 @@ export async function rotaBackupDisparar(c: Db, m: string, userId: string): Prom
   }
   const repo = Deno.env.get("GITHUB_REPO") ?? GITHUB_REPO_PADRAO;
   const base = `${GITHUB_API}/repos/${repo}/actions/workflows/${WORKFLOW_BACKUP}`;
-  logRequest("POST", "/investimentos/backup-disparar", { userId, repo });
+  logRequest("POST", "/crons/backup-disparar", { userId, repo });
 
   try {
     // Já tem backup rodando/na fila? Evita empilhar disparos (e custo de minutos de CI).

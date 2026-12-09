@@ -30,7 +30,7 @@
 //   noticias.ts           — /noticias (RSS do Google Notícias pela carteira)
 // ============================================================
 import "@supabase/functions-js/edge-runtime.d.ts";
-import { erro, db, autenticar, corsPreFlight, executarComLogDeCron, resolverContexto } from "../_shared/utils.ts";
+import { erro, db, autenticar, corsPreFlight, resolverContexto } from "../_shared/utils.ts";
 import { comOrigem } from "../_shared/utils.ts";
 import { logError } from "../_shared/logger.ts";
 
@@ -41,26 +41,21 @@ import { rotaPtax, sincronizarPtaxResposta, rotaIndices, sincronizarIndicesRespo
 import {
   rotaDividendos, rotaDividendosBuscarBr, rotaDividendosBuscarUsd,
   rotaDividendosBackfillRate, rotaDividendosDiagnostico, rotaAssociarExtratoMassa,
-  rotaTiposDividendo, rotaDividendosCron, rotaDividendosCronBr,
-  rotaCupomTesouroCron, rotaCupomTesouroBuscar,
+  rotaTiposDividendo, rotaCupomTesouroBuscar,
 } from "./dividendos.ts";
-import { rotaHistorico, rotaSnapshotAuto, rotaSnapshotBackfill, rotaSnapshotCron } from "./snapshot.ts";
-import { rotaRendimentoCripto, rotaRendimentoCriptoCron } from "./rendimento-cripto.ts";
-import { rotaFatosRelevantesCron } from "./fatosRelevantes.ts";
-import { rotaRelatoriosFiiCron, rotaRelatoriosFii } from "./relatoriosFii.ts";
+import { rotaHistorico, rotaSnapshotAuto, rotaSnapshotBackfill } from "./snapshot.ts";
+import { rotaRendimentoCripto } from "./rendimento-cripto.ts";
+import { rotaRelatoriosFii } from "./relatoriosFii.ts";
 import { rotaAssembleiasFii } from "./assembleiasFii.ts";
 import { rotaEmailEntrada } from "./emailEntrada.ts";
 import { rotaAlertasFii } from "./alertasFii.ts";
 import { rotaPrazos } from "./prazosAcao.ts";
-import { rotaCvmFiiCron } from "./cvm.ts";
-import { rotaCvmAcoesCron } from "./cvmAcoes.ts";
-import { rotaAnunciosProventosCron, rotaAnunciosProventos } from "./anunciosProventos.ts";
+import { rotaAnunciosProventos } from "./anunciosProventos.ts";
 import { rotaChatMentor } from "./chatMentor.ts";
 import {
   rotaMigrarConta, rotaImportar, rotaAtualizarAtivos, rotaNormalizarTesouro, rotaRestaurar,
 } from "./import-export.ts";
 import { dashboard, ranking } from "./dashboard.ts";
-import { rotaCronExecucoes, rotaCronReport, rotaBackupDisparar } from "./admin.ts";
 import { rotaIndicadores } from "./indicadores.ts";
 import { rotaNoticias } from "./noticias.ts";
 import { rotaNoticiasIA } from "./noticiasIA.ts";
@@ -74,96 +69,10 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
   const recurso = idxBase >= 0 ? (partes[idxBase + 1] ?? "") : "";
   const m       = req.method;
 
-  // Job do servidor: autentica por secret (header x-cron-secret), sem JWT
-  // de usuário. Tratado ANTES de autenticar() por isso.
-  //
-  // Todos os crons abaixo passam por executarComLogDeCron(), que grava
-  // sucesso/erro + duração em arqvalor.cron_execucoes (tela /admin/crons).
-  // Nasceu da auditoria 2026-08-06: dividendos-diario ficou 19 dias
-  // falhando sem NENHUM sinal visível — ver comentário na migration
-  // 20260806000002_cron_execucoes.sql.
-  if (recurso === "snapshot-cron") {
-    try { return await executarComLogDeCron("snapshot-diario", () => rotaSnapshotCron(req, m)); }
-    catch (e) { logError("Handler snapshot-cron", e); return erro("Erro interno", 500); }
-  }
-
-  // Job do servidor: provisiona proventos de ativos em USD (Polygon.io).
-  // Também sem JWT — protegido pelo x-cron-secret.
-  if (recurso === "dividendos-cron") {
-    try { return await executarComLogDeCron("dividendos-diario", () => rotaDividendosCron(req, m)); }
-    catch (e) { logError("Handler dividendos-cron", e); return erro("Erro interno", 500); }
-  }
-
-  // Job do servidor: provisiona proventos de ativos em BRL (ACOES/ETF/FII)
-  // a partir dos dados públicos da B3. Sem JWT — protegido pelo x-cron-secret.
-  if (recurso === "dividendos-cron-br") {
-    try { return await executarComLogDeCron("dividendos-br-diario", () => rotaDividendosCronBr(req, m)); }
-    catch (e) { logError("Handler dividendos-cron-br", e); return erro("Erro interno", 500); }
-  }
-
-  // Job do servidor: materializa o rendimento (yield) das criptos como
-  // operações RENDIMENTO p/ todos os usuários. Sem JWT — x-cron-secret.
-  if (recurso === "rendimento-cripto-cron") {
-    try { return await executarComLogDeCron("rendimento-cripto-diario", () => rotaRendimentoCriptoCron(req, m)); }
-    catch (e) { logError("Handler rendimento-cripto-cron", e); return erro("Erro interno", 500); }
-  }
-
-  // Job do servidor: provisiona pagamento de cupom semestral do Tesouro
-  // Direto (Tesouro Transparente/STN). Sem JWT — x-cron-secret. Só futuro
-  // (sem janela retroativa) — ver comentário em provisionarCupomTesouro.
-  if (recurso === "cupom-tesouro-cron") {
-    try { return await executarComLogDeCron("cupom-tesouro-diario", () => rotaCupomTesouroCron(req, m)); }
-    catch (e) { logError("Handler cupom-tesouro-cron", e); return erro("Erro interno", 500); }
-  }
-
-  // Job do servidor: cacheia Fatos Relevantes/Comunicados de FIIs
-  // (Fundos.NET/B3) usados como contexto factual na avaliação por
-  // mentores de IA. Sem JWT — x-cron-secret. Ver fatosRelevantes.ts.
-  if (recurso === "fatos-relevantes-cron") {
-    try { return await executarComLogDeCron("fatos-relevantes-diario", () => rotaFatosRelevantesCron(req, m)); }
-    catch (e) { logError("Handler fatos-relevantes-cron", e); return erro("Erro interno", 500); }
-  }
-
-  // Job do servidor: relatórios gerenciais de FIIs (Fundos.NET) + análise por
-  // IA para quem ligou a análise automática. Sem JWT — x-cron-secret.
-  if (recurso === "relatorios-fii-cron") {
-    try { return await executarComLogDeCron("relatorios-fii-diario", () => rotaRelatoriosFiiCron(req, m)); }
-    catch (e) { logError("Handler relatorios-fii-cron", e); return erro("Erro interno", 500); }
-  }
-
-  // Job do servidor: Valor Patrimonial por cota (VP) de FIIs a partir do
-  // Informe Mensal da CVM (dado público oficial, sem chave) — alimenta o
-  // indicador P/VP. Sem JWT — x-cron-secret. Ver cvm.ts.
-  if (recurso === "cvm-fii-cron") {
-    try { return await executarComLogDeCron("cvm-fii-semanal", () => rotaCvmFiiCron(req, m)); }
-    catch (e) { logError("Handler cvm-fii-cron", e); return erro("Erro interno", 500); }
-  }
-
-  // Job do servidor: LPA/VPA de Ações a partir da DFP (Patrimônio Líquido +
-  // Lucro Líquido do último exercício anual) e da FCA (nº de ações — ponte
-  // ticker→CNPJ) da CVM — alimenta o Valor Justo (Graham). Sem JWT —
-  // x-cron-secret. Mensal (não semanal): dataset maior e fundamentos mudam
-  // no máximo por trimestre/ano. Ver cvmAcoes.ts.
-  if (recurso === "cvm-acoes-cron") {
-    try { return await executarComLogDeCron("cvm-acoes-mensal", () => rotaCvmAcoesCron(req, m)); }
-    catch (e) { logError("Handler cvm-acoes-cron", e); return erro("Erro interno", 500); }
-  }
-
-  // Job do servidor: lê anúncios de proventos de ações na CVM (IPE) e provisiona
-  // PROJECAO quando a extração é inequívoca — à frente do cadastro da B3.
-  // Sem JWT — x-cron-secret. Ver anunciosProventos.ts.
-  if (recurso === "anuncios-proventos-cron") {
-    try { return await executarComLogDeCron("anuncios-proventos-diario", () => rotaAnunciosProventosCron(req, m)); }
-    catch (e) { logError("Handler anuncios-proventos-cron", e); return erro("Erro interno", 500); }
-  }
-
-  // Ingestão de relato de cron que roda FORA do Supabase (GitHub Actions —
-  // backup diário + teste semanal de restore). Sem JWT — secret próprio
-  // (BACKUP_REPORT_SECRET), não o CRON_SECRET dos crons internos. Ver admin.ts.
-  if (recurso === "cron-report") {
-    try { return await rotaCronReport(req); }
-    catch (e) { logError("Handler cron-report", e); return erro("Erro interno", 500); }
-  }
+  // Os crons do servidor (snapshot, dividendos, cripto, tesouro, CVM, relatórios…)
+  // NÃO passam mais por aqui: o roteamento + executarComLogDeCron vivem na
+  // Edge Function "crons" (../crons/index.ts), que importa as rotas deste
+  // domínio. Aqui ficam só as rotas de usuário (JWT).
 
   const auth = await autenticar(req);
   if (auth instanceof Response) return auth;
@@ -179,8 +88,8 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
   // dividendos-buscar-*, cupom-tesouro-buscar, backfill-rate, diagnóstico,
   // associar-extrato-massa, rendimento-cripto, chat-mentor) ficam de fora de
   // propósito — nunca honram X-Contexto-User-Id, sempre operam sob o próprio
-  // usuário autenticado, mesmo dentro do espaço de um dono. cron-execucoes
-  // é admin-only, nunca de agregado.
+  // usuário autenticado, mesmo dentro do espaço de um dono.
+  // (Rotas admin de cron vivem na função própria "crons".)
   try {
     switch (recurso) {
       case "ativos": {
@@ -291,8 +200,6 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
         return await ranking(c, url.searchParams, ctx.userId);
       }
       case "busca-externa":   return m === "GET" ? await buscaExterna(url.searchParams) : erro("Método não permitido", 405);
-      case "cron-execucoes":  return await rotaCronExecucoes(c, m, userId, url.searchParams);
-      case "backup-disparar": return await rotaBackupDisparar(c, m, userId);
       case "indicadores": {
         const ctx = m === "GET"
           ? await resolverContexto(req, c, userId, ["INVESTIMENTOS"])

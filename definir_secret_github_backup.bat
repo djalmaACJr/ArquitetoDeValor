@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal enabledelayedexpansion
 
 rem Define o secret GITHUB_DISPATCH_TOKEN nas Edge Functions do Supabase.
-rem Ele permite o botao "Fazer backup agora" em /admin/crons: a funcao `investimentos`
+rem Ele permite o botao "Fazer backup agora" em /admin/crons: a funcao `crons`
 rem pede ao GitHub pra rodar o workflow backup-db.yml (workflow_dispatch).
 rem
 rem Crie o token em GitHub > Settings > Developer settings > Personal access tokens >

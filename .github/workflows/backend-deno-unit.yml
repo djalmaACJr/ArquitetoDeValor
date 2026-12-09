@@ -1,7 +1,7 @@
 name: Backend — Testes unitários (Deno)
 
 # Os testes `*.test.ts` que ficam AO LADO do código das Edge Functions
-# (supabase/functions/investimentos/*.test.ts, entrada_email/*.test.ts) usam
+# (supabase/functions/investimentos/*.test.ts, entrada_email/*.test.ts, crons/*.test.ts) usam
 # `Deno.test` e funções puras — sem rede e sem Supabase. Até 12/2026 nenhum
 # workflow os executava (o Jest só enxerga tests/), então uma regressão em
 # parsing/extração/cálculo só aparecia em produção.
@@ -42,4 +42,4 @@ jobs:
       # --no-check: evita baixar/checar tipos de imports remotos (jsr/npm) só
       # pra testar lógica pura; o tipo já é conferido no deploy das funções.
       - name: Rodar testes
-        run: deno test --allow-env --allow-read --no-check investimentos/ entrada_email/
+        run: deno test --allow-env --allow-read --no-check investimentos/ entrada_email/ crons/
