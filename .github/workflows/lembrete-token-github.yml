@@ -1,0 +1,55 @@
+name: Lembrete — renovar token do disparo de backup
+
+# O botão "Fazer backup agora" (/admin/crons) usa o secret GITHUB_DISPATCH_TOKEN
+# do Supabase, um fine-grained PAT com validade de 90 dias. Este workflow lê a
+# data de vencimento em .github/token-github-dispatch-validade.txt e, a partir de
+# 14 dias antes, abre UMA issue de lembrete (o GitHub avisa o dono por e-mail).
+# Faltando 3 dias e depois de vencido, comenta na mesma issue.
+#
+# Ao renovar o token: atualize a data no arquivo acima e feche a issue.
+
+on:
+  schedule:
+    - cron: '0 12 * * *' # diário, 12:00 UTC (09h BRT)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  lembrete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verificar validade e abrir/atualizar a issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          VALIDADE=$(tr -d '[:space:]' < .github/token-github-dispatch-validade.txt)
+          dias=$(( ( $(date -u -d "$VALIDADE" +%s) - $(date -u -d "$(date -u +%F)" +%s) ) / 86400 ))
+          echo "Token vence em $VALIDADE ($dias dias)"
+          if [ "$dias" -gt 14 ]; then exit 0; fi
+
+          TITULO="Renovar o token GITHUB_DISPATCH_TOKEN (vence em $VALIDADE)"
+          gh label create lembrete-token --color FBCA04 --description "Renovação de token" --repo "$REPO" 2>/dev/null || true
+          ABERTA=$(gh issue list --repo "$REPO" --label lembrete-token --state open --json number --jq '.[0].number // empty')
+
+          CORPO=$(cat <<TXT
+          O token que permite o botão **Fazer backup agora** em /admin/crons vence em **$VALIDADE**.
+
+          Para renovar:
+          1. GitHub → Settings → Developer settings → Fine-grained tokens → gere um novo (90 dias; repositório **ArquitetoDeValor**; **Actions: Read and write**).
+          2. Rode \`definir_secret_github_backup.bat\` e cole o novo valor.
+          3. Atualize a data em \`.github/token-github-dispatch-validade.txt\` e feche esta issue.
+          TXT
+          )
+
+          if [ -z "$ABERTA" ]; then
+            gh issue create --repo "$REPO" --label lembrete-token --title "$TITULO" --body "$CORPO"
+          elif [ "$dias" -le 3 ]; then
+            gh issue comment "$ABERTA" --repo "$REPO" --body "⚠️ Faltam $dias dia(s) (ou já venceu) — renove o token."
+          fi
