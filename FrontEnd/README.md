@@ -169,6 +169,12 @@ Inventário completo em [`CLAUDE.md`](../CLAUDE.md) › "📁 Estrutura relevant
 - Calculadoras em Ferramentas (renda fixa, atualização monetária, comparadores, financeira, antecipação, HP-12C)
 - Conta conjunta: convite por e-mail com permissões por módulo e por conta
 
+### Previsão, Previsto x Realizado, IR, notificações e voz
+- Previsão de caixa (`/previsao`) e Previsto x Realizado (`/previsto-realizado`, exporta Excel)
+- Imposto de Renda (`/investimentos/imposto-renda`)
+- Notificações em Perfil (Web Push via `public/sw.js`; locais no Android)
+- Lançamento por voz (só no app Android)
+
 ### Importação de fatura
 - Upload de PDF (Nubank/C6/Inter/Itaú/MercadoPago/genérico) → parse → sessão de revisão com matching automático → confirmação em massa
 

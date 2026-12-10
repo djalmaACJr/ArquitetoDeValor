@@ -161,6 +161,12 @@ function formDeLanc(l: Lancamento, todasParcelas?: Lancamento[]): FormState {
 }
 
 // ── Props ──────────────────────────────────────────────────────
+/** Campos já preenchidos de um lançamento novo (ex.: ditado por voz). */
+export interface ValoresIniciais {
+  tipo: 'RECEITA' | 'DESPESA'; valor: number | null; descricao: string; data: string
+  contaId: string | null; categoriaId: string | null
+}
+
 interface DrawerLancamentoProps {
   lancamentoId?:       string | null
   lancamento?:         Lancamento | null
@@ -170,6 +176,7 @@ interface DrawerLancamentoProps {
   contaIdInicial?:     string | null
   categoriaIdInicial?: string | null
   mesInicial?:         string | null   // "YYYY-MM" — usa este mês/ano na data padrão
+  valoresIniciais?:    ValoresIniciais | null
   onFechar:            () => void
   onSalvo?:            (savedId?: string) => void
   onExcluido?:         () => void
@@ -192,7 +199,7 @@ function dataPadrao(mes?: string | null): string {
 // ── Componente ─────────────────────────────────────────────────
 export default function DrawerLancamento({
   lancamentoId, lancamento: lancamentoProp, novoLancamento, tipoInicial,
-  todasParcelas, contaIdInicial, categoriaIdInicial, mesInicial,
+  todasParcelas, contaIdInicial, categoriaIdInicial, mesInicial, valoresIniciais,
   onFechar, onSalvo, onExcluido,
 }: DrawerLancamentoProps) {
   const { contas }     = useContas()
@@ -303,6 +310,14 @@ export default function DrawerLancamento({
         conta_id:     preserved?.conta_id ?? contaIdInicial ?? '',
         status:       preserved?.status   ?? 'PAGO',
         categoria_id: categoriaIdInicial ?? '',
+        ...(valoresIniciais ? {
+          data:         valoresIniciais.data,
+          descricao:    valoresIniciais.descricao,
+          valor:        valoresIniciais.valor ? valorParaMascara(valoresIniciais.valor) : '',
+          conta_id:     valoresIniciais.contaId ?? '',
+          categoria_id: valoresIniciais.categoriaId ?? '',
+          status:       (valoresIniciais.data > hojeLocal() ? 'PENDENTE' : 'PAGO') as StatusTx,
+        } : {}),
       })
       setEscopo('SOMENTE_ESTE'); setExpandindo(false); setQtdAdicional('3'); setCalcAberta(false)
       // Foco vai para o campo de Data (novo lançamento) e já abre o

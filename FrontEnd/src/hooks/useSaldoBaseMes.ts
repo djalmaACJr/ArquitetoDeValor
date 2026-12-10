@@ -21,7 +21,13 @@ import { log } from '../lib/logger'
 export type SaldoBaseMes = Record<string, number>
 
 export function useSaldoBaseMes(mes: string, ativo: boolean = true): SaldoBaseMes {
-  const [saldoBase, setSaldoBase] = useState<SaldoBaseMes>({})
+  return useSaldoBaseMesEstado(mes, ativo).saldo
+}
+
+/** Como `useSaldoBaseMes`, dizendo se o saldo já é o do mês e espaço atuais. */
+export function useSaldoBaseMesEstado(mes: string, ativo: boolean = true) {
+  const [estado, setEstado] = useState<{ chave: string; saldo: SaldoBaseMes; falhou: boolean }>(
+    { chave: '', saldo: EMPTY, falhou: false })
   const uid = useContextoUserId()
 
   useEffect(() => {
@@ -40,12 +46,16 @@ export function useSaldoBaseMes(mes: string, ativo: boolean = true): SaldoBaseMe
       })
       .then(({ data, error }) => {
         if (cancelado) return
-        if (error) { log('[useSaldoBaseMes] erro:', error); return }
+        if (error) {
+          log('[useSaldoBaseMes] erro:', error)
+          setEstado({ chave: `${uid}|${mes}`, saldo: EMPTY, falhou: true })
+          return
+        }
         const mapa: SaldoBaseMes = {}
         ;(data as { conta_id: string; saldo: number }[] ?? []).forEach(r => {
           mapa[r.conta_id] = r.saldo
         })
-        setSaldoBase(mapa)
+        setEstado({ chave: `${uid}|${mes}`, saldo: mapa, falhou: false })
       })
 
     return () => { cancelado = true }
@@ -53,7 +63,8 @@ export function useSaldoBaseMes(mes: string, ativo: boolean = true): SaldoBaseMe
 
   // Quando o hook é desativado (ex.: filtro de conta muda no Extrato),
   // descartamos o saldo retornado ao chamador, sem precisar setar estado.
-  return ativo ? saldoBase : EMPTY
+  const atual = estado.chave === `${uid}|${mes}`
+  return { saldo: ativo ? estado.saldo : EMPTY, pronto: atual, falhou: atual && estado.falhou }
 }
 
 const EMPTY: SaldoBaseMes = Object.freeze({}) as SaldoBaseMes

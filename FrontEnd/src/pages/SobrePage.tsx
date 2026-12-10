@@ -3,7 +3,7 @@ import {
   LayoutDashboard, List, CreditCard, Tag, Target, ArrowLeftRight,
   FileText, GitCompare, Repeat2, TrendingUp, Bell, Bot, Sparkles,
   ShieldCheck, HelpCircle, Heart, Wallet,
-  ChevronDown, ChevronRight,
+  ChevronDown, ChevronRight, CalendarClock, Landmark,
 } from 'lucide-react'
 import { APP_VERSION, getVersionInfo } from '../config/version'
 
@@ -29,6 +29,19 @@ const fmtDataVersao = (iso: string) => iso.split('-').reverse().join('/')
 const DATA_INICIO_PROJETO = '2026-04-05'
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
+  {
+    versao: '10.1',
+    data:   '2026-12-10',
+    titulo: 'Imposto estimado na simulação e séries recorrentes',
+    icone:  <FileText size={16} />,
+    itens: [
+      { t: '🧮 Imposto estimado na venda', d: 'no detalhe do ativo, ao simular uma venda de ações, FIIs, ETFs, cripto ou ativos no exterior, o sistema mostra o lucro, o imposto estimado (considerando a isenção mensal quando ela existe) e o valor líquido.' },
+      { t: '🏦 Simular resgate na renda fixa', d: 'novo quadro em Renda Fixa e Tesouro Direto: informe o valor e veja o rendimento, o IOF, o IR regressivo e quanto você recebe líquido.' },
+      { t: '📦 Quadro de cotas', d: 'a quantidade de cotas (ou ações, ou moedas) agora aparece ao lado do preço médio.' },
+      { t: '🔁 Parcelas sem surpresa', d: 'ao editar "este e os próximos", o sistema informa em qual parcela você está e não deixa reduzir a quantidade abaixo dela. Mudar só o valor ou a quantidade também não move mais as datas.' },
+      { t: '↔️ Transferência recorrente completa', d: 'agora dá para mudar quantidade de parcelas, frequência, datas e contas de uma série de transferências, sempre mantendo os dois lados juntos.' },
+    ],
+  },
   {
     versao: '10.0.2',
     data:   '2026-12-09',
@@ -457,6 +470,9 @@ const RECURSOS: Recurso[] = [
   { icon: <Repeat2 size={18} />,         titulo: 'Gastos recorrentes', texto: 'Detecção automática de assinaturas e mensalidades, com alertas de reajuste.' },
   { icon: <TrendingUp size={18} />,      titulo: 'Projeção',   texto: 'Simulação do patrimônio futuro com juros compostos e cortes de despesa.' },
   { icon: <Bell size={18} />,            titulo: 'Lembretes',  texto: 'Alertas vinculáveis a lançamentos futuros, integrados ao calendário.' },
+  { icon: <CalendarClock size={18} />,   titulo: 'Previsão de caixa', texto: 'Saldo futuro das contas e comparação entre o previsto e o realizado.' },
+  { icon: <Bell size={18} />,            titulo: 'Notificações', texto: 'Avisos de vencimentos e Data COM no navegador ou no app, e lançamento por voz no Android.' },
+  { icon: <Landmark size={18} />,        titulo: 'Imposto de Renda', texto: 'Apoio à declaração dos investimentos: vendas, DARF, bens e proventos.' },
   { icon: <FileText size={18} />,        titulo: 'Import/Export', texto: 'Importação e exportação em Excel, backup e importação de faturas em PDF.' },
   { icon: <Wallet size={18} />,          titulo: 'Calculadoras', texto: 'Renda fixa, atualização monetária, à vista × parcelado, alugar × comprar, financeira e HP-12C.' },
   { icon: <ShieldCheck size={18} />,     titulo: 'Compartilhamento', texto: 'Conta conjunta: convide alguém e escolha módulos, contas e leitura ou edição.' },
@@ -586,7 +602,8 @@ export default function SobrePage() {
         <p className="text-[14px] leading-relaxed" style={{ color: '#8b92a8' }}>
           Seus dados são isolados por usuário com Row Level Security no banco — cada conta enxerga apenas
           o que é seu. A sessão expira por inatividade, protegendo o acesso em computadores compartilhados; no
-          app Android ela também é encerrada ao fechar o app.
+          app Android ela também é encerrada ao fechar o app. As notificações são opcionais e mostram nomes de contas
+          e valores na tela do aparelho; o botão Sair e o botão do Perfil param os avisos naquele aparelho.
         </p>
       </section>
 
@@ -608,14 +625,15 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (10.1.0) */}
+        {/* Detalhe das novidades desta versão (11.0.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🧮 Imposto estimado na venda', d: 'no detalhe do ativo, ao simular uma venda de ações, FIIs, ETFs, cripto ou ativos no exterior, o sistema mostra o lucro, o imposto estimado (considerando a isenção mensal quando ela existe) e o valor líquido.' },
-            { t: '🏦 Simular resgate na renda fixa', d: 'novo quadro em Renda Fixa e Tesouro Direto: informe o valor e veja o rendimento, o IOF, o IR regressivo e quanto você recebe líquido.' },
-            { t: '📦 Quadro de cotas', d: 'a quantidade de cotas (ou ações, ou moedas) agora aparece ao lado do preço médio.' },
-            { t: '🔁 Parcelas sem surpresa', d: 'ao editar "este e os próximos", o sistema informa em qual parcela você está e não deixa reduzir a quantidade abaixo dela. Mudar só o valor ou a quantidade também não move mais as datas.' },
-            { t: '↔️ Transferência recorrente completa', d: 'agora dá para mudar quantidade de parcelas, frequência, datas e contas de uma série de transferências, sempre mantendo os dois lados juntos.' },
+            { t: '🔔 Notificações', d: 'avisos às 9h de contas que vencem no dia, vencimento da fatura e Data COM, no navegador ou no app. Ligue no Perfil e escolha quais quer receber.' },
+            { t: '📈 Previsão de caixa', d: 'veja quanto terá em conta de 1 a 12 meses à frente, escolhendo as contas por tipo, com alerta do primeiro dia no vermelho.' },
+            { t: '⚖️ Previsto x Realizado', d: 'compare o que foi projetado com o que foi pago ou recebido, por categoria ou lançamento, e exporte para Excel.' },
+            { t: '🦁 Imposto de Renda', d: 'apoio à declaração dos investimentos: apuração mensal das vendas, DARF, bens e direitos e proventos do ano.' },
+            { t: '🎙️ Lançamento por voz', d: 'no app Android, toque no microfone, fale o gasto e revise antes de salvar. O botão pode ser arrastado.' },
+            { t: '🗂️ Relatórios na sua ordem', d: 'use “Mudar ordem” no menu Relatórios para organizar os itens.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

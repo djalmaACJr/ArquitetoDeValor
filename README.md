@@ -414,6 +414,10 @@ Configure os seguintes **Secrets** no repositório (`Settings → Secrets and va
 
 ## Funcionalidades
 
+- **Previsão de caixa** e **Previsto x Realizado** (com exportação Excel)
+- **Imposto de Renda**: apoio à declaração dos investimentos
+- **Notificações** no navegador e no app, e **lançamento por voz** no Android
+
 - **Contas** — CRUD de contas bancárias, cartões, investimentos e carteira. Campos de dia de fechamento e pagamento para cartões. Saldo calculado dinamicamente.
 - **Categorias** — CRUD hierárquico (pai → filho). Categoria "Transferências" protegida (não pode ser excluída nem editada além de cor/ícone).
 - **Lançamentos** — Receitas e despesas com suporte a recorrência (diária, semanal, mensal, anual). Escopos de edição: somente este, este e seguintes, todos. Antecipação de parcelas.

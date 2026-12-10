@@ -40,4 +40,10 @@
          funciona nos aparelhos mais antigos suportados. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <!-- Comando por voz: o app precisa enxergar o reconhecedor de fala do aparelho (Android 11+). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 </manifest>

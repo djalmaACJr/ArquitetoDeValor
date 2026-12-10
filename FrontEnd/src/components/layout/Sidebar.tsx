@@ -4,7 +4,7 @@ import {
   LayoutDashboard, List, CreditCard, Tag, Target,
   ArrowLeftRight, FileText, Moon, Sun, LogOut,
   ChevronLeft, ChevronRight, ChevronDown, Settings, GitCompare, Repeat2, TrendingUp, X,
-  Receipt, Calculator, Newspaper,
+  Receipt, Calculator, CalendarClock, Newspaper, Scale, ArrowUp, ArrowDown, ArrowUpDown,
 } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuth } from '../../hooks/useAuth'
@@ -12,6 +12,7 @@ import { useUsuarioPerfil } from '../../hooks/useUsuarioPerfil'
 import AppVersion from '../ui/AppVersion'
 import ContagemLogout from '../ui/ContagemLogout'
 import SeletorEspaco from '../ui/SeletorEspaco'
+import { useOrdemMenu } from '../../hooks/useOrdemMenu'
 import { useModulosLiberados } from '../../hooks/useModulosLiberados'
 import type { ModuloAgregado } from '../../hooks/useAgregados'
 
@@ -100,6 +101,8 @@ const navRelatorios: NavItem[] = [ // todo o grupo exige EXTRATO
       { to: '/progressao',   icon: <TrendingUp size={13}/>, label: 'Progressão Anual' },
       { to: '/assinaturas',  icon: <Repeat2 size={13}/>,    label: 'Gastos Recorrentes' },
       { to: '/projecao',     icon: <TrendingUp size={13}/>, label: 'Projeção de Economia' },
+      { to: '/previsao',     icon: <CalendarClock size={13}/>, label: 'Previsão de caixa' },
+      { to: '/previsto-realizado', icon: <Scale size={13}/>, label: 'Previsto x Realizado' },
     ],
   },
 ]
@@ -123,8 +126,13 @@ const navFerramentas: NavItem[] = [
 // tempo (então só passar de raspão não abre nada).
 const HOVER_DELAY_MS = 300
 
-function NavExpandable({ item, collapsed }: { item: NavItem & { children: NavChild[] }; collapsed: boolean }) {
+function NavExpandable({ item, collapsed, onMover }: {
+  item: NavItem & { children: NavChild[] }; collapsed: boolean
+  /** Presente = o usuário pode mudar a ordem dos filhos. */
+  onMover?: (to: string, delta: -1 | 1) => void
+}) {
   const { pathname } = useLocation()
+  const [ordenando, setOrdenando] = useState(false)
   const anyActive = item.children.some(c => pathname === c.to || pathname.startsWith(c.to + '/'))
   const [open, setOpen] = useState(anyActive)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -140,7 +148,7 @@ function NavExpandable({ item, collapsed }: { item: NavItem & { children: NavChi
   }
   const handleLeave = () => {
     cancelarTimer()
-    setOpen(anyActive)
+    if (!ordenando) setOpen(anyActive)
   }
 
   if (collapsed) {
@@ -233,7 +241,20 @@ function NavExpandable({ item, collapsed }: { item: NavItem & { children: NavChi
       </div>
       {open && (
         <div className="ml-3 border-l border-blue-400/15 pl-2 mb-1">
-          {item.children.map(child => (
+          {ordenando && onMover && item.children.map((child, i) => (
+            <div key={child.to} className="flex items-center gap-1 px-2 py-[3px] text-[15px] text-white/70">
+              <span className="flex-1 min-w-0 leading-tight">{child.label}</span>
+              <button type="button" aria-label={`Subir ${child.label}`} disabled={i === 0} onClick={() => onMover(child.to, -1)}
+                className="p-1.5 rounded border border-white/10 hover:bg-white/5 disabled:opacity-30">
+                <ArrowUp size={12}/>
+              </button>
+              <button type="button" aria-label={`Descer ${child.label}`} disabled={i === item.children.length - 1} onClick={() => onMover(child.to, 1)}
+                className="p-1.5 rounded border border-white/10 hover:bg-white/5 disabled:opacity-30">
+                <ArrowDown size={12}/>
+              </button>
+            </div>
+          ))}
+          {!ordenando && item.children.map(child => (
             <NavLink
               key={child.to}
               to={child.to}
@@ -250,13 +271,21 @@ function NavExpandable({ item, collapsed }: { item: NavItem & { children: NavChi
               <span className="flex-1">{child.label}</span>
             </NavLink>
           ))}
+          {onMover && (
+            <button type="button" onClick={() => setOrdenando(v => !v)}
+              className="flex items-center gap-2 px-2 py-[5px] text-[13px] text-blue-400/70 hover:text-blue-300">
+              <ArrowUpDown size={12}/> {ordenando ? 'Concluir' : 'Mudar ordem'}
+            </button>
+          )}
         </div>
       )}
     </div>
   )
 }
 
-function NavGroup({ label, items, collapsed }: { label: string; items: NavItem[]; collapsed: boolean }) {
+function NavGroup({ label, items, collapsed, onMover }: {
+  label: string; items: NavItem[]; collapsed: boolean; onMover?: (to: string, delta: -1 | 1) => void
+}) {
   return (
     <div className="mb-2">
       {!collapsed && (
@@ -264,7 +293,7 @@ function NavGroup({ label, items, collapsed }: { label: string; items: NavItem[]
       )}
       {items.map(item =>
         item.children && item.children.length > 0 ? (
-          <NavExpandable key={item.to} item={item as NavItem & { children: NavChild[] }} collapsed={collapsed} />
+          <NavExpandable key={item.to} item={item as NavItem & { children: NavChild[] }} collapsed={collapsed} onMover={onMover} />
         ) : (
           <NavLink
             key={item.to}
@@ -312,6 +341,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(false)
   const liberados = useModulosLiberados()
+  const relatorios = useOrdemMenu('arqvalor:menu-relatorios', navRelatorios[0].children ?? [])
   const navPrincipalVisivel = navPrincipal.filter(i => !liberados || !i.modulo || liberados.has(i.modulo))
 
   // Fallback final pra UI nunca exibir vazio enquanto o fetch resolve
@@ -422,7 +452,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
       <div className="h-px bg-blue-400/15 my-2" />
       {(!liberados || liberados.has('EXTRATO')) && (
         <>
-          <NavGroup label="Relatórios"  items={navRelatorios}  collapsed={colapsado} />
+          <NavGroup label="Relatórios"  collapsed={colapsado} onMover={relatorios.mover}
+            items={[{ ...navRelatorios[0], children: relatorios.ordenados }]} />
           <div className="h-px bg-blue-400/15 my-2" />
         </>
       )}

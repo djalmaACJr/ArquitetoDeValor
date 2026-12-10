@@ -639,6 +639,14 @@ Nenhuma dessas páginas deve ganhar tabela/migration própria sem necessidade re
 
 ---
 
+## 🔔 Notificações, previsão, previsto x realizado e IR (v11.0.0)
+
+- **Avisos**: contas que vencem no dia, vencimento da fatura do cartão e Data COM de ativos; cada tipo pode ser desligado por aparelho. Só dados do próprio usuário.
+- **Previsão de caixa**: parte do saldo até o fim do mês anterior e aplica os lançamentos registrados; transferência entre contas selecionadas se anula.
+- **Previsto x Realizado**: só entram lançamentos que nasceram como Projeção (`valor_projetado`); em aberto fica fora da diferença; transferências saem; parcela antecipada não é previsão (vai para "pago sem projeção").
+- **Imposto de Renda** (apoio): custo médio por ativo; ações/ETF 15% (ações isentas até R$ 20 mil de vendas no mês), FII 20%, cripto 15% (isenta até R$ 35 mil), exterior 15% anual; DARF abaixo de R$ 10 acumula. Troca de ativo leva o custo; saída por valor diferente do custo (liquidação) é venda. Não trata day trade, IRRF, come-cotas nem bonificações.
+- **Voz** (Android): preenche o formulário, o usuário revisa e salva; nunca sugere a categoria de transferência.
+
 ## 📥 Importação de transações (XLSX/CSV)
 
 ### Detecção automática de transferências
