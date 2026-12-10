@@ -43,6 +43,14 @@ describe("montarRelatorioIR", () => {
     expect(r.meses).toEqual([]);
     expect(r.bens.map((b) => [b.ticker, b.quantidade, b.custo])).toEqual([["NOVO3", 5, 1000]]);
   });
+  it("CA-DIR07 — liquidação por valor diferente do custo apura o ganho", () => {
+    const r = rel([
+      op("COMPRA", "2027-01-01", 500, 100),
+      op("VENDA", "2027-03-01", 500, 160, { idPar: "p1" }),
+      op("COMPRA", "2027-03-01", 10, 3000, { idPar: "p1", ativoId: "B", ticker: "NOVO3" }),
+    ]);
+    expect(r.meses[0]).toMatchObject({ acoes: { vendas: 80000, resultado: 30000 }, darfRendaVariavel: 4500 });
+  });
   it("CA-DIR06 — exterior é anual a 15% e proventos somam por tipo e ativo", () => {
     const usd = { ativoId: "U", ticker: "VOO", tipoAtivo: "ETF" as const, exterior: true };
     const r = montarRelatorioIR(

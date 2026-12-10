@@ -38,7 +38,8 @@ export default function BotaoVoz() {
       const f = interpretarComando(frase, ativas, hojeLocal())
       // Conta e categoria pelo padrão já aprendido do Assistente.
       const sugestao = f.descricao
-        ? (await buscarSugestoes(f.descricao).catch(() => []))[0]
+        // Transferência não: a categoria é protegida e exige o par.
+        ? (await buscarSugestoes(f.descricao).catch(() => [])).find((s) => !s.is_transferencia)
         : undefined
       setValores({
         tipo: f.tipo, valor: f.valor, descricao: f.descricao, data: f.data,

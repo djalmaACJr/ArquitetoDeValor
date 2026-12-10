@@ -28,12 +28,14 @@ import { useAutoLogout } from '../../hooks/useAutoLogout'
 import { useSincronizarObjetivosDiario } from '../../hooks/useObjetivos'
 import { useAuth } from '../../hooks/useAuth'
 import { mesAtual } from '../../lib/utils'
+import { sincronizarNotificacoes } from '../../lib/notificacoes'
 import { setEscondeMascotePorScroll } from '../../lib/scrollMascote'
 
 export default function AppLayout() {
   const qc = useQueryClient()
   const { session } = useAuth()
   const uid = session?.user?.id ?? null
+  useEffect(() => { if (uid) void sincronizarNotificacoes(uid).catch(() => {}) }, [uid])
   const mainRef = useRef<HTMLElement>(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const location = useLocation()

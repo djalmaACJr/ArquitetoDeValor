@@ -1,4 +1,6 @@
 // Previsto × realizado: quanto foi projetado e quanto foi pago, com a diferença.
+import TutorialTour from '../components/ui/TutorialTour'
+import { TUTORIAL_PREVISTO } from '../lib/tutoriaisPaginas'
 import { Fragment, useMemo, useState } from 'react'
 import { ChevronRight, Download } from 'lucide-react'
 import { useQueries } from '@tanstack/react-query'
@@ -266,6 +268,7 @@ export default function PrevistoRealizadoPage() {
           <Tabela titulo="Receitas" secao={receitas} maiorEhBom tolerancia={tolerancia} />
         </>
       )}
+      <TutorialTour pageKey="previsto-v1" passos={TUTORIAL_PREVISTO} />
     </div>
   )
 }

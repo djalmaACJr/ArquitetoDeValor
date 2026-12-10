@@ -64,6 +64,7 @@ export default function CardNotificacoes() {
         Avisos às 9h, só sobre o que você marcar.
         {nativo ? ' No app, os avisos são preparados com os dados da última vez em que ele foi aberto.'
           : ' Chegam mesmo com a aba fechada.'}
+        {' '}Para pará-los neste aparelho, desligue aqui ou use o botão Sair.
       </p>
       {suportado
         ? <Toggle checked={ativo} onChange={(v) => { if (!salvando) void mudar(v) }} label="Receber notificações neste aparelho" />

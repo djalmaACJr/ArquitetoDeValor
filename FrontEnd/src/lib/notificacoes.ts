@@ -95,6 +95,28 @@ export async function desligarNotificacoes(uid: string): Promise<void> {
   await sub.unsubscribe()
 }
 
+/** Para os avisos neste aparelho sem esquecer a escolha (logout pelo botão Sair). */
+export async function suspenderNotificacoes(): Promise<void> {
+  if (!notificacoesSuportadas()) return
+  if (nativo()) { await agendarNoAparelho([]); return }
+  const reg = await navigator.serviceWorker.getRegistration()
+  const sub = await reg?.pushManager.getSubscription()
+  if (!sub) return
+  await apiMutate('/notificacoes', 'DELETE', { endpoint: sub.endpoint })
+  await sub.unsubscribe()
+}
+
+/** Navegador, após o login: a inscrição passa a ser de quem entrou — ou deixa de existir. */
+export async function sincronizarNotificacoes(uid: string): Promise<void> {
+  if (nativo() || !notificacoesSuportadas()) return // no app, o AgendadorNotificacoes cuida disso
+  if (!notificacoesLigadas(uid)) {
+    const reg = await navigator.serviceWorker.getRegistration()
+    await (await reg?.pushManager.getSubscription())?.unsubscribe()
+    return
+  }
+  if (Notification.permission === 'granted') await ligarNotificacoes(uid)
+}
+
 /** Android: troca tudo o que estava agendado pelos avisos informados. */
 export async function agendarNoAparelho(avisos: Aviso[]): Promise<void> {
   if (!nativo() || !notificacoesSuportadas()) return

@@ -8,7 +8,7 @@ const l = (extra: Partial<LancamentoPR>): LancamentoPR => ({
 });
 
 describe("compararPrevistoRealizado", () => {
-  it("CA-PRV01 — soma pagos por categoria; em aberto fica fora da diferença", () => {
+  it("CA-PRR01 — soma pagos por categoria; em aberto fica fora da diferença", () => {
     const r = compararPrevistoRealizado([
       l({ valor: 120.1, valor_projetado: 100 }), l({ valor: 50.2, valor_projetado: 60 }),
       l({ valor: 80, status: "PROJECAO" }),
@@ -17,12 +17,19 @@ describe("compararPrevistoRealizado", () => {
     expect(r.linhas[0].itens.map((i) => i.pago)).toEqual([120.1, 50.2, null]);
     expect(r.total).toEqual({ projetado: 160, pago: 170.3, diferenca: 10.3, emAberto: 80 });
   });
-  it("CA-PRV02 — pago sem projeção é informado à parte; transferência e outro tipo saem", () => {
+  it("CA-PRR02 — pago sem projeção é informado à parte; transferência e outro tipo saem", () => {
     const r = compararPrevistoRealizado([
       l({ valor: 40 }), l({ status: "PENDENTE" }), l({ valor_projetado: 10, id_par_transferencia: "p" }),
       l({ valor_projetado: 10, tipo: "RECEITA" }),
     ], "DESPESA", "lancamento");
     expect(r.linhas).toEqual([]);
     expect(r.pagoSemProjecao).toBe(40);
+  });
+  it("CA-PRR03 — parcela antecipada fica fora da comparação", () => {
+    const r = compararPrevistoRealizado([
+      l({ valor: 1000, valor_projetado: 100, tipo_recorrencia: "PARCELA" }),
+    ], "DESPESA", "categoria");
+    expect(r.linhas).toEqual([]);
+    expect(r.pagoSemProjecao).toBe(1000);
   });
 });

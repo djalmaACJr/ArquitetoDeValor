@@ -518,6 +518,14 @@ Convite a um e-mail **sem cadastro** carrega o token em `raw_user_meta_data` do 
 
 ---
 
+### 🔔 Notificações (v11.0.0)
+
+- **Tabela `push_inscricoes`** (`20261212000001`): uma linha por navegador (`endpoint` único, chaves, `tipos`). RLS do dono; escrita só pela RPC `fn_registrar_push` (`SECURITY DEFINER`, exige `auth.uid()`; transfere o endpoint para quem ativou por último). Fora do backup e da trilha de auditoria: é vínculo com o aparelho.
+- **API** `GET`/`POST`/`DELETE /notificacoes`. **Cron** `notificacoes-diario` (`0 12 * * *` = 09h BRT) → `POST /crons/notificacoes-cron`: envia os avisos do dia, remove inscrições 404/410 e responde 500 se todos os envios falharem.
+- **Navegador**: `public/sw.js` (sem cache). Após o login, `sincronizarNotificacoes` refaz a inscrição de quem está com a opção ligada ou remove a de outro usuário. O botão Sair suspende os avisos; o logout por inatividade não.
+- **Android**: notificações locais agendadas para 21 dias a cada abertura do app.
+- Secrets: `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` (`definir_secrets_vapid.bat`).
+
 ### 📱 Tabela — Releases OTA (Android)
 
 Migrations: `20260730000001_app_releases.sql` (criação), `20260731000001_app_releases_session_key.sql` (coluna `session_key`) — ambas ainda pendentes na raiz de `supabase/migrations/`, ver seção Migrations.

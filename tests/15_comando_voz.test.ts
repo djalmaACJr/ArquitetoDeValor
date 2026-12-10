@@ -18,6 +18,10 @@ describe("interpretarComando", () => {
     expect(ler("despesa de 12 reais e 5 centavos padaria")).toMatchObject({ valor: 12.05, descricao: "Padaria" });
     expect(ler("gastei 2 mil reais com oficina")).toMatchObject({ valor: 2000, descricao: "Oficina" });
   });
+  it("CA-VOZ05 — milhar com centenas e número antes do preço", () => {
+    expect(ler("gastei 2 mil e 500 reais no carro")).toMatchObject({ valor: 2500, descricao: "Carro" });
+    expect(ler("comprei 2 pizzas por 80 reais")).toMatchObject({ valor: 80, descricao: "2 pizzas" });
+  });
   it("CA-VOZ04 — dia do mês e frase sem valor", () => {
     expect(ler("aluguel 900 dia 20")).toMatchObject({ valor: 900, descricao: "Aluguel", data: "2027-03-20" });
     expect(ler("cinema hoje")).toMatchObject({ valor: null, descricao: "Cinema" });

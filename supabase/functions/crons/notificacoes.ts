@@ -5,6 +5,7 @@ import webpush from "npm:web-push@3.6.7";
 import { autenticarCron, dbAdmin, erro, hojeBR, json } from "../_shared/utils.ts";
 import { logError } from "../_shared/logger.ts";
 import { montarAvisos } from "../_shared/avisos.ts";
+import { endpointValido } from "../notificacoes/destino.ts";
 
 interface Inscricao { user_id: string; endpoint: string; p256dh: string; auth: string; tipos: string[] }
 
@@ -27,6 +28,8 @@ export async function rotaNotificacoesCron(req: Request, m: string): Promise<Res
 
   const porUsuario = new Map<string, Inscricao[]>();
   for (const i of (inscricoes ?? []) as Inscricao[]) {
+    // A RPC pode ser chamada direto pelo PostgREST: revalida o destino antes do POST.
+    if (!endpointValido(i.endpoint)) continue;
     porUsuario.set(i.user_id, [...(porUsuario.get(i.user_id) ?? []), i]);
   }
 
@@ -74,5 +77,7 @@ export async function rotaNotificacoesCron(req: Request, m: string): Promise<Res
       }
     }
   }
+  // Tudo falhando (ex.: chaves VAPID inválidas) precisa aparecer como erro no painel.
+  if (falhas > 0 && enviados === 0) return erro(`Nenhum aviso enviado (${falhas} falha(s))`, 500)
   return json({ usuarios: porUsuario.size, enviados, removidos, falhas });
 }

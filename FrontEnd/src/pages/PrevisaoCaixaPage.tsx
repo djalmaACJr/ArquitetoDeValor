@@ -1,4 +1,6 @@
 // Previsão de caixa: saldo projetado dia a dia com os lançamentos já registrados.
+import TutorialTour from '../components/ui/TutorialTour'
+import { TUTORIAL_PREVISAO } from '../lib/tutoriaisPaginas'
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useQueries } from '@tanstack/react-query'
@@ -8,7 +10,7 @@ import {
 } from 'chart.js'
 import { fetchTransacoesMes, TRANSACOES_MES_STALE } from '../hooks/useLancamentos'
 import { useContas } from '../hooks/useContas'
-import { useSaldoBaseMes } from '../hooks/useSaldoBaseMes'
+import { useSaldoBaseMesEstado } from '../hooks/useSaldoBaseMes'
 import { useContextoUserId } from '../hooks/useEspacoAtivo'
 import { useRegistrarContextoIA } from '../context/ContextoIAContext'
 import { qk } from '../lib/queryKeys'
@@ -82,11 +84,11 @@ export default function PrevisaoCaixaPage() {
       enabled: !!uid,
     })),
   })
-  const saldoBase = useSaldoBaseMes(mes)
+  const { saldo: saldoBase, pronto: saldoPronto, falhou: saldoFalhou } = useSaldoBaseMesEstado(mes)
 
   const carregando = carregandoContas || consultas.some((q) => q.isLoading)
-    || (ativas.length > 0 && Object.keys(saldoBase).length === 0)
-  const falhou = consultas.some((q) => q.isError)
+    || !saldoPronto
+  const falhou = saldoFalhou || consultas.some((q) => q.isError)
 
   const previsao = carregando || falhou ? null : preverCaixa({
     saldoBase, contaIds: ids, hoje, fim,
@@ -277,6 +279,7 @@ export default function PrevisaoCaixaPage() {
           </p>
         </>
       )}
+      <TutorialTour pageKey="previsao-v1" passos={TUTORIAL_PREVISAO} />
     </div>
   )
 }

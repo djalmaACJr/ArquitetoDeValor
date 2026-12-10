@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { supabase } from '../lib/supabase'
+import { suspenderNotificacoes } from '../lib/notificacoes'
 import type { Session } from '@supabase/supabase-js'
 
 // Store módulo-level compartilhado entre TODAS as chamadas de useAuth(): antes,
@@ -41,7 +42,15 @@ export function useAuth() {
   const signIn = (email: string, password: string) =>
     supabase.auth.signInWithPassword({ email, password })
 
-  const signOut = () => supabase.auth.signOut()
+  // Sair pelo botão também para os avisos neste aparelho (o logout por
+  // inatividade não passa por aqui: lá eles continuam chegando ao dono).
+  const signOut = async () => {
+    await Promise.race([
+      suspenderNotificacoes().catch(() => {}),
+      new Promise((fim) => setTimeout(fim, 3000)),
+    ])
+    return supabase.auth.signOut()
+  }
 
   return { session, loading, signIn, signOut }
 }

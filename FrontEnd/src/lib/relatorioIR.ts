@@ -65,6 +65,8 @@ export function montarRelatorioIR(
       || a.criadoEm.localeCompare(b.criadoEm))
 
   // Transferência dentro do mesmo ativo (troca de conta) não muda nada.
+  const custoRecebido = new Map<string, number>() // custo que entrou no outro lado do par
+  for (const o of ordenadas) if (o.idPar && !ehSaida(o)) custoRecebido.set(o.idPar, o.custo)
   const ativosDoPar = new Map<string, Set<string>>()
   for (const o of ordenadas) {
     if (!o.idPar) continue
@@ -115,7 +117,9 @@ export function montarRelatorioIR(
     s.qtd -= qtd
     s.custo -= custoSaida
     if (s.qtd <= 1e-8) { s.qtd = 0; s.custo = 0 }
-    if (o.idPar || RENDA_FIXA.has(o.tipoAtivo)) continue // sem ganho a apurar aqui
+    // Troca de ativo leva o custo (sem ganho); com valor de saída diferente é liquidação (venda).
+    const troca = !!o.idPar && Math.abs(o.valor - (custoRecebido.get(o.idPar) ?? o.valor)) <= 0.01
+    if (troca || RENDA_FIXA.has(o.tipoAtivo)) continue // sem ganho a apurar aqui
 
     const resultado = o.valor - custoSaida
     if (o.exterior) {

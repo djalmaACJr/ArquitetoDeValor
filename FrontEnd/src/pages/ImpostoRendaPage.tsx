@@ -1,4 +1,6 @@
 // Relatório de apoio ao Imposto de Renda, a partir das operações e proventos.
+import TutorialTour from '../components/ui/TutorialTour'
+import { TUTORIAL_IMPOSTO_RENDA } from '../lib/tutoriaisPaginas'
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import InvestimentosNav from '../components/ui/InvestimentosNav'
@@ -187,6 +189,7 @@ export default function ImpostoRendaPage() {
           </>
         )}
       </div>
+      <TutorialTour pageKey="imposto-renda-v1" passos={TUTORIAL_IMPOSTO_RENDA} />
     </div>
   )
 }

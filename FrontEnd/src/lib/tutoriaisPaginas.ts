@@ -990,3 +990,80 @@ export const TUTORIAL_NOTICIAS: PassoTutorial[] = [
     seletor: '[data-tutorial="noticias-atualizar"]',
   },
 ]
+
+export const TUTORIAL_PREVISAO: PassoTutorial[] = [
+  {
+    titulo: 'Previsão de caixa',
+    texto: 'Mostra quanto você terá em conta nos próximos meses, pelos lançamentos já registrados.',
+    seletor: '',
+    flutuante: true,
+  },
+  {
+    titulo: 'Horizonte',
+    texto: 'Escolha até onde projetar: de 1 a 12 meses.',
+    seletor: '[data-tutorial="previsao-horizonte"]',
+  },
+  {
+    titulo: 'Contas',
+    texto: 'Toque em um tipo para ver as contas e marcar quais entram na previsão. A escolha fica salva.',
+    seletor: '[data-tutorial="previsao-contas"]',
+  },
+  {
+    titulo: 'Resumo',
+    texto: 'Saldo de hoje, saldo no fim do período e o menor saldo previsto.',
+    seletor: '[data-tutorial="previsao-resumo"]',
+  },
+  {
+    titulo: 'Evolução do saldo',
+    texto: 'Toque em um dia do gráfico para ir até ele na lista.',
+    seletor: '[data-tutorial="previsao-grafico"]',
+  },
+  {
+    titulo: 'Movimentos',
+    texto: 'Os lançamentos de cada dia, mês a mês, com o saldo resultante.',
+    seletor: '[data-tutorial="previsao-lista"]',
+  },
+]
+
+export const TUTORIAL_PREVISTO: PassoTutorial[] = [
+  {
+    titulo: 'Previsto x Realizado',
+    texto: 'Compara o valor projetado com o que foi pago ou recebido. Só entram lançamentos que nasceram como Projeção.',
+    seletor: '',
+    flutuante: true,
+  },
+  {
+    titulo: 'Filtros',
+    texto: 'Escolha o mês final e o período, agrupe por categoria ou lançamento, ignore diferenças pequenas e exporte para Excel. Toque em uma categoria para ver os meses e em um mês para ver os lançamentos.',
+    seletor: '[data-tutorial="previsto-filtros"]',
+  },
+]
+
+export const TUTORIAL_IMPOSTO_RENDA: PassoTutorial[] = [
+  {
+    titulo: 'Imposto de Renda',
+    texto: 'Apoio ao preenchimento da declaração a partir das suas operações. Não é apuração oficial.',
+    seletor: '',
+    flutuante: true,
+  },
+  {
+    titulo: 'Ano',
+    texto: 'Escolha o ano que quer consultar.',
+    seletor: '[data-tutorial="ir-ano"]',
+  },
+  {
+    titulo: 'Apuração mensal',
+    texto: 'Lucro ou prejuízo das vendas por mês, prejuízo compensado e o valor de cada DARF.',
+    seletor: '[data-tutorial="ir-apuracao"]',
+  },
+  {
+    titulo: 'Bens e direitos',
+    texto: 'Posições pelo custo de aquisição no fim do ano anterior e do ano escolhido.',
+    seletor: '[data-tutorial="ir-bens"]',
+  },
+  {
+    titulo: 'Proventos',
+    texto: 'Total recebido no ano por tipo e ativo.',
+    seletor: '[data-tutorial="ir-proventos"]',
+  },
+]

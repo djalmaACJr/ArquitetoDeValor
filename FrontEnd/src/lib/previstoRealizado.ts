@@ -9,6 +9,7 @@ export interface LancamentoPR {
   valor: number
   tipo: 'RECEITA' | 'DESPESA'
   status: 'PAGO' | 'PENDENTE' | 'PROJECAO'
+  tipo_recorrencia?: string | null
   valor_projetado: number | null
   id_par_transferencia?: string | null
   categoria_nome?: string | null
@@ -55,7 +56,10 @@ export function compararPrevistoRealizado(
   for (const l of lancamentos) {
     if (l.tipo !== tipo || l.id_par_transferencia) continue
     const pago = l.status === 'PAGO'
-    const original = l.valor_projetado != null ? Number(l.valor_projetado)
+    // Parcela antecipada: `valor_projetado` é o valor unitário, não uma previsão.
+    const antecipada = l.tipo_recorrencia === 'PARCELA' && l.valor_projetado != null
+      && Number(l.valor) > Number(l.valor_projetado)
+    const original = antecipada ? null : l.valor_projetado != null ? Number(l.valor_projetado)
       : l.status === 'PROJECAO' ? Number(l.valor) : null
     if (original === null) {
       if (pago) pagoSemProjecao += Number(l.valor)
