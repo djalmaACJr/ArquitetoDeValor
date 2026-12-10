@@ -11,7 +11,8 @@
 //  • tudo é "melhor esforço": qualquer falha só é logada, NUNCA derruba a suíte;
 //  • lançamentos e objetivos só são apagados quando TODOS os da conta batem com os padrões de
 //    teste (se aparecer um lançamento "de verdade", nada é apagado e o motivo é logado);
-//  • contas só as de nome "AGR-ATV-…"; vínculos de agregado só os já encerrados/recusados ou
+//  • contas só as de nome "AGR-…" (prefixo comum a todas as contas que os testes de agregados
+//    criam: AGR-ATV, AGR-OBJ, AGR-INV, AGR-Liberada, AGR-NaoLiberada, AGR-W); vínculos de agregado só os já encerrados/recusados ou
 //    com e-mail @example.com; usuários do Auth só `jest-rls-*` / `e2e-seletor-*` `@example.com` com mais de 1 h
 //    (nunca o de uma rodada em andamento);
 //  • SUPABASE_SERVICE_ROLE_KEY é opcional: sem ela (caso da CI) a limpeza usa só o login da conta de
@@ -32,6 +33,7 @@ export interface ResumoLimpeza {
   contas: number;
   agregados: number;
   usuariosTemp: number;
+  ocultarValores: boolean;
   pulado?: string;
 }
 
@@ -50,7 +52,7 @@ export async function limparLixoDeExecucoesInterrompidas(
   log: (msg: string) => void = (m) => console.log(m),
   opcoes: { simular?: boolean } = {},
 ): Promise<ResumoLimpeza> {
-  const resumo: ResumoLimpeza = { lancamentos: 0, objetivos: 0, contas: 0, agregados: 0, usuariosTemp: 0 };
+  const resumo: ResumoLimpeza = { lancamentos: 0, objetivos: 0, contas: 0, agregados: 0, usuariosTemp: 0, ocultarValores: false };
   const rotulo = "[limpeza prévia]";
   const simular = opcoes.simular === true;
   if (process.env.LIMPEZA_PREVIA === "0") { resumo.pulado = "desligada (LIMPEZA_PREVIA=0)"; log(`${rotulo} ${resumo.pulado}`); return resumo; }
@@ -112,19 +114,26 @@ export async function limparLixoDeExecucoesInterrompidas(
       else { resumo.objetivos = await limpar("objetivos"); log(`${rotulo} ${resumo.objetivos} objetivos apagados`); }
     } catch (e) { log(`${rotulo} objetivos: ${(e as Error).message}`); }
 
-    // 3) Contas "AGR-ATV-…" (testes de agregados) — depois dos lançamentos, senão o banco bloqueia
+    // 3) Contas "AGR-…" (testes de agregados: AGR-ATV, AGR-OBJ, AGR-INV, AGR-Liberada,
+    // AGR-NaoLiberada, AGR-W) — depois dos lançamentos, senão o banco bloqueia.
+    // Achado real dez/2026: o padrão era só "AGR-ATV-%", então contas "AGR-OBJ-…" de uma
+    // rodada interrompida de 13_agregados.test.ts (beforeAll cria 2 contas "AGR-OBJ-Liberada"/
+    // "AGR-OBJ-Fora" para os testes de Objetivos compartilhados) nunca eram varridas — foi o
+    // que causou os 3 falsos-negativos de E2E-CT07/DB03/REL07 ("Ocultar valores" não encontrado)
+    // na CI da versão 10.0.1: 2 contas extras acumuladas mudaram o layout o bastante pra
+    // confundir o seletor do Playwright.
     try {
-      const { data: contas, error } = await banco.from("contas").select("id").eq("user_id", uid).like("nome", "AGR-ATV-%");
+      const { data: contas, error } = await banco.from("contas").select("id").eq("user_id", uid).like("nome", "AGR-%");
       if (error) throw new Error(error.message);
       const ids = (contas ?? []).map((c) => c.id as string);
-      if (ids.length > 0 && simular) { resumo.contas = ids.length; log(`${rotulo} [simulação] apagaria ${ids.length} contas AGR-ATV`); }
+      if (ids.length > 0 && simular) { resumo.contas = ids.length; log(`${rotulo} [simulação] apagaria ${ids.length} contas AGR-*`); }
       else if (ids.length > 0) {
         for (let i = 0; i < ids.length; i += 50) {
           const { error: eDel, count } = await banco.from("contas").delete({ count: "exact" }).in("id", ids.slice(i, i + 50));
           if (eDel) throw new Error(eDel.message);
           resumo.contas += count ?? 0;
         }
-        log(`${rotulo} ${resumo.contas} contas AGR-ATV apagadas`);
+        log(`${rotulo} ${resumo.contas} contas AGR-* apagadas`);
       }
     } catch (e) { log(`${rotulo} contas: ${(e as Error).message}`); }
 
@@ -164,6 +173,22 @@ export async function limparLixoDeExecucoesInterrompidas(
         if (resumo.usuariosTemp > 0) log(`${rotulo} ${resumo.usuariosTemp} usuários temporários removidos`);
       }
     } catch (e) { log(`${rotulo} usuários temporários: ${(e as Error).message}`); }
+
+    // 6) "Ocultar valores" (usuarios.ocultar_valores) — toggle global que os testes E2E-CT07/
+    // DB03/REL07 ligam e desligam (useOcultarValores.ts): se o teste falhar ANTES do clique que
+    // restaura, o valor fica travado em `true` pro resto da conta de teste. Achado real dez/2026:
+    // foi essa trava (não as contas AGR-OBJ, já corrigidas) que manteve os mesmos 3 testes
+    // falhando em DUAS rodadas de CI seguidas da versão 10.0.1 — toda página carregava o botão
+    // já como "Mostrar" em vez de "Ocultar", e o regex /ocultar/i nunca encontrava nada. Sempre
+    // reseta para `false` (não é um padrão de nome pra filtrar, é 1 flag booleana por usuário).
+    try {
+      if (simular) { log(`${rotulo} [simulação] verificaria ocultar_valores`); }
+      else {
+        const { error: eUp } = await dbUsuario.from("usuarios").update({ ocultar_valores: false }).eq("id", uid);
+        if (eUp) throw new Error(eUp.message);
+        resumo.ocultarValores = true;
+      }
+    } catch (e) { log(`${rotulo} ocultar_valores: ${(e as Error).message}`); }
   } catch (e) {
     log(`${rotulo} abortada sem efeito nas suítes: ${(e as Error).message}`);
   }

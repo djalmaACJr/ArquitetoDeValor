@@ -31,8 +31,9 @@ function inferirParametrosRecorrencia(parcelas: Lancamento[]): {
     return { intervalo: 1, frequencia: 'MENSAL' }
   }
 
+  // Transferências trazem as duas pernas (mesma data): conta só a saída.
   // Ordenar por data
-  const ordenadas = parcelas.sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime())
+  const ordenadas = parcelas.filter(p => !(p.id_par_transferencia && p.tipo === 'RECEITA')).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime())
   
   // Calcular diferenças em dias entre parcelas consecutivas
   const diferencas: number[] = []
@@ -253,6 +254,8 @@ export default function DrawerLancamento({
   const descricaoRef         = useRef<HTMLInputElement>(null)
   const dataRef              = useRef<CampoDataHandle>(null)
   const ignorarFoco          = useRef(false)
+  // Usuário mexeu em "A cada"/"Frequência" na edição da série?
+  const frequenciaAlterada   = useRef(false)
   const criarNovoPreserved   = useRef<null | Pick<FormState, 'tipo' | 'data' | 'conta_id' | 'status'>>(null)
 
   function abrirCalc() { setCalcAberta(true) }
@@ -288,6 +291,7 @@ export default function DrawerLancamento({
   }
 
   useEffect(() => {
+    frequenciaAlterada.current = false
     if (novoLancamento) {
       const preserved = criarNovoPreserved.current
       criarNovoPreserved.current = null
@@ -534,7 +538,13 @@ export default function DrawerLancamento({
     if (editando?.id_recorrencia && escopo === 'ESTE_E_SEGUINTES') {
       const parcelasAtuais = editando.total_parcelas || 0
       const parcelasNovas = parseInt(form.total_parcelas) || 0
-      
+      const parcelaAtual  = editando.nr_parcela ?? 0
+
+      if (parcelasNovas < parcelaAtual) {
+        mostrarErro(`Você está editando a parcela ${parcelaAtual} — a quantidade de parcelas não pode ser menor que ${parcelaAtual}.`)
+        return
+      }
+
       if (parcelasAtuais !== parcelasNovas) {
         const mensagem = parcelasNovas < parcelasAtuais
           ? `Atenção: Você está reduzindo o número de parcelas de ${parcelasAtuais} para ${parcelasNovas}. As ${parcelasAtuais - parcelasNovas} últimas parcelas serão EXCLUÍDAS permanentemente. Deseja continuar?`
@@ -568,11 +578,22 @@ export default function DrawerLancamento({
           tipo_recorrencia:      form.tipo_recorrencia,
           intervalo_recorrencia: parseInt(form.intervalo_recorrencia) || 1,
         } : {}),
+        // Edição da série: quantidade sempre; frequência só se o usuário mexeu
+        // (senão o backend mantém as datas como estão).
+        ...(editando?.id_recorrencia && (escopo === 'ESTE_E_SEGUINTES' || expandindo) ? {
+          total_parcelas: expandindo
+            ? (editando.total_parcelas ?? 0) + (parseInt(qtdAdicional) || 1)
+            : parseInt(form.total_parcelas),
+          ...(frequenciaAlterada.current ? {
+            tipo_recorrencia:      form.tipo_recorrencia,
+            intervalo_recorrencia: parseInt(form.intervalo_recorrencia) || 1,
+          } : {}),
+        } : {}),
       }
       // Transferência recorrente respeita o escopo escolhido no seletor
       // (o backend aplica SOMENTE_ESTE por padrão quando omitido).
       const url = editando
-        ? `/transferencias/${editando.id_par_transferencia ?? editando.id}?escopo=${escopo}`
+        ? `/transferencias/${editando.id_par_transferencia ?? editando.id}?escopo=${expandindo ? 'ESTE_E_SEGUINTES' : escopo}`
         : '/transferencias'
       const res = await apiMutate(url, editando ? 'PUT' : 'POST', payload, editando ? undefined : headersIdempotencia)
       setSalvando(false)
@@ -655,10 +676,13 @@ export default function DrawerLancamento({
         tipo_recorrencia:      form.tipo_recorrencia,
         intervalo_recorrencia: parseInt(form.intervalo_recorrencia) || 1,
       } : {}),
-      // Para edição com ESTE_E_SEGUINTES (incluindo expansão): enviar nova frequência/intervalo/parcelas
+      // Para edição com ESTE_E_SEGUINTES (incluindo expansão): quantidade sempre;
+      // frequência só se o usuário mexeu (senão o backend mantém as datas).
       ...(editando && (escopo === 'ESTE_E_SEGUINTES' || expandindo) ? {
-        tipo_recorrencia:      form.tipo_recorrencia,
-        intervalo_recorrencia: parseInt(form.intervalo_recorrencia) || 1,
+        ...(frequenciaAlterada.current ? {
+          tipo_recorrencia:      form.tipo_recorrencia,
+          intervalo_recorrencia: parseInt(form.intervalo_recorrencia) || 1,
+        } : {}),
         total_parcelas:        expandindo
           ? (editando.total_parcelas ?? 0) + (parseInt(qtdAdicional) || 1)
           : parseInt(form.total_parcelas) || 2,
@@ -1231,7 +1255,7 @@ export default function DrawerLancamento({
                             <div className="w-20">
                               <p className="text-[14px] mb-1" style={{ color: '#8b92a8' }}>A cada</p>
                               <Input type="number" min="1" max="99" value={form.intervalo_recorrencia}
-                                onChange={e => set({ intervalo_recorrencia: e.target.value })} />
+                                onChange={e => { frequenciaAlterada.current = true; set({ intervalo_recorrencia: e.target.value }) }} />
                             </div>
                             <div className="flex-1">
                               <p className="text-[14px] mb-1" style={{ color: '#8b92a8' }}>
@@ -1241,7 +1265,7 @@ export default function DrawerLancamento({
                               </p>
                               <select
                                 value={form.tipo_recorrencia}
-                                onChange={e => set({ tipo_recorrencia: e.target.value })}
+                                onChange={e => { frequenciaAlterada.current = true; set({ tipo_recorrencia: e.target.value }) }}
                                 className="w-full bg-[#252d42] border border-white/10 rounded-lg px-3 py-2 text-[17px] outline-none focus:border-av-green transition-colors"
                                 style={{ color: '#e8eaf0' }}
                               >
@@ -1253,10 +1277,19 @@ export default function DrawerLancamento({
                             </div>
                             <div className="w-20">
                               <p className="text-[14px] mb-1" style={{ color: '#8b92a8' }}>Parcelas</p>
-                              <Input type="number" min="2" max="999" value={form.total_parcelas}
+                              <Input type="number" min={Math.max(2, editando.nr_parcela ?? 2)} max="999" value={form.total_parcelas}
                                 onChange={e => set({ total_parcelas: e.target.value })} />
                             </div>
                           </div>
+                          {(parseInt(form.total_parcelas) || 0) < (editando.nr_parcela ?? 0) ? (
+                            <p role="alert" className="text-[14px] mt-1.5" style={{ color: '#f87171' }}>
+                              Você está na parcela {editando.nr_parcela}: informe {editando.nr_parcela} ou mais.
+                            </p>
+                          ) : (
+                            <p className="text-[14px] mt-1.5" style={{ color: '#8b92a8' }}>
+                              Você está na parcela {editando.nr_parcela}: o mínimo é {editando.nr_parcela}.
+                            </p>
+                          )}
                       </div>
                     )}
 

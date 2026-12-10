@@ -382,6 +382,31 @@ describe("Transações — CA-TX01 a CA-TX30", () => {
     for (const id of restantes.map(t => t.id as string)) await limparTransacao(id).catch(() => {});
   });
 
+  test("CA-TX23b — PUT rejeita total_parcelas menor que a parcela editada (422)", async () => {
+    const { data: dRes } = await api("/transacoes", "POST", {
+      ...TX_VALIDA(),
+      data: dataFutura(1),
+      status: "PENDENTE",
+      total_parcelas: 5,
+      tipo_recorrencia: "MENSAL",
+      intervalo_recorrencia: 1,
+    }) as { status: number; data: Record<string, unknown> };
+    const ids = ((dRes as any).parcelas as any[]).map((p: any) => p.id as string);
+    const idRec = (dRes as any).id_recorrencia as string;
+
+    // Editando a 4ª parcela: 3 é menor que a posição atual
+    const { status } = await api(`/transacoes/${ids[3]}?escopo=ESTE_E_SEGUINTES`, "PUT", {
+      total_parcelas: 3,
+    });
+    expect(status).toBe(422);
+
+    const { data: txs } = await api(`/transacoes?id_recorrencia=${idRec}&per_page=200`) as { data: { dados: Record<string, unknown>[] } };
+    expect(txs.dados.length).toBe(5);
+    expect(txs.dados.every(t => t.total_parcelas === 5)).toBe(true);
+
+    for (const id of txs.dados.map(t => t.id as string)) await limparTransacao(id).catch(() => {});
+  });
+
   // ── CA-TX24 — Extensão de total_parcelas ──────────────────
   test("CA-TX24 — PUT escopo ESTE_E_SEGUINTES com total_parcelas maior cria novas parcelas", async () => {
     const { data: dRes } = await api("/transacoes", "POST", {

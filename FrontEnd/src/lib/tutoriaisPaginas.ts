@@ -402,7 +402,7 @@ export const TUTORIAL_EXTRATO: PassoTutorial[] = [
   },
   {
     titulo: 'Recorrência',
-    texto: 'Ative para criar uma série de lançamentos repetidos.\n\n• Parcelas — frequência + quantidade fixa (ex.: 12x mensal). Cada parcela tem valor individual; antecipar consolida as restantes na atual.\n• Projeção recorrente — série sem fim definido; novas ocorrências são geradas mês a mês com status Projeção até você pagá-las.\n\nAo editar uma série você escolhe: alterar só este, este e os próximos, ou todos.',
+    texto: 'Ative para criar uma série de lançamentos repetidos.\n\n• Parcelas — frequência + quantidade fixa (ex.: 12x mensal). Cada parcela tem valor individual; antecipar consolida as restantes na atual.\n• Projeção recorrente — série sem fim definido; novas ocorrências são geradas mês a mês com status Projeção até você pagá-las.\n\nAo editar uma série você escolhe: alterar só este, este e os próximos, ou todos. Em "este e os próximos", a quantidade de parcelas não pode ficar menor que a parcela que você está editando.',
     seletor: '[data-tutorial="drawer-recorrencia"]',
     posicao: 'esquerda',
     grupo: 'drawer',
@@ -764,7 +764,7 @@ export const TUTORIAL_INVESTIMENTOS_DETALHE: PassoTutorial[] = [
   },
   {
     titulo: 'Resumo do ativo',
-    texto: 'Valor de mercado, custo, ganho/prejuízo e total de dividendos recebidos. Para ativos em moeda estrangeira, o valor original em dólar aparece como referência.',
+    texto: 'Valor de mercado, custo, preço médio, quantidade de cotas, ganho/prejuízo e total de dividendos recebidos. Para ativos em moeda estrangeira, o valor original em dólar aparece como referência.',
     seletor: '[data-tutorial="detalhe-cards"]',
   },
   {
@@ -778,6 +778,12 @@ export const TUTORIAL_INVESTIMENTOS_DETALHE: PassoTutorial[] = [
     texto: 'A nota final do ativo, o consenso dos mentores, a nota de cada um e o histórico das avaliações já feitas — as mesmas da página Avaliações, aqui só deste ativo.',
     seletor: '[data-tutorial="detalhe-avaliacao-mentores"]',
     posicao: 'acima',
+  },
+  {
+    titulo: 'Simulações com imposto',
+    texto: 'Em ativos com cotas, o quadro de simulação calcula compra ou venda ao preço atual; na venda aparece o imposto estimado e o líquido. Em Renda Fixa e Tesouro Direto (em reais), o quadro "Simular resgate" mostra IOF, IR e o valor líquido. São estimativas: não substituem a apuração oficial.',
+    seletor: '',
+    flutuante: true,
   },
   {
     titulo: 'Operações recentes',

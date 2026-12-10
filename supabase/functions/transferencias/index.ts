@@ -5,7 +5,7 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import {
   json, erro, db, autenticar, extrairId,
-  validarStatus, calcularDataParcela, corsPreFlight, hojeBR, comIdempotencia,
+  validarStatus, calcularDataParcela, detectarFrequencia, corsPreFlight, hojeBR, comIdempotencia,
   resolverContexto,
 } from "../_shared/utils.ts";
 import { comOrigem } from "../_shared/utils.ts";
@@ -130,7 +130,7 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
     if (m === "PUT"    && id)  {
       const ctx = await resolverContexto(req, c, userId, ["EXTRATO"], true);
       if (ctx instanceof Response) return ctx;
-      return await editar(c, id, await req.json(), ctx.userId, escopo);
+      return await editar(c, id, await req.json(), ctx.userId, userId, escopo);
     }
     if (m === "DELETE" && id)  {
       const ctx = await resolverContexto(req, c, userId, ["EXTRATO"], true);
@@ -277,7 +277,11 @@ async function criar(
   return json({ id_recorrencia: idRecorrencia, total: pares.length, parcelas: pares }, 201);
 }
 
-async function editar(c: ReturnType<typeof db>, idPar: string, body: Record<string, unknown>, userId: string, escopo: string) {
+async function editar(
+  c: ReturnType<typeof db>, idPar: string, body: Record<string, unknown>,
+  // `criadoPor` = autenticado de verdade, gravado nas parcelas novas.
+  userId: string, criadoPor: string, escopo: string,
+) {
   if (!ESCOPOS.includes(escopo))
     return erro("escopo inválido: use SOMENTE_ESTE | ESTE_E_SEGUINTES | TODOS", 400);
 
@@ -300,10 +304,14 @@ async function editar(c: ReturnType<typeof db>, idPar: string, body: Record<stri
   const novaDestino = body.conta_destino_id ?? par.credito.conta_id;
   if (novaOrigem === novaDestino) return erro("conta_origem_id e conta_destino_id devem ser diferentes", 422);
 
-  // Validação PROJECAO só para datas futuras
+  // Validação PROJECAO só para datas futuras — considera o status efetivo
+  // pós-update (mesmo raciocínio de transacoes/index.ts::editar()): um PUT
+  // parcial que só manda `data` não pode escapar dessa checagem numa
+  // transferência que já está PROJECAO.
   const hoje = hojeBR();
-  const dataEfetiva = String(body.data ?? par.debito.data);
-  if (body.status === "PROJECAO" && dataEfetiva <= hoje)
+  const dataEfetiva   = String(body.data   ?? par.debito.data);
+  const statusEfetivo = String(body.status ?? par.debito.status);
+  if (statusEfetivo === "PROJECAO" && dataEfetiva <= hoje)
     return erro("RV-008: status PROJECAO só é permitido para datas futuras", 422);
 
   const desc = body.descricao !== undefined ? (body.descricao as string) : null;
@@ -344,52 +352,116 @@ async function editar(c: ReturnType<typeof db>, idPar: string, body: Record<stri
   }
 
   // ── Escopo TODOS ou ESTE_E_SEGUINTES ─────────────────────────
-  // Apenas valor/status/descricao são propagados (data e contas continuam por par).
-  let qDebitos = c.from("transacoes").select("id, id_par_transferencia, nr_parcela")
-    .eq("user_id", userId)
-    .eq("id_recorrencia", par.debito.id_recorrencia)
-    .eq("tipo", "DESPESA");
-  if (escopo === "ESTE_E_SEGUINTES" && par.debito.nr_parcela != null)
-    qDebitos = qDebitos.gte("nr_parcela", par.debito.nr_parcela);
+  return await editarSerie(c, body, par, {
+    userId, criadoPor, escopo, desc, camposComuns, novaOrigem, novaDestino, hoje,
+  });
+}
 
-  const { data: debitos, error: eDeb } = await qDebitos;
-  if (eDeb || !debitos) return erro("Erro ao buscar parcelas da série: " + (eDeb?.message ?? "")  , 500);
+// Propaga valor/status/descrição/observação/contas para o escopo. Datas só são
+// recalculadas se a data ou a frequência mudarem; a quantidade de parcelas só
+// muda em ESTE_E_SEGUINTES. Tudo é gravado numa única RPC.
+async function editarSerie(
+  c: ReturnType<typeof db>, body: Record<string, unknown>,
+  par: { debito: Transacao; credito: Transacao },
+  p: {
+    userId: string; criadoPor: string; escopo: string; desc: string | null
+    camposComuns: Record<string, unknown>; novaOrigem: unknown; novaDestino: unknown; hoje: string
+  },
+) {
+  const atual   = par.debito;
+  const nrAtual = atual.nr_parcela ?? 1;
 
-  const idsPar = debitos.map((d: { id_par_transferencia: string }) => d.id_par_transferencia).filter(Boolean);
-  if (idsPar.length === 0) return erro("Nenhuma parcela encontrada para o escopo informado", 404);
+  const totalPedido = p.escopo === "ESTE_E_SEGUINTES" && body.total_parcelas != null
+    ? Number(body.total_parcelas) : null;
+  if (totalPedido !== null) {
+    if (!Number.isInteger(totalPedido) || totalPedido > 999)
+      return erro("total_parcelas deve ser um inteiro até 999", 422);
+    if (totalPedido < nrAtual)
+      return erro(`Você está editando a parcela ${nrAtual} — a quantidade de parcelas não pode ser menor que ${nrAtual}.`, 422);
+  }
+  const novoTotal = totalPedido !== null && totalPedido !== atual.total_parcelas ? totalPedido : null;
 
-  // `data` NÃO propaga para a série: cada parcela mantém sua própria data
-  // (colapsar todas na mesma data destruiria o cronograma da recorrência).
-  const { data: _dataOmitida, ...camposSerie } = camposComuns;
+  const { data: debitos, error: eDeb } = await c.from("transacoes")
+    .select("id_par_transferencia, nr_parcela, data")
+    .eq("user_id", p.userId)
+    .eq("id_recorrencia", atual.id_recorrencia)
+    .eq("tipo", "DESPESA")
+    .order("nr_parcela", { ascending: true });
+  if (eDeb || !debitos || debitos.length === 0) return erro("Erro ao buscar parcelas da série: " + (eDeb?.message ?? ""), 500);
 
-  // Buscar id+tipo de TODAS as transações (débito e crédito) da série, para
-  // montar o update de cada uma com o prefixo de descrição correto.
-  const { data: todasTx, error: eTodas } = await c.from("transacoes")
-    .select("id, tipo")
-    .in("id_par_transferencia", idsPar);
-  if (eTodas || !todasTx) return erro("Erro ao buscar transações da série: " + (eTodas?.message ?? ""), 500);
+  const serie = debitos as { id_par_transferencia: string; nr_parcela: number; data: string }[];
+  const alvo = serie.filter((d) =>
+    (p.escopo === "TODOS" || d.nr_parcela >= nrAtual) && (novoTotal === null || d.nr_parcela <= novoTotal));
 
-  const updates = (todasTx as { id: string; tipo: string }[]).map((t) => ({
-    id: t.id,
-    campos: {
-      ...camposSerie,
-      ...(desc !== null
-        ? { descricao: t.tipo === "DESPESA" ? `[Transf. saída] ${desc}`.trim() : `[Transf. entrada] ${desc}`.trim() }
-        : {}),
-    },
-  }));
+  // Datas: frequência enviada (alterada pelo usuário) ou detectada na série.
+  const freqBody  = FREQUENCIAS.includes(String(body.tipo_recorrencia)) ? String(body.tipo_recorrencia) : null;
+  const detectada = detectarFrequencia(serie);
+  const frequencia = freqBody ?? detectada?.frequencia ?? null;
+  const intervalo  = freqBody ? (Number(body.intervalo_recorrencia) || 1) : (detectada?.intervalo ?? 1);
 
-  // Débitos e créditos de toda a série são gravados na MESMA transação do
-  // Postgres (RPC) — se qualquer linha falhar, a série inteira volta ao
-  // estado anterior (nunca fica parte da série atualizada e parte não).
-  const { data: linhasAtualizadas, error: eUpSerie } = await c.rpc(
-    "fn_atualizar_transacoes_transferencia",
-    { p_updates: updates },
-  );
-  if (eUpSerie || !linhasAtualizadas) return erro("Erro ao atualizar série de transferências: " + (eUpSerie?.message ?? ""), 500);
+  const dataMudou = body.data !== undefined && body.data !== atual.data;
+  const reagendar = dataMudou || freqBody !== null;
+  const dataBase  = String(body.data ?? atual.data);
+  const escolhido = body.status ?? atual.status;
+  const statusDe  = (data: string) =>
+    data <= p.hoje ? "PAGO" : (escolhido === "PROJECAO" ? "PROJECAO" : "PENDENTE");
+  const dataDe    = (nr: number) => calcularDataParcela(dataBase, frequencia ?? "MENSAL", (nr - nrAtual) * intervalo);
 
-  logSuccess("Série de transferências atualizada", { escopo, atualizados: idsPar.length });
-  return json({ atualizados: idsPar.length, escopo });
+  const { data: _data, ...camposSerie } = p.camposComuns;
+  const mudouOrigem  = p.novaOrigem  !== par.debito.conta_id;
+  const mudouDestino = p.novaDestino !== par.credito.conta_id;
+
+  const { data: pernas, error: eTodas } = await c.from("transacoes")
+    .select("id, tipo, id_par_transferencia")
+    .in("id_par_transferencia", alvo.map((d) => d.id_par_transferencia));
+  if (eTodas || !pernas) return erro("Erro ao buscar transações da série: " + (eTodas?.message ?? ""), 500);
+
+  const nrPorPar = new Map(alvo.map((d) => [d.id_par_transferencia, d.nr_parcela]));
+  const updates = (pernas as { id: string; tipo: string; id_par_transferencia: string }[]).map((t) => {
+    const saida = t.tipo === "DESPESA";
+    const campos: Record<string, unknown> = { ...camposSerie };
+    if (p.desc !== null) campos.descricao = `[Transf. ${saida ? "saída" : "entrada"}] ${p.desc}`.trim();
+    if (saida ? mudouOrigem : mudouDestino) campos.conta_id = saida ? p.novaOrigem : p.novaDestino;
+    if (reagendar) {
+      const data = dataDe(nrPorPar.get(t.id_par_transferencia)!);
+      campos.data = data;
+      campos.status = statusDe(data);
+    }
+    return { id: t.id, campos };
+  });
+
+  // Parcelas novas (aumento de quantidade): copiam a parcela editada.
+  const novas: Record<string, unknown>[] = [];
+  if (novoTotal !== null) {
+    const ultima = serie[serie.length - 1];
+    const descNova = p.desc ?? String(atual.descricao ?? "").replace(/^\[Transf\. saída\] ?/, "");
+    for (let nr = (atual.total_parcelas ?? ultima.nr_parcela) + 1; nr <= novoTotal; nr++) {
+      const data = reagendar
+        ? dataDe(nr)
+        : calcularDataParcela(ultima.data, frequencia ?? "MENSAL", (nr - ultima.nr_parcela) * intervalo);
+      const comum = {
+        user_id: atual.user_id, categoria_id: atual.categoria_id,
+        valor: p.camposComuns.valor ?? atual.valor,
+        observacao: body.observacao !== undefined ? body.observacao : atual.observacao,
+        data, status: statusDe(data), id_par_transferencia: crypto.randomUUID(),
+        id_recorrencia: atual.id_recorrencia, nr_parcela: nr, total_parcelas: novoTotal,
+        tipo_recorrencia: atual.tipo_recorrencia, criado_por: p.criadoPor,
+      };
+      novas.push({ ...comum, conta_id: p.novaOrigem,  tipo: "DESPESA", descricao: `[Transf. saída] ${descNova}`.trim() });
+      novas.push({ ...comum, conta_id: p.novaDestino, tipo: "RECEITA", descricao: `[Transf. entrada] ${descNova}`.trim() });
+    }
+  }
+
+  const { error: eRpc } = await c.rpc("fn_editar_serie_transferencia", {
+    p_id_recorrencia: atual.id_recorrencia, p_total: novoTotal, p_updates: updates, p_novas: novas,
+  });
+  if (eRpc) {
+    logError("Editar série de transferências", eRpc);
+    return erro("Erro ao atualizar série de transferências: " + eRpc.message, 500);
+  }
+
+  logSuccess("Série de transferências atualizada", { escopo: p.escopo, atualizados: alvo.length });
+  return json({ atualizados: alvo.length, escopo: p.escopo });
 }
 
 async function excluir(c: ReturnType<typeof db>, idPar: string, userId: string, escopo: string) {

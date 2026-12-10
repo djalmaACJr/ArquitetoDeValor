@@ -1,0 +1,153 @@
+name: Backup — Dump diário do banco (schema arqvalor)
+
+# O plano Free do Supabase não tem backup automático gerenciado nem PITR
+# (só Pro+), então este workflow é o substituto: dump lógico do schema
+# `arqvalor` (estrutura + dados), comprimido e cifrado com `age`, enviado
+# para um repositório privado dedicado (djalmaACJr/arquitetodevalor-backups)
+# via deploy key (write-only, escopada só àquele repo — nunca um PAT
+# amplo). A chave privada de decriptação NUNCA é secret de CI: só existe
+# guardada fora deste repositório (gerenciador de senhas do usuário).
+#
+# ⚠️ Não cobre o schema auth (auth.users: logins/senhas) nem os buckets do
+# Storage (faturas-pdf, app-releases) — só o schema arqvalor. Todas as tabelas
+# têm FK pra auth.users, então um restore num projeto NOVO exige recriar os
+# usuários com os MESMOS UUIDs antes (o teste semanal usa um stub de auth.users
+# só com os IDs). Restaurar no próprio projeto (dados corrompidos/apagados)
+# não é afetado.
+#
+# Não cobre: código das Edge Functions (já versionado neste próprio repo)
+# nem secrets do Supabase (IA_KEYS_ENCRYPTION_KEY, BREVO_API_KEY, etc. —
+# a API do Supabase não permite ler o valor de volta, só sobrescrever;
+# backup desses valores é manual, fora desta rotina).
+#
+# Cifrado para DOIS destinatários age: a chave real (BACKUP_AGE_PUBLIC_KEY,
+# cujo par privado só existe no Cofre do usuário) e uma 2ª chave só de teste
+# (BACKUP_AGE_TEST_PUBLIC_KEY) cujo par privado fica em secret de CI e é usado
+# só pelo workflow backup-restore-test.yml pra validar que o backup restaura
+# de verdade, toda semana — sem nunca expor a chave real.
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # 06:00 UTC = 03:00 America/Sao_Paulo
+  workflow_dispatch: {} # permite disparar manualmente pra testar
+
+permissions:
+  contents: read
+
+env:
+  BACKUPS_REPO: djalmaACJr/arquitetodevalor-backups
+  AGE_VERSION: 1.4.0
+  RETENTION_DIAS: 30
+
+jobs:
+  backup:
+    name: Dump + cifra + envia pro repo de backups
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Marcar início (pra medir duração do relato)
+        run: echo "INICIO_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+
+      - name: Instalar cliente PostgreSQL (versão atual via PGDG)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+
+      - name: Instalar age (cifra do dump)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o age.tar.gz \
+            "https://github.com/FiloSottile/age/releases/download/v${AGE_VERSION}/age-v${AGE_VERSION}-linux-amd64.tar.gz"
+          tar -xzf age.tar.gz
+          sudo mv age/age /usr/local/bin/age
+          rm -rf age age.tar.gz
+
+      - name: Dump do schema arqvalor
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          pg_dump "$DATABASE_URL" \
+            --schema=arqvalor --no-owner --no-privileges --format=plain \
+            | gzip -9 > backup.sql.gz
+          test -s backup.sql.gz # falha o job se o dump saiu vazio
+
+      - name: Cifrar o dump com age (chave real + chave de teste)
+        env:
+          AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+          AGE_TEST_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_TEST_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          age -r "$AGE_PUBLIC_KEY" -r "$AGE_TEST_PUBLIC_KEY" -o backup.sql.gz.age backup.sql.gz
+          rm backup.sql.gz
+
+      - name: Configurar SSH (deploy key do repo de backups)
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.BACKUP_REPO_DEPLOY_KEY }}" > ~/.ssh/backup_deploy_key
+          chmod 600 ~/.ssh/backup_deploy_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          cat >> ~/.ssh/config <<'EOF'
+          Host github-backups
+            HostName github.com
+            User git
+            IdentityFile ~/.ssh/backup_deploy_key
+            IdentitiesOnly yes
+          EOF
+
+      - name: Enviar backup pro repositório privado
+        run: |
+          set -euo pipefail
+          git clone "git@github-backups:${BACKUPS_REPO}.git" backups-repo
+          cd backups-repo
+          git checkout main 2>/dev/null || git checkout -b main
+
+          DATA=$(date -u +%F)
+          mkdir -p db
+          mv ../backup.sql.gz.age "db/arqvalor-${DATA}.sql.gz.age"
+
+          # Retenção: mantém só os últimos N dias (nome do arquivo = data, não mtime —
+          # o clone sempre renova o mtime do checkout, então mtime não serve pra isso).
+          CUTOFF=$(date -u -d "${RETENTION_DIAS} days ago" +%F)
+          for f in db/arqvalor-*.sql.gz.age; do
+            [ -e "$f" ] || continue
+            FDATA=$(basename "$f" | sed -E 's/arqvalor-([0-9-]+)\.sql\.gz\.age/\1/')
+            if [[ "$FDATA" < "$CUTOFF" ]]; then
+              rm "$f"
+            fi
+          done
+
+          git config user.name "backup-cron"
+          git config user.email "backup-cron@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Backup arqvalor ${DATA}"
+          git push origin main
+          echo "ARQUIVO=db/arqvalor-${DATA}.sql.gz.age" >> "$GITHUB_ENV"
+          echo "TAMANHO_BYTES=$(stat -c%s "db/arqvalor-${DATA}.sql.gz.age")" >> "$GITHUB_ENV"
+
+      - name: Relatar sucesso pro Arquiteto de Valor (visível em /admin/crons)
+        if: success()
+        run: |
+          DURACAO=$(( $(date +%s%3N) - INICIO_MS ))
+          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
+            -d "{\"job_nome\":\"backup-db\",\"status\":\"sucesso\",\"duracao_ms\":${DURACAO},\"resumo\":{\"origem\":\"${{ github.event_name }}\",\"arquivo\":\"${ARQUIVO}\",\"tamanho_bytes\":${TAMANHO_BYTES}}}"
+
+      - name: Relatar falha pro Arquiteto de Valor (visível em /admin/crons)
+        if: failure()
+        run: |
+          DURACAO=$(( $(date +%s%3N) - INICIO_MS ))
+          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
+            -d "{\"job_nome\":\"backup-db\",\"status\":\"erro\",\"duracao_ms\":${DURACAO},\"resumo\":{\"origem\":\"${{ github.event_name }}\"},\"erro\":\"Workflow backup-db falhou — ver https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+          || true # nunca falhar o job por causa do próprio relato de erro

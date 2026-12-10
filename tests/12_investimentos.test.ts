@@ -663,6 +663,12 @@ describe("Investimentos — CA-INV01 a CA-INV18", () => {
     expect((await api(`/investimentos/operacoes/${opPar.id}`, "DELETE")).status).toBe(409);
     expect((await api(`/investimentos/operacoes/${opPar.id}`, "PUT", { quantidade: 1 })).status).toBe(409);
 
+    // GET ?id_par_transferencia= devolve as 2 pernas (venda+compra), mesmo
+    // com ativos diferentes — usado pelo front pra pré-preencher a edição
+    const { data: opsDoPar } = await api(`/investimentos/operacoes?id_par_transferencia=${idPar}`);
+    expect((opsDoPar.dados as any[]).map((o) => o.tipo_operacao).sort()).toEqual(["COMPRA", "VENDA"]);
+    expect((opsDoPar.dados as any[]).every((o) => o.id_par_transferencia === idPar)).toBe(true);
+
     // excluir o par restaura a origem e zera o destino
     expect((await api(`/investimentos/transferencias-ativo/${idPar}`, "DELETE")).status).toBe(200);
     expect(Number((await posDe(oId))?.quantidade)).toBe(10);

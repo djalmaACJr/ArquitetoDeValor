@@ -381,6 +381,9 @@ export interface InvestimentoOperacao {
   created_at:     string
   // Preenchido nas 2 pernas (VENDA origem + COMPRA destino) de uma transferência de ativo.
   id_par_transferencia?: string | null
+  // Liquidação com dinheiro (ex.: RBRR11 → PCIP11): id da RECEITA no Extrato,
+  // ligada só à perna VENDA (origem) — null nas transferências sem dinheiro.
+  transacao_caixa_id?: string | null
   // joins opcionais (GET lista, usados no Extrato) — presentes só quando a
   // rota efetivamente os embute (GET /investimentos/operacoes sempre embute).
   inv_posicoes?: {

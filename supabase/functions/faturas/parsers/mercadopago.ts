@@ -24,7 +24,12 @@ import type { ParserFatura, ParsedFatura, ParsedLinha } from "./tipos.ts";
 
 // DD/MM seguido de descrição e depois R$ valor.
 // O lookahead (?!\/\d{2,4}) evita capturar "08/06" dentro de "08/06/2026".
-const RE_TX = /\b(\d{2}\/\d{2})(?!\/\d{2,4})\s+(.+?)\s+R\$\s*([\d.]+,\d{2})/g;
+// Grupo de sinal opcional (− U+2212 ou hífen) antes do "R$" — mesmo padrão
+// de nubank.ts/c6.ts/inter.ts/itau.ts: sem ele, um estorno/crédito no PDF do
+// Mercado Pago ou perdia o match (sinal colado ao "R$" sem espaço) ou era
+// capturado como valor positivo e lançado como DESPESA normal (dobrando o
+// impacto de um reembolso em vez de abatê-lo).
+const RE_TX = /\b(\d{2}\/\d{2})(?!\/\d{2,4})\s+(.+?)\s+([−-])?\s*R\$\s*([\d.]+,\d{2})/g;
 
 // Padrões a ignorar: pagamento da fatura, linha de total de seção.
 const RE_IGNORAR = /^(pagamento\s+da\s+fatura|pagamento\s+recebido|total\b)/i;
@@ -63,7 +68,7 @@ export const parserMercadoPago: ParserFatura = {
 
     RE_TX.lastIndex = 0;
     while ((m = RE_TX.exec(textoTx)) !== null) {
-      const [, dataRaw, descRaw, valorRaw] = m;
+      const [, dataRaw, descRaw, sinal, valorRaw] = m;
       const desc = descRaw.trim();
 
       if (RE_IGNORAR.test(desc)) continue;
@@ -73,6 +78,7 @@ export const parserMercadoPago: ParserFatura = {
       if (!data_compra || !Number.isFinite(valor) || valor <= 0) continue;
 
       const parc = detectarParcelas(desc);
+      const tipo: "RECEITA" | "DESPESA" = (sinal === "−" || sinal === "-") ? "RECEITA" : "DESPESA";
 
       lancamentos.push({
         data_compra,
@@ -82,6 +88,7 @@ export const parserMercadoPago: ParserFatura = {
         parcela_atual:   parc?.atual ?? null,
         parcela_total:   parc?.total ?? null,
         observacao:      cartaoInfo,
+        tipo,
       });
     }
 

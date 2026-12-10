@@ -115,6 +115,10 @@ export async function rotaOperacoes(c: Db, req: Request, m: string, userId: stri
     const tipoAtivo = params.get("tipo_ativo");
     const de        = params.get("de"); // data_operacao >= de (YYYY-MM-DD)
     const ate       = params.get("ate"); // data_operacao <= ate (YYYY-MM-DD)
+    // Busca as 2 pernas de uma transferência de ativo (podem ser de ativos
+    // diferentes — a origem pode já estar ENCERRADA, então não aparece num
+    // filtro por ativo_id/posicao_id ATIVA). Usado pra pré-preencher a edição.
+    const idPar     = params.get("id_par_transferencia");
 
     // inv_operacoes não tem ativo_id/tipo_ativo direto — resolve via posições
     // (RLS de inv_posicoes já escopa por user_id). Evita trazer TODAS as
@@ -144,6 +148,7 @@ export async function rotaOperacoes(c: Db, req: Request, m: string, userId: stri
         .range(deReg, ateReg);
       if (posicaoId) q = q.eq("posicao_id", posicaoId);
       if (posIdsFiltro) q = q.in("posicao_id", posIdsFiltro);
+      if (idPar) q = q.eq("id_par_transferencia", idPar);
       if (de)  q = q.gte("data_operacao", de);
       if (ate) q = q.lte("data_operacao", ate);
       return q;
@@ -279,10 +284,21 @@ export async function rotaOperacoes(c: Db, req: Request, m: string, userId: stri
 // Anexa valor_mercado/rentabilidade_pct a cada posição, distribuindo o valor
 // de mercado do PAR (ativo, conta) — já calculado no snapshot mensal, mesma
 // fonte que dashboard/ranking usam (vw_inv_ultimo_mercado) — proporcionalmente
-// por quantidade entre os lotes ATIVA daquele par. Todos os lotes do mesmo
-// título compartilham o mesmo preço por unidade (é o mesmo papel no mercado,
-// só o custo de entrada difere por lote), então a distribuição é exata, não
-// uma estimativa. Sem snapshot ainda gravado para o par, os campos ficam null.
+// por quantidade entre os lotes ATIVA daquele par. Para ações/FII/cripto/
+// stocks/ETF isso é exato (todos os lotes do mesmo papel têm o mesmo preço de
+// mercado por unidade). PARA RENDA_FIXA/TESOURO_DIRETO É SÓ UMA ESTIMATIVA
+// quando há mais de 1 lote ATIVA: cada lote de RF acumula juros pela própria
+// `rf_taxa`/`data_compra` (feature "novo lote" — mesmo título comprado depois
+// a uma taxa diferente), então lotes com taxa/data distintas NÃO têm o mesmo
+// "preço por unidade atual" entre si, mesmo repartindo o MESMO total correto
+// do par. Para não mostrar uma rentabilidade por lote enganosa (achatando a
+// diferença real entre um lote antigo de taxa alta e um lote novo recente),
+// suprimimos o percentual nesse caso — o total do ativo (dashboard/ranking/
+// snapshot) usa valorRFPosicoes (mercado.ts) e não tem esse problema; só a
+// quebra visual por lote aqui é que fica sem o selo de rentabilidade.
+// Sem snapshot ainda gravado para o par, os campos ficam null.
+const TIPOS_RF_COM_LOTE = new Set(["RENDA_FIXA", "TESOURO_DIRETO"]);
+
 async function comValorMercadoPorLote(
   c: Db, posicoes: Record<string, unknown>[],
 ): Promise<Record<string, unknown>[]> {
@@ -296,11 +312,11 @@ async function comValorMercadoPorLote(
   for (const m of mercado ?? []) valorMercadoPar.set(`${m.ativo_id}|${m.conta_id}`, Number(m.valor_mercado) || 0);
 
   const qtdAtivaPorPar = new Map<string, number>();
+  const lotesAtivosPorPar = new Map<string, number>();
   for (const chave of pares) {
-    const total = posicoes
-      .filter((p) => `${p.ativo_id}|${p.conta_id}` === chave && p.status === "ATIVA")
-      .reduce((s, p) => s + (Number(p.quantidade) || 0), 0);
-    qtdAtivaPorPar.set(chave, total);
+    const ativosDoPar = posicoes.filter((p) => `${p.ativo_id}|${p.conta_id}` === chave && p.status === "ATIVA");
+    qtdAtivaPorPar.set(chave, ativosDoPar.reduce((s, p) => s + (Number(p.quantidade) || 0), 0));
+    lotesAtivosPorPar.set(chave, ativosDoPar.length);
   }
 
   return posicoes.map((p) => {
@@ -314,7 +330,13 @@ async function comValorMercadoPorLote(
     const precoUnitAtual = valorPar / qtdTotal;
     const valorMercadoLote = precoUnitAtual * qtdLote;
     const custo = Number(p.valor_custo) || 0;
-    const rentabilidadePct = custo > 0 ? ((valorMercadoLote - custo) / custo) * 100 : null;
+
+    const rawAtivo = (p as { inv_ativos?: Record<string, unknown> | Record<string, unknown>[] }).inv_ativos;
+    const ativo = Array.isArray(rawAtivo) ? rawAtivo[0] : rawAtivo;
+    const tipoAtivo = String(ativo?.tipo_ativo ?? "");
+    const multiplosLotesRF = TIPOS_RF_COM_LOTE.has(tipoAtivo) && (lotesAtivosPorPar.get(chave) ?? 0) > 1;
+
+    const rentabilidadePct = (custo > 0 && !multiplosLotesRF) ? ((valorMercadoLote - custo) / custo) * 100 : null;
     return { ...p, valor_mercado: valorMercadoLote, rentabilidade_pct: rentabilidadePct };
   });
 }

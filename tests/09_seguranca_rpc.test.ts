@@ -252,20 +252,20 @@ describe("Segurança — limpeza de cron_execucoes (admin-only)", () => {
     expect(error!.message).toMatch(/ACESSO_NEGADO/);
   });
 
-  test("SEG-RPC-CRON02 — DELETE /investimentos/cron-execucoes por usuário comum → 403", async () => {
-    const { status } = await api("/investimentos/cron-execucoes?dias=30&simular=true", "DELETE");
+  test("SEG-RPC-CRON02 — DELETE /crons/execucoes por usuário comum → 403", async () => {
+    const { status } = await api("/crons/execucoes?dias=30&simular=true", "DELETE");
     expect(status).toBe(403);
   });
 
   test("SEG-RPC-CRON03 — período < 30 dias é recusado com 400 antes de qualquer coisa", async () => {
     for (const dias of ["10", "0", "-5", "abc", "29"]) {
-      const { status } = await api(`/investimentos/cron-execucoes?dias=${dias}`, "DELETE");
+      const { status } = await api(`/crons/execucoes?dias=${dias}`, "DELETE");
       expect(status).toBe(400);
     }
   });
 
   test("SEG-RPC-CRON04 — sem autenticação → 401", async () => {
-    const res = await fetch(`${process.env.SUPABASE_URL}/functions/v1/investimentos/cron-execucoes?dias=30`, {
+    const res = await fetch(`${process.env.SUPABASE_URL}/functions/v1/crons/execucoes?dias=30`, {
       method: "DELETE", headers: { apikey: SUPABASE_ANON_KEY },
     });
     expect(res.status).toBe(401);

@@ -857,4 +857,78 @@ describe("Transferências — CA-TRF01 a CA-TRF22", () => {
     }
   });
 
+  // ── CA-TRF32..34 — alteração da série ────────────────────
+  async function criarSerie(descricao: string) {
+    const { status, data } = await api("/transferencias", {
+      method: "POST",
+      body: JSON.stringify({
+        conta_origem_id: contaOrigemId, conta_destino_id: contaDestinoId,
+        valor: 90, data: dataFutura(35), descricao, status: "PENDENTE",
+        total_parcelas: 3, tipo_recorrencia: "MENSAL", intervalo_recorrencia: 1,
+      }),
+    });
+    expect(status).toBe(201);
+    return data as { id_recorrencia: string; parcelas: any[] };
+  }
+  async function lerSerie(idRec: string): Promise<any[]> {
+    const { data } = await api(`/transacoes?id_recorrencia=${idRec}&per_page=200`);
+    return (data as any).dados;
+  }
+  async function apagarSerie(idRec: string) {
+    const [primeira] = await lerSerie(idRec);
+    if (primeira) await api(`/transferencias/${primeira.id_par_transferencia}?escopo=TODOS`, { method: "DELETE" });
+  }
+  const put = (idPar: string, body: object) =>
+    api(`/transferencias/${idPar}?escopo=ESTE_E_SEGUINTES`, { method: "PUT", body: JSON.stringify(body) });
+
+  test("CA-TRF32 — aumentar e reduzir parcelas mantém os pares completos", async () => {
+    const serie = await criarSerie("Jest TRF redimensionar");
+    try {
+      expect((await put(serie.parcelas[1].id_par, { total_parcelas: 5 })).status).toBe(200);
+      let txs = await lerSerie(serie.id_recorrencia);
+      expect(txs.length).toBe(10);
+      expect(txs.every((t) => t.total_parcelas === 5)).toBe(true);
+
+      expect((await put(serie.parcelas[1].id_par, { total_parcelas: 2 })).status).toBe(200);
+      txs = await lerSerie(serie.id_recorrencia);
+      expect(txs.length).toBe(4);
+      expect(txs.every((t) => t.total_parcelas === 2)).toBe(true);
+    } finally { await apagarSerie(serie.id_recorrencia); }
+  });
+
+  test("CA-TRF33 — rejeita quantidade menor que a parcela editada (422)", async () => {
+    const serie = await criarSerie("Jest TRF minimo");
+    try {
+      expect((await put(serie.parcelas[2].id_par, { total_parcelas: 2 })).status).toBe(422);
+      expect((await lerSerie(serie.id_recorrencia)).length).toBe(6);
+    } finally { await apagarSerie(serie.id_recorrencia); }
+  });
+
+  test("CA-TRF34 — conta e frequência alteradas valem da parcela editada em diante", async () => {
+    const serie = await criarSerie("Jest TRF conta e frequencia");
+    try {
+      const { status } = await put(serie.parcelas[1].id_par, {
+        conta_destino_id: contaTerceiraId, tipo_recorrencia: "SEMANAL", intervalo_recorrencia: 1,
+      });
+      expect(status).toBe(200);
+      const entradas = (await lerSerie(serie.id_recorrencia))
+        .filter((t) => t.tipo === "RECEITA").sort((a, b) => a.nr_parcela - b.nr_parcela);
+      expect(entradas.map((t) => t.conta_id)).toEqual([contaDestinoId, contaTerceiraId, contaTerceiraId]);
+      const dias = (new Date(entradas[2].data).getTime() - new Date(entradas[1].data).getTime()) / 86400000;
+      expect(dias).toBe(7);
+    } finally { await apagarSerie(serie.id_recorrencia); }
+  });
+
+  test("CA-TRF35 — total_parcelas por /transacoes numa perna é rejeitado (422)", async () => {
+    const serie = await criarSerie("Jest TRF perna");
+    try {
+      const [perna] = await lerSerie(serie.id_recorrencia);
+      const { status } = await api(`/transacoes/${perna.id}?escopo=ESTE_E_SEGUINTES`, {
+        method: "PUT", body: JSON.stringify({ total_parcelas: 5 }),
+      });
+      expect(status).toBe(422);
+      expect((await lerSerie(serie.id_recorrencia)).length).toBe(6);
+    } finally { await apagarSerie(serie.id_recorrencia); }
+  });
+
 });

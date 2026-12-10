@@ -133,7 +133,7 @@ function formDoAtivo(ativo: InvestimentoAtivo | null): FormAtivo {
 // (AtivosInvestimentosPage) e a página de detalhe (DetalheInvestimentoPage).
 // Monte-o condicionalmente (`{aberto && <DrawerAtivo .../>}`): quando `ativo`
 // é informado abre em modo edição; senão, em modo criação com busca externa.
-export default function DrawerAtivo({ ativo, onClose, onToast, onCriado, tipoInicial }: {
+export default function DrawerAtivo({ ativo, onClose, onToast, onCriado, tipoInicial, semPrimeiraMovimentacao }: {
   ativo: InvestimentoAtivo | null
   /** Só na criação: já começa com este tipo de ativo escolhido (ainda editável). */
   tipoInicial?: TipoAtivoInvestimento
@@ -142,6 +142,12 @@ export default function DrawerAtivo({ ativo, onClose, onToast, onCriado, tipoIni
   /** Chamado após CRIAR um ativo novo (não na edição) — ex.: a transferência de posição
    *  seleciona o recém-cadastrado como destino. */
   onCriado?: (novo: InvestimentoAtivo) => void
+  /** Esconde a 1ª compra/aplicação opcional — usado quando o ativo está sendo
+   *  criado só como destino de uma transferência de posição (a própria
+   *  transferência, no passo seguinte, é quem grava a quantidade/custo;
+   *  preencher aqui TAMBÉM duplicava o saldo, achado real: RBRR11 → PCIP11,
+   *  dez/2026). */
+  semPrimeiraMovimentacao?: boolean
 }) {
   const editando = ativo
   const [form, setForm] = useState<FormAtivo>(() => (!ativo && tipoInicial ? { ...FORM_VAZIO, tipo_ativo: tipoInicial } : formDoAtivo(ativo)))
@@ -354,7 +360,7 @@ export default function DrawerAtivo({ ativo, onClose, onToast, onCriado, tipoIni
     // "aplicação"; bolsa usa "compra".
     const ehRF = ehRendaFixa(form.tipo_ativo)
     const termo = ehRF ? 'aplicação' : 'compra'
-    const querCompra = !editando &&
+    const querCompra = !editando && !semPrimeiraMovimentacao &&
       (compra.conta_id !== '' || compra.quantidade !== '' || compra.preco_unitario !== '')
     const rfSemQtde = ehRFSemQtde(form.tipo_ativo)
     if (querCompra) {
@@ -670,9 +676,18 @@ export default function DrawerAtivo({ ativo, onClose, onToast, onCriado, tipoIni
         </label>
       )}
 
+      {/* Ativo criado só como destino de uma transferência de posição: a
+          quantidade/custo são gravados pela própria transferência no passo
+          seguinte — preencher a 1ª compra aqui também duplicava o saldo. */}
+      {!editando && semPrimeiraMovimentacao && (
+        <p className="text-[12px] rounded-lg border border-blue-400/30 bg-blue-400/[0.06] px-3 py-2" style={{ color: '#93c5fd' }}>
+          Não registre uma compra aqui — a quantidade e o custo desta posição serão definidos pela própria transferência, no próximo passo.
+        </p>
+      )}
+
       {/* Primeira movimentação — opcional, só na criação (cria a posição).
           Renda fixa/Tesouro = "aplicação"; bolsa = "compra". */}
-      {!editando && (
+      {!editando && !semPrimeiraMovimentacao && (
         <div className="rounded-lg border border-white/10 p-3 space-y-3">
           <p className="text-[13px] font-semibold text-white">
             {ehRendaFixa(form.tipo_ativo) ? 'Primeira aplicação' : 'Primeira compra'}{' '}

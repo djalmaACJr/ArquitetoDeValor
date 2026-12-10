@@ -535,6 +535,12 @@ verify_jwt = false
 import_map = "./functions/app_updates/deno.json"
 entrypoint = "./functions/app_updates/index.ts"
 
+[functions.crons]
+enabled = true
+verify_jwt = false
+import_map = "./functions/crons/deno.json"
+entrypoint = "./functions/crons/index.ts"
+
 [functions.entrada_email]
 enabled = true
 verify_jwt = false

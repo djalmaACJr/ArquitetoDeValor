@@ -42,13 +42,28 @@ export function calcularDesempenho(
 // Rentabilidade acumulada COM proventos: compõe mês a mês
 // (ganho de preço + proventos do mês) ÷ base do mês.
 export function rentabilidadeComProventos(
-  meses: { mes_ano: string; rentabilidade_mes: number; variacao_percentual: number }[],
+  meses: { mes_ano: string; rentabilidade_mes: number; variacao_percentual: number; valor_mercado?: number }[],
   proventosPorMes: Map<string, number>,
 ): number | null {
   const porMes = new Map<string, { ganho: number; base: number }>();
   for (const m of meses) {
     const ganho = Number(m.rentabilidade_mes) || 0, pct = Number(m.variacao_percentual) || 0;
-    if (pct === 0) continue; // sem base para reconstruir
+    if (pct === 0) {
+      // Preço não variou — ou, o caso comum, é o 1º mês de posse do par
+      // (sem "mês anterior" pra comparar, calcularDesempenho força pct=0
+      // nesse caso). Sem pct não dá pra reconstruir a base por ganho/pct
+      // (divisão por zero), mas um provento pago nesse mês (ex.: FII que já
+      // paga no mês da compra) não pode ser simplesmente descartado — usa o
+      // valor de mercado do próprio mês como base aproximada só pra não
+      // jogar fora o provento da composição.
+      const dividendoMes = proventosPorMes.get(m.mes_ano) ?? 0;
+      if (dividendoMes > 0 && (m.valor_mercado ?? 0) > 0) {
+        const a = porMes.get(m.mes_ano) ?? { ganho: 0, base: 0 };
+        a.base += Number(m.valor_mercado);
+        porMes.set(m.mes_ano, a);
+      }
+      continue;
+    }
     const a = porMes.get(m.mes_ano) ?? { ganho: 0, base: 0 };
     a.ganho += ganho; a.base += ganho / (pct / 100);
     porMes.set(m.mes_ano, a);

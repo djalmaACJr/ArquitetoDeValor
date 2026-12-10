@@ -3,7 +3,7 @@
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { json, erro, db, autenticar, extrairId, extrairAcao, buscarTodasLinhas,
-         verificarExistencia, validarStatus, calcularDataParcela, corsPreFlight, hojeBR,
+         verificarExistencia, validarStatus, calcularDataParcela, detectarFrequencia, corsPreFlight, hojeBR,
          comIdempotencia, resolverContexto } from "../_shared/utils.ts";
 import { comOrigem } from "../_shared/utils.ts";
 import { logDebug, logError, logInfo, logRequest, logResponse, logSuccess } from "../_shared/logger.ts";
@@ -673,10 +673,14 @@ async function editar(
   if (body.tipo !== undefined && !TIPOS_TX.includes(String(body.tipo)))
     return erro("tipo deve ser RECEITA ou DESPESA");
 
-  // Validação PROJECAO só para datas futuras
+  // Validação PROJECAO só para datas futuras — considera o status EFETIVO
+  // pós-update (body.status se enviado, senão o que já estava gravado): um
+  // PUT parcial que só manda `data` (sem repetir status) não pode escapar
+  // dessa checagem num lançamento que já está PROJECAO.
   const hoje = hojeBR();
-  const dataEfetiva = String(body.data ?? atual.data);
-  if (body.status === "PROJECAO" && dataEfetiva <= hoje)
+  const dataEfetiva  = String(body.data   ?? atual.data);
+  const statusEfetivo = String(body.status ?? atual.status);
+  if (statusEfetivo === "PROJECAO" && dataEfetiva <= hoje)
     return erro("RV-008: status PROJECAO só é permitido para datas futuras", 422);
 
   // Categoria: não pode ser removida; se está sendo alterada, a nova deve estar ativa
@@ -698,6 +702,24 @@ async function editar(
   const novaFrequenciaBody = body.tipo_recorrencia ? String(body.tipo_recorrencia) : null;
   const novoIntervaloBody  = body.intervalo_recorrencia ? parseInt(String(body.intervalo_recorrencia)) : null;
   const novoTotalParcelas  = body.total_parcelas ? parseInt(String(body.total_parcelas)) : null;
+
+  // O total nunca pode ficar abaixo da parcela editada: a redução excluiria o
+  // próprio lançamento e deixaria as anteriores com "parcela 24 de 23".
+  if (atual.id_recorrencia && escopo === "ESTE_E_SEGUINTES" && novoTotalParcelas !== null && novoTotalParcelas < atual.nr_parcela) {
+    return erro(
+      `Você está editando a parcela ${atual.nr_parcela} — a quantidade de parcelas não pode ser menor que ${atual.nr_parcela}.`,
+      422,
+    );
+  }
+
+  // A quantidade de uma transferência só muda pelo par: aqui nasceriam ou
+  // sumiriam pernas de um lado só.
+  if (atual.id_par_transferencia && novoTotalParcelas !== null && novoTotalParcelas !== atual.total_parcelas) {
+    return erro(
+      "Este lançamento é parte de uma transferência — total_parcelas só pode ser alterado pela tela de Transferências.",
+      422,
+    );
+  }
 
   // Processar alteração de total_parcelas se for recorrência com escopo ESTE_E_SEGUINTES
   if (atual.id_recorrencia && escopo === "ESTE_E_SEGUINTES" && novoTotalParcelas && atual.total_parcelas !== novoTotalParcelas) {
@@ -733,8 +755,16 @@ async function editar(
       
       if (ultimaParcelaResult.data) {
         const ultimaParcela = ultimaParcelaResult.data as { nr_parcela: number; data: string };
-        const frequenciaFinal = novaFrequenciaBody || atual.tipo_recorrencia || 'MENSAL';
-        const intervaloFinal = novoIntervaloBody || 1;
+        // Sem frequência no body (usuário não mexeu): detectar pela série.
+        let detectada: { frequencia: string; intervalo: number } | null = null;
+        if (!novaFrequenciaBody) {
+          const { data: serie } = await c.from("transacoes")
+            .select("nr_parcela, data")
+            .eq("id_recorrencia", atual.id_recorrencia);
+          detectada = detectarFrequencia(serie ?? []);
+        }
+        const frequenciaFinal = novaFrequenciaBody || detectada?.frequencia || 'MENSAL';
+        const intervaloFinal = novoIntervaloBody || detectada?.intervalo || 1;
         
         // tipo_recorrencia no banco: PROJECAO ou PARCELA
         const tipoRecBanco = atual.status === "PROJECAO" ? "PROJECAO" : "PARCELA";
@@ -802,22 +832,31 @@ async function editar(
     }
   }
 
+  // Perna de transferência: nunca editar isoladamente campos que diferem por
+  // natureza entre as pernas (conta_id/categoria_id/tipo/descricao) — o par
+  // (débito+crédito) precisa permanecer sincronizado (CLAUDE.md › Consistência
+  // de transferências). Isso vale em QUALQUER escopo: numa transferência
+  // recorrente, ESTE_E_SEGUINTES/TODOS atualiza em lote TODAS as linhas da
+  // série (débito e crédito de cada parcela, já que compartilham
+  // id_recorrencia) — campos não-propagáveis aplicados em lote gravariam a
+  // MESMA conta_id/descricao nas duas pernas, quebrando a transferência.
+  // Só status/valor/data/observacao são (e devem ser) iguais nos dois lados,
+  // e só esses seguem para o update em lote abaixo. Mudar conta/categoria/
+  // tipo/descrição exige PUT /transferencias/:id_par.
+  if (atual.id_par_transferencia) {
+    const CAMPOS_PROPAGAVEIS = ["status", "valor", "data", "observacao"];
+    const camposNaoPropagaveis = Object.keys(dadosUpdate).filter(k => !CAMPOS_PROPAGAVEIS.includes(k));
+    if (camposNaoPropagaveis.length > 0) {
+      return erro(
+        `Este lançamento é parte de uma transferência — ${camposNaoPropagaveis.join(", ")} só pode ser alterado pela tela de Transferências.`,
+        422,
+      );
+    }
+  }
+
   // Somente recorrências podem ter escopo estendido
   if (!atual.id_recorrencia || escopo === "SOMENTE_ESTE") {
-    // Perna de transferência: nunca editar isoladamente — o par (débito+
-    // crédito) precisa permanecer sincronizado (CLAUDE.md › Consistência de
-    // transferências). Campos que diferem por natureza entre as pernas
-    // (conta_id/categoria_id/tipo/descricao) só podem mudar via
-    // PUT /transferencias/:id_par, que sabe montar cada lado corretamente.
     if (atual.id_par_transferencia) {
-      const CAMPOS_PROPAGAVEIS = ["status", "valor", "data", "observacao"];
-      const camposNaoPropagaveis = Object.keys(dadosUpdate).filter(k => !CAMPOS_PROPAGAVEIS.includes(k));
-      if (camposNaoPropagaveis.length > 0) {
-        return erro(
-          `Este lançamento é parte de uma transferência — ${camposNaoPropagaveis.join(", ")} só pode ser alterado pela tela de Transferências.`,
-          422,
-        );
-      }
       const { data: parAtualizado, error: eParUp } = await c.rpc("fn_atualizar_par_transferencia", {
         p_id_par_transferencia: atual.id_par_transferencia,
         p_campos: dadosUpdate,
@@ -864,24 +903,11 @@ async function editar(
   // Se não veio no body, detectar via datas existentes (necessário para recalcular após mudança de data)
   if (!frequencia && parcelas.length > 1) {
     const { data: meta } = await c.from("transacoes")
-      .select("data")
-      .eq("id_recorrencia", atual.id_recorrencia)
-      .order("nr_parcela", { ascending: true })
-      .limit(2);
+      .select("nr_parcela, data")
+      .eq("id_recorrencia", atual.id_recorrencia);
 
-    if (meta && meta.length >= 2) {
-      const d1 = new Date(meta[0].data);
-      const d2 = new Date(meta[1].data);
-      const diffDias = Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
-
-      if (diffDias === 1)                          { frequencia = "DIARIA";  intervalo = 1; }
-      else if (diffDias % 7 === 0)                 { frequencia = "SEMANAL"; intervalo = diffDias / 7; }
-      else if (diffDias >= 28 && diffDias <= 31)   { frequencia = "MENSAL";  intervalo = 1; }
-      else if (diffDias >= 56 && diffDias <= 62)   { frequencia = "MENSAL";  intervalo = 2; }
-      else if (diffDias >= 84 && diffDias <= 93)   { frequencia = "MENSAL";  intervalo = 3; }
-      else if (diffDias >= 365 && diffDias <= 366) { frequencia = "ANUAL";   intervalo = 1; }
-      else                                          { frequencia = "MENSAL";  intervalo = 1; }
-    }
+    const detectada = detectarFrequencia(meta ?? []);
+    if (detectada) ({ frequencia, intervalo } = detectada);
   }
 
   // Recalcular datas se: data base mudou OU frequência/intervalo mudaram

@@ -62,12 +62,12 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
     if (m === "PUT"    &&  id) {
       const ctx = await resolverContexto(req, c, userId, ["OBJETIVOS"], true);
       if (ctx instanceof Response) return ctx;
-      return await editar(c, id, await req.json());
+      return await editar(c, id, await req.json(), ctx.userId);
     }
     if (m === "DELETE" &&  id) {
       const ctx = await resolverContexto(req, c, userId, ["OBJETIVOS"], true);
       if (ctx instanceof Response) return ctx;
-      return await excluir(c, id);
+      return await excluir(c, id, ctx.userId);
     }
     return erro("Rota não encontrada", 404);
   } catch (e) {
@@ -130,6 +130,38 @@ async function buscarPorId(c: ReturnType<typeof db>, id: string, contextoUserId:
 
   logResponse(200, { id });
   return json({ dados: { ...objRes.data, progresso: progRes.data ?? [] } });
+}
+
+// Confere que toda conta/categoria referenciada nos arrays (contas_sonho,
+// contas_projeto, categorias_objetivo) pertence ao mesmo user_id do
+// contexto ativo. Sem isso, o INSERT/UPDATE aceitava qualquer id visível
+// pela RLS de leitura (ex. de outro dono, se o chamador for agregado de
+// mais de um) — o trigger de progresso já filtra por user_id ao somar
+// saldo/receita (sem vazamento de valor), mas o registro ficava com uma
+// referência incorreta sem nenhum erro.
+async function validarPosseArrays(
+  c: ReturnType<typeof db>, userId: string, body: Record<string, unknown>,
+): Promise<Response | null> {
+  const contas = [...new Set([
+    ...(Array.isArray(body.contas_sonho)   ? body.contas_sonho   as string[] : []),
+    ...(Array.isArray(body.contas_projeto) ? body.contas_projeto as string[] : []),
+  ])];
+  const categorias = [...new Set(
+    Array.isArray(body.categorias_objetivo) ? body.categorias_objetivo as string[] : [],
+  )];
+
+  const [resContas, resCategorias] = await Promise.all([
+    contas.length > 0
+      ? c.from("contas").select("id").eq("user_id", userId).in("id", contas)
+      : Promise.resolve({ data: [] as { id: string }[] }),
+    categorias.length > 0
+      ? c.from("categorias").select("id").eq("user_id", userId).in("id", categorias)
+      : Promise.resolve({ data: [] as { id: string }[] }),
+  ]);
+  if (contas.length > 0 && (resContas.data?.length ?? 0) !== contas.length) return erro("Conta não encontrada", 404);
+  if (categorias.length > 0 && (resCategorias.data?.length ?? 0) !== categorias.length) return erro("Categoria não encontrada", 404);
+
+  return null;
 }
 
 // ── POST /objetivos ─────────────────────────────────────────
@@ -202,17 +234,24 @@ async function criar(
     return erro(`frequencia inválida: ${FREQUENCIAS.join(" | ")}`);
   }
 
-  // Validar posse da conta (SONHO)
+  // Validar posse da conta (SONHO) — filtra por user_id do contexto ativo:
+  // sem isso, um usuário com RLS de leitura ampliada por outro vínculo de
+  // agregado poderia referenciar a conta/categoria de outro dono aqui (o
+  // trigger de progresso já filtra por user_id ao somar, então não vazava
+  // saldo, mas o registro ficava com uma referência incorreta sem 404).
   if (body.conta_id) {
-    const { data: conta } = await c.from("contas").select("id").eq("id", body.conta_id).single();
+    const { data: conta } = await c.from("contas").select("id").eq("id", body.conta_id).eq("user_id", userId).single();
     if (!conta) return erro("Conta não encontrada", 404);
   }
 
   // Validar posse da categoria (OBJETIVO / PROJETO)
   if (body.categoria_id) {
-    const { data: cat } = await c.from("categorias").select("id").eq("id", body.categoria_id).single();
+    const { data: cat } = await c.from("categorias").select("id").eq("id", body.categoria_id).eq("user_id", userId).single();
     if (!cat) return erro("Categoria não encontrada", 404);
   }
+
+  const erroPosseArrays = await validarPosseArrays(c, userId, body);
+  if (erroPosseArrays) return erroPosseArrays;
 
   const { data, error } = await c.from("objetivos").insert({
     user_id:        userId,
@@ -243,10 +282,15 @@ async function criar(
 
 // ── PUT /objetivos/:id ──────────────────────────────────────
 
-async function editar(c: ReturnType<typeof db>, id: string, body: Record<string, unknown>) {
+async function editar(c: ReturnType<typeof db>, id: string, body: Record<string, unknown>, contextoUserId: string) {
   logRequest("PUT", `/objetivos/${id}`, body);
 
-  const naoEncontrado = await verificarExistencia(c, "objetivos", id, "Objetivo não encontrado");
+  // Filtra pelo contexto ativo — sem isso, um agregado com escrita em
+  // OBJETIVOS de mais de um dono poderia editar o objetivo de um dono
+  // diferente do espaço selecionado (a RLS de agregado autoriza por
+  // qualquer vínculo ACEITO, não só o do header ativo). Mesmo raciocínio de
+  // listar()/buscarPorId() acima.
+  const naoEncontrado = await verificarExistencia(c, "objetivos", id, "Objetivo não encontrado", contextoUserId);
   if (naoEncontrado) return naoEncontrado;
 
   // Busca atual para histórico de revisões
@@ -276,6 +320,22 @@ async function editar(c: ReturnType<typeof db>, id: string, body: Record<string,
   if (body.frequencia && !FREQUENCIAS.includes(String(body.frequencia))) {
     return erro(`frequencia inválida: ${FREQUENCIAS.join(" | ")}`);
   }
+
+  // Mesma checagem de posse de criar() para os campos singulares legados —
+  // sem isso, editar() deixava setar conta_id/categoria_id de outro dono
+  // (visível via alguma outra RLS de agregado) mesmo depois da correção
+  // acima para os arrays contas_sonho/contas_projeto/categorias_objetivo.
+  if (body.conta_id) {
+    const { data: conta } = await c.from("contas").select("id").eq("id", body.conta_id).eq("user_id", contextoUserId).single();
+    if (!conta) return erro("Conta não encontrada", 404);
+  }
+  if (body.categoria_id) {
+    const { data: cat } = await c.from("categorias").select("id").eq("id", body.categoria_id).eq("user_id", contextoUserId).single();
+    if (!cat) return erro("Categoria não encontrada", 404);
+  }
+
+  const erroPosseArrays = await validarPosseArrays(c, contextoUserId, body);
+  if (erroPosseArrays) return erroPosseArrays;
 
   // Histórico de revisões quando o valor_meta muda
   let revisoes = (atual?.revisoes ?? []) as unknown[];
@@ -312,10 +372,11 @@ async function editar(c: ReturnType<typeof db>, id: string, body: Record<string,
 // ── DELETE /objetivos/:id ───────────────────────────────────
 // Exclusão lógica: marca ativo=false (trigger seta status=CANCELADO)
 
-async function excluir(c: ReturnType<typeof db>, id: string) {
+async function excluir(c: ReturnType<typeof db>, id: string, contextoUserId: string) {
   logRequest("DELETE", `/objetivos/${id}`);
 
-  const naoEncontrado = await verificarExistencia(c, "objetivos", id, "Objetivo não encontrado");
+  // Mesmo filtro de contexto de editar() — ver comentário lá.
+  const naoEncontrado = await verificarExistencia(c, "objetivos", id, "Objetivo não encontrado", contextoUserId);
   if (naoEncontrado) return naoEncontrado;
 
   const { error } = await c

@@ -7,7 +7,7 @@
 // (trilha_auditoria_select_own); admin (usuarios.admin = true) enxerga a de
 // TODOS (trilha_auditoria_admin_select) — este handler só formata a resposta
 // e aplica os filtros da querystring, mesmo padrão de
-// investimentos/admin.ts::rotaCronExecucoes.
+// crons/handlers.ts::rotaCronExecucoes.
 //
 // Filtros aceitos (todos opcionais): tabela, operacao (INSERT|UPDATE|DELETE),
 // registro_id, user_id (só tem efeito prático para quem é admin — RLS já

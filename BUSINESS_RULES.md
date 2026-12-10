@@ -15,6 +15,7 @@
 | `CARTAO` | Cartão de crédito |
 | `INVESTIMENTO` | Conta de investimentos |
 | `CARTEIRA` | Dinheiro em espécie |
+| `OUTROS` | Contas que não se encaixam nos demais tipos (adicionada em `20260929000009`) |
 
 ### Campos
 
@@ -165,6 +166,10 @@ Escopo (ENUM `escopo_recorr`, recebido na querystring `?escopo=`):
 | `ESTE_E_SEGUINTES` | Altera/remove a atual e todas posteriores na série |
 | `TODOS` | Altera/remove a série inteira |
 
+**Quantidade de parcelas** (só em `ESTE_E_SEGUINTES`): nunca menor que a parcela editada (422). Em **transferências**, aumentar/reduzir cria ou exclui pares, contas alteradas valem para todo o escopo e as datas só são recalculadas se a data ou a frequência mudarem — tudo numa única transação (`fn_editar_serie_transferencia`). `PUT /transacoes/:id` numa perna não pode mudar `total_parcelas` (422). A frequência só é enviada quando o usuário a altera; sem ela o backend a deduz pelo intervalo mais comum entre parcelas vizinhas (mês/ano antes de semana).
+
+**Estimativa de IR na simulação de venda** (detalhe do ativo, só exibição): ações 15% sobre o lucro, isento se as vendas do mês ≤ R$ 20 mil; FII 20%; ETF 15%; cripto em reais 15%, isenta até R$ 35 mil/mês; exterior 15% anual, sem isenção. **Resgate de renda fixa/tesouro** (só ativos em reais): um lote por aporte (FIFO), IOF antes de 30 dias e IR regressivo de 22,5% a 15%, salvo título isento.
+
 **Default** = `SOMENTE_ESTE`.
 
 ### Antecipação de parcelas (`POST /transacoes/:id/antecipar`)
@@ -194,7 +199,7 @@ Toda transferência é representada por **2 transações** ligadas pelo mesmo `i
 | Lado | Conta | Tipo | Categoria | Descrição |
 |---|---|---|---|---|
 | Débito | origem | `DESPESA` | Transferências (protegida) | `[Transf. saída] <descricao>` |
-| Crédito | destino | `RECEITA` | Transferências (protegida) | `<descricao>` |
+| Crédito | destino | `RECEITA` | Transferências (protegida) | `[Transf. entrada] <descricao>` |
 
 ### Regras
 
@@ -526,7 +531,7 @@ No calendário do Dashboard (`CalendarioDashboard`), a Data COM de proventos do 
 - **Radares da carteira** (`QuadroRadarCarteira`, `lib/radarCarteira.ts`, 100% client-side, sem tabela nova): (1) *Saúde da carteira* — Diversificação, Liquidez, Retorno, Eficiência e Proteção (0..10), calculadas das posições com saldo (fórmulas na constante `CRITERIO_CARTEIRA_REGRA`, exibidas no tooltip); não aparece no modo histórico. (2) *Qualidade dos ativos* — Fundamentos/Crescimento/Renda/Valuation, média das notas por critério dos ativos avaliados ponderada pelo valor de mercado. Os questionários não ganharam itens: os 5 critérios de carteira não são perguntas sobre um ativo.
 - `inv_avaliacoes.historico` guarda até 24 avaliações passadas para indicar tendência (subiu/desceu/manteve).
 - `usuarios.inv_avaliacao_agenda.frequencia` é só uma preferência de UI — **não há cron server-side de reavaliação**; a reavaliação roda no navegador orquestrando os mentores, e o app calcula a próxima data esperada.
-- **Contexto factual (FII) — Fatos Relevantes/Comunicados (ago/2026)**: por padrão, cada mentor responde só com seu conhecimento de treinamento (nenhum adapter de IA em `_shared/ia.ts` tinha tool-use/busca até então). Pra ativos `FII`, o cron diário `fatos-relevantes-diario` (`POST /investimentos/fatos-relevantes-cron`) cacheia em `inv_fatos_relevantes` (tabela compartilhada, sem `user_id`) os Fatos Relevantes/Comunicados ao Mercado recentes publicados no Fundos.NET (`fnet.bmfbovespa.com.br`, endpoint público não-oficial — sem CSRF/sessão pra leitura, mas com WAF instável em páginas grandes; ver comentários em `fatosRelevantes.ts`). Na hora de avaliar um FII, `avaliarUmMentor` casa o cache com o ativo por TEXTO (núcleo do ticker × `fundo_pregao`/`fundo_nome` — não há CNPJ cadastrado em `inv_ativos`) e injeta um resumo no prompt, priorizado sobre o conhecimento de treinamento. Falha/ausência dessa fonte nunca impede a avaliação — só perde o reforço.
+- **Contexto factual (FII) — Fatos Relevantes/Comunicados (ago/2026)**: por padrão, cada mentor responde só com seu conhecimento de treinamento (nenhum adapter de IA em `_shared/ia.ts` tinha tool-use/busca até então). Pra ativos `FII`, o cron diário `fatos-relevantes-diario` (`POST /crons/fatos-relevantes-cron`) cacheia em `inv_fatos_relevantes` (tabela compartilhada, sem `user_id`) os Fatos Relevantes/Comunicados ao Mercado recentes publicados no Fundos.NET (`fnet.bmfbovespa.com.br`, endpoint público não-oficial — sem CSRF/sessão pra leitura, mas com WAF instável em páginas grandes; ver comentários em `fatosRelevantes.ts`). Na hora de avaliar um FII, `avaliarUmMentor` casa o cache com o ativo por TEXTO (núcleo do ticker × `fundo_pregao`/`fundo_nome` — não há CNPJ cadastrado em `inv_ativos`) e injeta um resumo no prompt, priorizado sobre o conhecimento de treinamento. Falha/ausência dessa fonte nunca impede a avaliação — só perde o reforço.
 - **Busca na web nativa (opt-in por mentor, ago/2026)**: cada config de IA (`usuarios.ia_configs`) tem um campo `busca_web` (boolean) — só tem efeito em `claude`/`gpt`/`gemini` (`PROVEDORES_BUSCA_WEB` em `_shared/ia.ts`; os demais ignoram). Quando ligado, `chamarProvedorIA` liga a busca nativa do provedor (`web_search_20250305` da Anthropic, `google_search` do Gemini, `web_search_options` da OpenAI — este último só tem efeito em modelos "-search-preview"). Desligado por padrão (aumenta custo/latência); afeta a avaliação de ativos por mentores, o Conselho (`chat-mentor`, abaixo) e — desde que `lerConfigIAAtiva` passou a devolver `buscaWeb` — também o `chat_mascote`.
 
 ### Conselho — chat livre com todos os mentores sobre um ativo (`chat-mentor`, ago/2026)
@@ -555,13 +560,15 @@ Migra a posição de um ativo para outro **carregando o custo, sem ganho/perda**
 - `custo_total` menor que o padrão cobre liquidação parcialmente paga em dinheiro (o restante vira ganho/perda **fora** do sistema — lance o recebimento como provento/resgate à parte).
 - Pernas de um par **não podem ser editadas nem excluídas isoladamente** (409): `DELETE /investimentos/transferencias-ativo/:id_par` remove as duas e recalcula as posições. Proventos e histórico do ativo de origem permanecem nele.
 - Honra o espaço de agregado (escrita em INVESTIMENTOS); o restore de backup preserva os pares (remapeia `id_par_transferencia`). UI: botão "Transferir" na página do ativo (`DrawerTransferenciaAtivo`).
+- **Editar um par já criado** (v10.0.1): sem endpoint de PUT para o par (ver acima), o drawer "edita" excluindo e recriando com os valores novos sob uma única ação — chamado a partir da tag "TRANSFERÊNCIA" na linha da operação em "Operações recentes" (substitui o lápis de editar normal para linhas com `id_par_transferencia`), funciona abrindo pela página de QUALQUER um dos dois lados do par (a origem real vem da perna VENDA via `GET /investimentos/operacoes?id_par_transferencia=`, nunca do ativo da tela). Se a recriação falhar após a exclusão, o toast avisa explicitamente (nunca falha em silêncio) para refazer manualmente. Dispara o mesmo `snapshot-auto` que uma operação normal — sem isso, "Valor de mercado" do destino (às vezes um ativo recém-criado) ficava stale até o cron diário; se a fonte de cotação ainda não tiver o ticker, o toast avisa ("Valor de mercado ainda provisório").
+- **Cadastrar o destino durante a transferência** (`DrawerAtivo` com `semPrimeiraMovimentacao`): ao criar o ativo de destino pelo "➕ Cadastrar novo ativo…", o formulário esconde a "1ª compra" (ela duplicava o saldo — a própria transferência, no passo seguinte, é que define quantidade/custo da posição).
 
 ### Análise de Relatórios Gerenciais de FIIs (v7.7.0)
 
 Lê o **Relatório Gerencial** mensal (PDF) de cada FII em carteira e pede à IA do usuário uma análise estruturada: `veredito` (POSITIVO/NEUTRO/ATENCAO/NEGATIVO), `resumo`, `pontos_fortes`, `pontos_atencao`, `inconsistencias` e `mudancas` vs. a análise anterior do mesmo fundo. Página `/investimentos/relatorios` (`RelatoriosFiiPage`, item "Relatórios" do `InvestimentosNav`). Código: `relatoriosFii.ts`.
 
 - **Fonte**: Fundos.NET categoria "Relatórios" (id 7), `tipoDocumento = "Relatório Gerencial"`; `downloadDocumento?id=` devolve o PDF sem login (validado ao vivo nov/2026). Texto extraído com `unpdf` e truncado em 45k chars; PDF sem texto (imagem) ou >15MB vira `texto_status='ERRO'`.
-- **Cron `relatorios-fii-diario`** (`15 11 * * *` = 08h15 BRT; `POST /investimentos/relatorios-fii-cron`, `x-cron-secret`): (1) cacheia metadados dos últimos 12 dias em `inv_relatorios_fii` (compartilhada); (2) para cada FII com posição ATIVA de usuário com `usuarios.inv_relatorios_auto = true`, analisa o relatório mais recente ainda não analisado com a **IA ativa do próprio usuário** (máx. 12 análises/execução e ~110s — o resto fica pro dia seguinte). **Opt-in**, porque gasta a chave de IA do usuário (~1 chamada/FII/mês). Requer o segredo do Vault `edge_url_relatorios_fii_cron`.
+- **Cron `relatorios-fii-diario`** (`15 11 * * *` = 08h15 BRT; `POST /crons/relatorios-fii-cron`, `x-cron-secret`): (1) cacheia metadados dos últimos 12 dias em `inv_relatorios_fii` (compartilhada); (2) para cada FII com posição ATIVA de usuário com `usuarios.inv_relatorios_auto = true`, analisa o relatório mais recente ainda não analisado com a **IA ativa do próprio usuário** (máx. 12 análises/execução e ~110s — o resto fica pro dia seguinte). **Opt-in**, porque gasta a chave de IA do usuário (~1 chamada/FII/mês). Requer o segredo do Vault `edge_url_relatorios_fii_cron`.
 - **Manual**: `POST /relatorios-fii/analisar` (`ativo_id`, `relatorio_id?`), `GET /relatorios-fii/disponiveis?ativo_id=`, `GET /relatorios-fii`, `PUT`/`DELETE /relatorios-fii/:id`. Sempre sob o **usuário autenticado** — nunca honra o espaço de um dono (gasta a chave de quem pede); a página avisa em espaço de agregado.
 - ⚠️ **Casamento ativo ↔ relatório é por TEXTO** (não há CNPJ em `inv_ativos`; o pregão da B3 raramente é o ticker): núcleo do ticker no nome/pregão do relatório OU todas as palavras distintivas (≥2) do `inv_ativos.nome` presentes no nome do fundo. Pode errar em fundos de nome parecido — por isso cada análise traz o link do PDF original. Fundo sem relatório casado simplesmente não é analisado.
 - **Análise de resultados de Ações BR e Stocks/REITs (v7.8.0)** — mesma tabela de análises (`inv_analises_relatorio`, coluna nova `documento_id` no lugar de `relatorio_id`), mesmos avisos/selo/histórico de 6 meses/opt-in `inv_relatorios_auto`/escolha de mentor; só a **fonte** muda (`resultadosEmpresas.ts`, cache compartilhado `inv_documentos_resultado`):
@@ -624,7 +631,7 @@ Por item: normaliza a descrição (remove sufixo de parcela), busca o melhor pad
 
 Três páginas processam dados de `transacoes` inteiramente no navegador — não têm edge function, migration nem tabela dedicada:
 
-- **Assinaturas** (`AssinaturasPage`): detecta gastos recorrentes agrupando por categoria + descrição normalizada, calculando intervalo médio entre ocorrências para classificar frequência. Ignora **intencionalmente** o `id_recorrencia` real do banco — é heurística sobre texto/valor/data, não a série de recorrência.
+- **Gastos Recorrentes** (`AssinaturasPage`, antes "Assinaturas"): detecta gastos recorrentes agrupando por categoria + descrição normalizada, calculando intervalo médio entre ocorrências para classificar frequência. Ignora **intencionalmente** o `id_recorrencia` real do banco — é heurística sobre texto/valor/data, não a série de recorrência.
 - **Comparativo Mensal** (`ComparativoMensalPage`): compara dois períodos livres lado a lado, somando receita/despesa por categoria (ignora transferências) e gerando insights de variação.
 - **Projeção de Economia** (`ProjecaoEconomiaPage`): simula patrimônio futuro por juros compostos a partir da média de receita/despesa dos últimos 6 meses, com sliders de rendimento/redução de despesas/horizonte.
 

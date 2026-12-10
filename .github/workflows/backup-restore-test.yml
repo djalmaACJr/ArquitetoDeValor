@@ -1,0 +1,195 @@
+name: Backup — Teste semanal de restore
+
+# "Backup não testado não é backup". Este workflow pega o dump mais recente
+# gerado por backup-db.yml, decifra com uma chave `age` DEDICADA a este teste
+# (BACKUP_AGE_TEST_PRIVATE_KEY — nunca a chave real que só existe no Cofre do
+# usuário; o dump é cifrado pros dois destinatários, ver backup-db.yml) e
+# restaura de verdade num Postgres temporário do próprio job, confirmando que
+# o restore funciona e que as tabelas principais têm dado.
+#
+# Clona o repo de backups com uma deploy key SÓ DE LEITURA (diferente da
+# write-only usada por backup-db.yml) — princípio do menor privilégio.
+
+on:
+  schedule:
+    - cron: '0 7 * * 0' # domingo 07:00 UTC = 04:00 BRT (depois do backup diário)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  BACKUPS_REPO: djalmaACJr/arquitetodevalor-backups
+  AGE_VERSION: 1.4.0
+
+jobs:
+  restore-test:
+    name: Decifra + restaura o backup mais recente
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Marcar início (pra medir duração do relato)
+        run: echo "INICIO_MS=$(date +%s%3N)" >> "$GITHUB_ENV"
+
+      - name: Instalar cliente PostgreSQL (versão atual via PGDG)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+
+      - name: Instalar age
+        run: |
+          set -euo pipefail
+          curl -fsSL -o age.tar.gz \
+            "https://github.com/FiloSottile/age/releases/download/v${AGE_VERSION}/age-v${AGE_VERSION}-linux-amd64.tar.gz"
+          tar -xzf age.tar.gz
+          sudo mv age/age /usr/local/bin/age
+          rm -rf age age.tar.gz
+
+      - name: Configurar SSH (deploy key de LEITURA do repo de backups)
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.BACKUP_REPO_READONLY_DEPLOY_KEY }}" > ~/.ssh/backup_readonly_key
+          chmod 600 ~/.ssh/backup_readonly_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          cat >> ~/.ssh/config <<'EOF'
+          Host github-backups-ro
+            HostName github.com
+            User git
+            IdentityFile ~/.ssh/backup_readonly_key
+            IdentitiesOnly yes
+          EOF
+
+      - name: Clonar repo de backups e pegar o dump mais recente
+        run: |
+          set -euo pipefail
+          git clone --depth 1 "git@github-backups-ro:${BACKUPS_REPO}.git" backups-repo
+          LATEST=$(ls backups-repo/db/*.sql.gz.age | sort | tail -n1)
+          echo "Usando: $LATEST"
+          cp "$LATEST" backup.sql.gz.age
+
+      - name: Decifrar e descomprimir
+        env:
+          AGE_TEST_PRIVATE_KEY: ${{ secrets.BACKUP_AGE_TEST_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$AGE_TEST_PRIVATE_KEY" > /tmp/test_key.txt
+          age -d -i /tmp/test_key.txt -o backup.sql.gz backup.sql.gz.age
+          rm /tmp/test_key.txt
+          gunzip backup.sql.gz
+          test -s backup.sql
+
+      - name: Preparar schemas auxiliares (tabela/função/extensões do Supabase que o dump referencia)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c "
+            CREATE SCHEMA IF NOT EXISTS auth;
+            CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY);
+            CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
+              LANGUAGE sql STABLE AS \$\$ SELECT NULL::uuid \$\$;
+            CREATE SCHEMA IF NOT EXISTS extensions;
+            CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+            CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\" WITH SCHEMA extensions;
+            CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
+            DO \$do\$ BEGIN CREATE ROLE anon; EXCEPTION WHEN duplicate_object THEN NULL; END \$do\$;
+            DO \$do\$ BEGIN CREATE ROLE authenticated; EXCEPTION WHEN duplicate_object THEN NULL; END \$do\$;
+            DO \$do\$ BEGIN CREATE ROLE service_role; EXCEPTION WHEN duplicate_object THEN NULL; END \$do\$;
+          "
+
+      - name: Popular o stub de auth.users com os IDs que o dump referencia
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          # ADD CONSTRAINT valida as FKs existentes mesmo com
+          # session_replication_role=replica (isso só afeta trigger em
+          # INSERT/UPDATE/DELETE vivo, não a validação da própria ALTER
+          # TABLE) — então o stub precisa ter de fato os IDs que aparecem
+          # no dump. Superconjunto (pega todo UUID do arquivo, não só
+          # user_id) é inofensivo, só preenche o stub a mais.
+          grep -oE '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}' backup.sql \
+            | sort -u > uuids.txt
+          wc -l uuids.txt
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c "\copy auth.users(id) from 'uuids.txt'"
+
+      - name: Restaurar o dump
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f backup.sql
+
+      - name: Checagem de sanidade (tabelas-chave têm dado)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -t -A -F',' <<'SQL' | tee sanidade.csv
+            SELECT 'usuarios', count(*) FROM arqvalor.usuarios
+            UNION ALL
+            SELECT 'contas', count(*) FROM arqvalor.contas
+            UNION ALL
+            SELECT 'transacoes', count(*) FROM arqvalor.transacoes;
+          SQL
+
+          # Só contar linhas deixava passar um dump "vazio mas restaurável"
+          # (ex.: pg_dump apontando pro banco errado). Zero em qualquer tabela-chave
+          # = backup inútil: falha o job (e o relato de erro vai pro /admin/crons).
+          if awk -F',' '$2+0 == 0 { vazio=1; print "Tabela vazia após o restore: " $1 } END { exit vazio }' sanidade.csv; then
+            echo "Sanidade OK: todas as tabelas-chave têm linhas."
+          else
+            exit 1
+          fi
+
+      # O Postgres temporário morre junto com o job (service container do
+      # GitHub Actions) — nada fica guardado, nenhum espaço do Supabase é
+      # usado. Esta linha é só documentação, não é preciso "limpar" nada.
+
+      - name: Relatar sucesso pro Arquiteto de Valor (visível em /admin/crons)
+        if: success()
+        run: |
+          DURACAO=$(( $(date +%s%3N) - INICIO_MS ))
+          RESUMO=$(jq -n --arg csv "$(cat sanidade.csv)" '{linhas_por_tabela: $csv}')
+          BODY=$(jq -n --argjson duracao "$DURACAO" --argjson resumo "$RESUMO" \
+            '{job_nome:"backup-restore-test", status:"sucesso", duracao_ms:$duracao, resumo:$resumo}')
+          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
+            -d "$BODY"
+
+      - name: Relatar falha pro Arquiteto de Valor (visível em /admin/crons)
+        if: failure()
+        run: |
+          DURACAO=$(( $(date +%s%3N) - INICIO_MS ))
+          BODY=$(jq -n --argjson duracao "$DURACAO" \
+            --arg erro "Teste semanal de restore falhou — ver https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            '{job_nome:"backup-restore-test", status:"erro", duracao_ms:$duracao, erro:$erro}')
+          curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
+            -d "$BODY" \
+          || true # nunca falhar o job por causa do próprio relato de erro
