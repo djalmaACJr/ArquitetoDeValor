@@ -166,6 +166,10 @@ Escopo (ENUM `escopo_recorr`, recebido na querystring `?escopo=`):
 | `ESTE_E_SEGUINTES` | Altera/remove a atual e todas posteriores na série |
 | `TODOS` | Altera/remove a série inteira |
 
+**Quantidade de parcelas** (só em `ESTE_E_SEGUINTES`): nunca menor que a parcela editada (422). Em **transferências**, aumentar/reduzir cria ou exclui pares, contas alteradas valem para todo o escopo e as datas só são recalculadas se a data ou a frequência mudarem — tudo numa única transação (`fn_editar_serie_transferencia`). `PUT /transacoes/:id` numa perna não pode mudar `total_parcelas` (422). A frequência só é enviada quando o usuário a altera; sem ela o backend a deduz pelo intervalo mais comum entre parcelas vizinhas (mês/ano antes de semana).
+
+**Estimativa de IR na simulação de venda** (detalhe do ativo, só exibição): ações 15% sobre o lucro, isento se as vendas do mês ≤ R$ 20 mil; FII 20%; ETF 15%; cripto em reais 15%, isenta até R$ 35 mil/mês; exterior 15% anual, sem isenção. **Resgate de renda fixa/tesouro** (só ativos em reais): um lote por aporte (FIFO), IOF antes de 30 dias e IR regressivo de 22,5% a 15%, salvo título isento.
+
 **Default** = `SOMENTE_ESTE`.
 
 ### Antecipação de parcelas (`POST /transacoes/:id/antecipar`)

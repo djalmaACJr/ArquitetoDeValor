@@ -12,6 +12,8 @@ import { useInvestimentosHistorico, useAtualizarValoresMes } from '../hooks/useI
 import { useDividendos } from '../hooks/useDividendos'
 import { useInvestimentosOperacoes } from '../hooks/useInvestimentosOperacoes'
 import { useInvestimentosDashboard, useInvestimentosRanking } from '../hooks/useInvestimentosDashboard'
+import EstimativaIRVenda from '../components/ui/EstimativaIRVenda'
+import EstimativaResgateRF from '../components/ui/EstimativaResgateRF'
 import PosicaoNosDestaques from '../components/ui/PosicaoNosDestaques'
 import { usePtax } from '../hooks/usePtax'
 import { useIndicesEconomicos } from '../hooks/useIndicesEconomicos'
@@ -69,7 +71,7 @@ type QuadroDetalheKey =
   | 'resumo' | 'posicao_destaques' | 'caracteristicas'
   | 'grafico_evolucao' | 'grafico_cotas' | 'grafico_rent_mes' | 'grafico_rent_acum'
   | 'grafico_dividendos_mes' | 'grafico_dy_mes' | 'grafico_ultimos_dividendos'
-  | 'magic_number' | 'dy_yoc' | 'valuation_acoes' | 'protecao_poder_compra' | 'relatorios_fii' | 'conselho' | 'operacoes'
+  | 'magic_number' | 'dy_yoc' | 'valuation_acoes' | 'protecao_poder_compra' | 'relatorios_fii' | 'conselho' | 'operacoes' | 'resgate_ir'
 // Gráficos vêm em meia largura por padrão (lado a lado, como antes de virarem
 // quadros independentes) — os demais em largura total, como sempre foram.
 const QUADROS_GRAFICO: QuadroDetalheKey[] = [
@@ -617,6 +619,8 @@ export default function DetalheInvestimentoPage() {
     if (podeDividendosAtivo) ks.push('grafico_dividendos_mes')
     if (podeDividendosAtivo && dyPorMes.length > 0) ks.push('grafico_dy_mes')
     if (podeDividendosAtivo) ks.push('grafico_ultimos_dividendos')
+    // Só em reais: custo dos lotes e valor de mercado precisam estar na mesma moeda.
+    if (ehRFAtivo && qtdAtual > 0 && (ativo.moeda ?? 'BRL').toUpperCase() === 'BRL') ks.push('resgate_ir')
     if (magicNumberFII) ks.push('magic_number')
     if (ativo.tipo_ativo === 'ACOES' && (precoTeto != null || ativo.acao_valor_justo != null)) ks.push('valuation_acoes')
     // Quadro de simulação de compra/venda: para FII com VP cadastrado, a
@@ -1004,12 +1008,16 @@ export default function DetalheInvestimentoPage() {
               const usd = resumoConvertido?.usd
               const sub = (v?: number) => (v != null ? fmtUSD(v) : undefined)
               return (
-                <div className={`grid grid-cols-2 ${custoMedioAtual != null ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-4'} gap-3`} data-tutorial="detalhe-cards">
+                <div className={`grid grid-cols-2 ${custoMedioAtual != null ? 'lg:grid-cols-4 xl:grid-cols-7' : 'lg:grid-cols-4'} gap-3`} data-tutorial="detalhe-cards">
                   <CardMini icone={<Wallet size={14} />} titulo="Valor de mercado" valor={formatBRL(r.mercado)} sub={sub(usd?.mercado)} />
                   <CardMini icone={<Coins size={14} />} titulo="Custo" valor={formatBRL(r.custo)} sub={sub(usd?.custo)} />
                   {custoMedioAtual != null && (
                     <CardMini icone={<Coins size={14} />} titulo="Preço médio"
                       valor={formatBRL(r.custo / qtdAtual)} sub={sub(usd ? usd.custo / qtdAtual : undefined)} />
+                  )}
+                  {custoMedioAtual != null && (
+                    <CardMini icone={<Coins size={14} />} titulo={ativo.tipo_ativo === 'CRIPTOMOEDAS' ?'Quantidade' : 'Cotas'}
+                      valor={fmtTokens(qtdAtual)} />
                   )}
                   {precoAtualEstimado != null && (
                     <CardMini icone={<Coins size={14} />} titulo="Valor atual cota"
@@ -1032,6 +1040,14 @@ export default function DetalheInvestimentoPage() {
                 </div>
               )
             })()}
+          </Quadro>
+        )
+
+        if (chave === 'resgate_ir') return (
+          <Quadro key={chave} dragHandleProps={alcaQuadro(chave)} dropTargetProps={alvoQuadro(chave)} contorno={contornoQuadro(chave)}
+            largura={quadrosMetade.includes(chave) ? 'metade' : 'total'} onToggleLargura={() => toggleLarguraQuadro(chave)}>
+            <EstimativaResgateRF posicoes={posicoes} operacoes={operacoes} mercado={resumo.mercado}
+              isento={ativo.rf_isento_ir ?? (ativo.rf_subtipo ? SUBTIPO_RF_INFO[ativo.rf_subtipo].isentoIR : false)} />
           </Quadro>
         )
 
@@ -1537,6 +1553,12 @@ export default function DetalheInvestimentoPage() {
                     } : undefined} />
                 </div>
               )}
+              {simulacaoCompraVenda && direcaoSimulada === 'venda' && qtdAtual > 0 && (
+                <EstimativaIRVenda tipoAtivo={ativo.tipo_ativo} exterior={ehMoedaEstrangeira}
+                  quantidade={Math.min(qtdSimulada, qtdAtual)}
+                  preco={(resumoConvertido ?? resumo).mercado / qtdAtual}
+                  precoMedio={(resumoConvertido ?? resumo).custo / qtdAtual} />
+              )}
               {qtdSimulada > 0 && (
                 <button onClick={() => registrarCompraSimulada(qtdSimulada, magicNumberFII.precoCota)}
                   className="mt-3 w-full flex items-center justify-center gap-1.5 py-2 rounded-lg text-[14px] font-semibold text-white"
@@ -1623,6 +1645,12 @@ export default function DetalheInvestimentoPage() {
                       } : undefined} />
                   )}
                 </div>
+              )}
+              {simulacaoCompraVenda && direcaoSimulada === 'venda' && qtdAtual > 0 && (
+                <EstimativaIRVenda tipoAtivo={ativo.tipo_ativo} exterior={ehMoedaEstrangeira}
+                  quantidade={Math.min(qtdSimulada, qtdAtual)}
+                  preco={(resumoConvertido ?? resumo).mercado / qtdAtual}
+                  precoMedio={(resumoConvertido ?? resumo).custo / qtdAtual} />
               )}
               {qtdSimulada > 0 && (
                 <button onClick={() => registrarCompraSimulada(qtdSimulada, precoAtualEstimado)}

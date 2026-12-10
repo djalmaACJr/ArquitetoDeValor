@@ -30,6 +30,17 @@ const DATA_INICIO_PROJETO = '2026-04-05'
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '10.0.2',
+    data:   '2026-12-09',
+    titulo: 'Backup diário verificado e rotinas automáticas reorganizadas',
+    icone:  <ShieldCheck size={16} />,
+    itens: [
+      { t: '💾 Seus dados com mais segurança', d: 'o banco de dados agora tem backup diário automático e criptografado, com verificação semanal de que ele realmente pode ser restaurado. Se algum dia uma dessas rotinas falhar ou deixar de rodar, o sistema avisa em vez de ficar em silêncio.' },
+      { t: '🛠️ Rotinas automáticas mais organizadas', d: 'as rotinas que rodam sozinhas todo dia (cotações, proventos, relatórios, snapshots) passaram a ser tratadas num módulo próprio, mais fácil de acompanhar e de manter, sem mudar nada no seu uso.' },
+      { t: '📋 Histórico mais legível', d: 'o histórico de execuções das rotinas deixou de estourar o quadro quando os detalhes eram longos.' },
+    ],
+  },
+  {
     versao: '10.0.1',
     data:   '2026-12-08',
     titulo: 'Correções na fatura, em transferências e nos Objetivos compartilhados',
@@ -597,12 +608,14 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (10.0.2) */}
+        {/* Detalhe das novidades desta versão (10.1.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '💾 Seus dados com mais segurança', d: 'o banco de dados agora tem backup diário automático e criptografado, com verificação semanal de que ele realmente pode ser restaurado. Se algum dia uma dessas rotinas falhar ou deixar de rodar, o sistema avisa em vez de ficar em silêncio.' },
-            { t: '🛠️ Rotinas automáticas mais organizadas', d: 'as rotinas que rodam sozinhas todo dia (cotações, proventos, relatórios, snapshots) passaram a ser tratadas num módulo próprio, mais fácil de acompanhar e de manter, sem mudar nada no seu uso.' },
-            { t: '📋 Histórico mais legível', d: 'o histórico de execuções das rotinas deixou de estourar o quadro quando os detalhes eram longos.' },
+            { t: '🧮 Imposto estimado na venda', d: 'no detalhe do ativo, ao simular uma venda de ações, FIIs, ETFs, cripto ou ativos no exterior, o sistema mostra o lucro, o imposto estimado (considerando a isenção mensal quando ela existe) e o valor líquido.' },
+            { t: '🏦 Simular resgate na renda fixa', d: 'novo quadro em Renda Fixa e Tesouro Direto: informe o valor e veja o rendimento, o IOF, o IR regressivo e quanto você recebe líquido.' },
+            { t: '📦 Quadro de cotas', d: 'a quantidade de cotas (ou ações, ou moedas) agora aparece ao lado do preço médio.' },
+            { t: '🔁 Parcelas sem surpresa', d: 'ao editar "este e os próximos", o sistema informa em qual parcela você está e não deixa reduzir a quantidade abaixo dela. Mudar só o valor ou a quantidade também não move mais as datas.' },
+            { t: '↔️ Transferência recorrente completa', d: 'agora dá para mudar quantidade de parcelas, frequência, datas e contas de uma série de transferências, sempre mantendo os dois lados juntos.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

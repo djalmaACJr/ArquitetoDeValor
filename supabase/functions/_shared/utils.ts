@@ -485,6 +485,8 @@ export function validarFrequencia(frequencia: unknown): string | null {
 }
 
 // ── Calcula data de parcela com base na frequência e offset ───
+export { detectarFrequencia } from "./frequencia.ts";
+
 export function calcularDataParcela(base: string, frequencia: string, offset: number): string {
   const d = new Date(base + "T12:00:00Z");
   switch (frequencia) {

@@ -69,3 +69,39 @@ export function diasParaAnosMeses(dias: number): string {
   if (resto > 0) partes.push(plural(resto, 'dia', 'dias'))
   return juntar(partes)
 }
+
+// ── Estimativa de impostos num resgate ────────────────────────
+export interface LoteRF {
+  custo: number // R$ aplicado
+  dias:  number // dias corridos desde o aporte
+}
+
+export interface EstimativaResgate {
+  bruto: number; rendimento: number; iof: number; ir: number; liquido: number
+}
+
+const c2 = (v: number) => Math.round(v * 100) / 100
+
+// O rendimento total (mercado − aplicado) é repartido entre os lotes na
+// proporção de valor × tempo, e o resgate consome primeiro os mais antigos.
+// `valorResgate` acima do saldo = resgate total.
+export function estimarResgateRF(lotes: LoteRF[], mercado: number, valorResgate: number, isento: boolean): EstimativaResgate {
+  const custoTotal = lotes.reduce((s, l) => s + l.custo, 0)
+  const pesoTotal = lotes.reduce((s, l) => s + l.custo * Math.max(1, l.dias), 0)
+  const ganhoTotal = mercado - custoTotal
+  const bruto = Math.max(0, Math.min(valorResgate, mercado))
+  let falta = bruto, rendimento = 0, iof = 0, ir = 0
+  for (const l of [...lotes].sort((a, b) => b.dias - a.dias)) {
+    const valorLote = l.custo + (pesoTotal > 0 ? ganhoTotal * l.custo * Math.max(1, l.dias) / pesoTotal : 0)
+    if (falta <= 0 || valorLote <= 0) continue
+    const usado = Math.min(falta, valorLote)
+    const ganho = (valorLote - l.custo) * (usado / valorLote)
+    falta -= usado
+    rendimento += ganho
+    if (isento || ganho <= 0) continue
+    const iofLote = ganho * aliquotaIOF(l.dias)
+    iof += iofLote
+    ir += (ganho - iofLote) * aliquotaIR(l.dias)
+  }
+  return { bruto: c2(bruto), rendimento: c2(rendimento), iof: c2(iof), ir: c2(ir), liquido: c2(bruto - c2(iof) - c2(ir)) }
+}
