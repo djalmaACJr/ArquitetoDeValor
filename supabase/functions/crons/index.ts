@@ -10,7 +10,7 @@
 // Jobs agendados (pg_cron/pg_net → POST, sem JWT, header x-cron-secret):
 //   snapshot-cron · dividendos-cron · dividendos-cron-br · rendimento-cripto-cron
 //   cupom-tesouro-cron · fatos-relevantes-cron · relatorios-fii-cron
-//   cvm-fii-cron · cvm-acoes-cron · anuncios-proventos-cron
+//   cvm-fii-cron · cvm-acoes-cron · anuncios-proventos-cron · notificacoes-cron
 //
 // Admin / externos:
 //   GET    /crons/execucoes?                 histórico (admin via RLS)
@@ -32,6 +32,7 @@ import { rotaRelatoriosFiiCron } from "../investimentos/relatoriosFii.ts";
 import { rotaCvmFiiCron } from "../investimentos/cvm.ts";
 import { rotaCvmAcoesCron } from "../investimentos/cvmAcoes.ts";
 import { rotaAnunciosProventosCron } from "../investimentos/anunciosProventos.ts";
+import { rotaNotificacoesCron } from "./notificacoes.ts";
 import { rotaCronExecucoes, rotaCronReport, rotaBackupDisparar } from "./handlers.ts";
 
 Deno.serve((req: Request) => comOrigem(req, async () => {
@@ -58,6 +59,7 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
     "cvm-fii-cron":            { nome: "cvm-fii-semanal",           rota: rotaCvmFiiCron },
     "cvm-acoes-cron":          { nome: "cvm-acoes-mensal",          rota: rotaCvmAcoesCron },
     "anuncios-proventos-cron": { nome: "anuncios-proventos-diario", rota: rotaAnunciosProventosCron },
+    "notificacoes-cron":       { nome: "notificacoes-diario",       rota: rotaNotificacoesCron },
   };
   const job = JOBS[recurso];
   if (job) {

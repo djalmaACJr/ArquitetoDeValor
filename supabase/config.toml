@@ -546,3 +546,9 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/entrada_email/deno.json"
 entrypoint = "./functions/entrada_email/index.ts"
+
+[functions.notificacoes]
+enabled = true
+verify_jwt = false
+import_map = "./functions/notificacoes/deno.json"
+entrypoint = "./functions/notificacoes/index.ts"

@@ -19,6 +19,9 @@ import AvisosCronAdmin from '../ui/AvisosCronAdmin'
 import AvisoFecharAba from '../ui/AvisoFecharAba'
 import Arrastavel from '../ui/Arrastavel'
 import GuardaModuloAgregado from '../ui/GuardaModuloAgregado'
+import AgendadorNotificacoes from '../ui/AgendadorNotificacoes'
+import BotaoVoz from '../ui/BotaoVoz'
+import { useEmEspacoDeAgregado } from '../../hooks/useEspacoAtivo'
 import { prefetchLancamentosVizinhos } from '../../hooks/useLancamentos'
 import { useMascotePreferido } from '../../hooks/useMascotePreferido'
 import { useAutoLogout } from '../../hooks/useAutoLogout'
@@ -34,6 +37,8 @@ export default function AppLayout() {
   const mainRef = useRef<HTMLElement>(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const location = useLocation()
+  // Notificações e voz: só no app e só no próprio espaço.
+  const recursosDoApp = !useEmEspacoDeAgregado() && Capacitor.isNativePlatform()
   const pathname = location.pathname
   const { primeiroAcesso } = useMascotePreferido()
   // Posição de scroll do <main> por entrada de histórico (location.key).
@@ -244,6 +249,7 @@ export default function AppLayout() {
       </div>
       {/* Modal de decisão ao expirar por inatividade nesta aba (ver useAutoLogout) */}
       <AvisoFecharAba />
+      {recursosDoApp && <><AgendadorNotificacoes /><BotaoVoz /></>}
     </div>
   )
 }

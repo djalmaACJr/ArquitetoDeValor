@@ -28,6 +28,7 @@ echo  18 - auditoria
 echo  19 - agregados (compartilhamento)
 echo  20 - entrada_email (webhook do e-mail de entrada / Resend)
 echo  25 - crons (admin dos cron jobs / disparo manual do backup)
+echo  26 - notificacoes (inscricoes de notificacao do navegador)
 echo.
 echo  ---------------- CONFIGURACAO / OPCOES ----------------
 echo  21 - [CONFIG] Configurar nivel de logs
@@ -36,7 +37,7 @@ echo  23 - [CONFIG] Deploy com --debug (usar nesta maquina)
 echo  24 - [CONFIG] Definir secrets do Resend (RESEND_API_KEY / RESEND_WEBHOOK_SECRET)
 echo  -------------------------------------------------------
 echo.
-set /p opcao="Digite a opcao desejada (1-25): "
+set /p opcao="Digite a opcao desejada (1-26): "
 
 if "%opcao%"=="1"  goto todos
 if "%opcao%"=="2"  goto contas
@@ -63,6 +64,7 @@ if "%opcao%"=="22" goto config_ia_key
 if "%opcao%"=="23" goto debug_mode
 if "%opcao%"=="24" goto config_resend
 if "%opcao%"=="25" goto crons
+if "%opcao%"=="26" goto notificacoes
 echo Opcao invalida! & pause & exit /b
 
 :config_resend
@@ -97,8 +99,9 @@ echo  18 - auditoria
 echo  19 - agregados (compartilhamento)
 echo  20 - entrada_email
 echo  25 - crons
+echo  26 - notificacoes
 echo.
-set /p mod_debug="Digite o modulo (1-20 ou 25): "
+set /p mod_debug="Digite o modulo (1-20, 25 ou 26): "
 
 if "%mod_debug%"=="1"  goto debug_todos
 if "%mod_debug%"=="2"  goto debug_contas
@@ -121,6 +124,7 @@ if "%mod_debug%"=="18" goto debug_auditoria
 if "%mod_debug%"=="19" goto debug_agregados
 if "%mod_debug%"=="20" goto debug_entrada_email
 if "%mod_debug%"=="25" goto debug_crons
+if "%mod_debug%"=="26" goto debug_notificacoes
 echo Opcao invalida! & pause & exit /b
 
 :debug_contas
@@ -247,6 +251,13 @@ echo.
 echo [DEPLOY --debug] agregados...
 call supabase functions deploy agregados --project-ref ftpelncgrakpphytfrfo --debug
 echo [OK] agregados deployed
+goto fim
+
+:debug_notificacoes
+echo.
+echo [DEPLOY --debug] notificacoes...
+call supabase functions deploy notificacoes --project-ref ftpelncgrakpphytfrfo --debug
+echo [OK] notificacoes deployed
 goto fim
 
 :debug_crons
@@ -528,10 +539,18 @@ call supabase functions deploy agregados --project-ref ftpelncgrakpphytfrfo
 echo [OK] agregados deployed
 goto fim
 
+:notificacoes
+echo.
+echo [DEPLOY] notificacoes...
+call supabase functions deploy notificacoes --project-ref ftpelncgrakpphytfrfo
+echo [OK] notificacoes deployed
+goto fim
+
 :crons
 echo.
 echo [DEPLOY] crons...
 call supabase functions deploy crons --project-ref ftpelncgrakpphytfrfo
+call supabase functions deploy notificacoes --project-ref ftpelncgrakpphytfrfo
 echo [OK] crons deployed
 goto fim
 

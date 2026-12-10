@@ -22,6 +22,9 @@ const LancamentosPage        = lazy(() => import('./pages/LancamentosPage'))
 const ImportExportPage       = lazy(() => import('./pages/ImportExportPage'))
 const ImportarFaturaPage     = lazy(() => import('./pages/ImportarFaturaPage'))
 const ComparativoMensalPage  = lazy(() => import('./pages/ComparativoMensalPage'))
+const PrevisaoCaixaPage      = lazy(() => import('./pages/PrevisaoCaixaPage'))
+const PrevistoRealizadoPage      = lazy(() => import('./pages/PrevistoRealizadoPage'))
+const ImpostoRendaPage       = lazy(() => import('./pages/ImpostoRendaPage'))
 const ProgressaoAnualPage    = lazy(() => import('./pages/ProgressaoAnualPage'))
 const AssinaturasPage        = lazy(() => import('./pages/AssinaturasPage'))
 const ProjecaoEconomiaPage   = lazy(() => import('./pages/ProjecaoEconomiaPage'))
@@ -132,6 +135,9 @@ export default function App() {
             <Route path="progressao"   element={<ProgressaoAnualPage/>}/>
             <Route path="assinaturas" element={<AssinaturasPage/>}/>
             <Route path="projecao"    element={<ProjecaoEconomiaPage/>}/>
+            <Route path="previsao"    element={<PrevisaoCaixaPage/>}/>
+            <Route path="previsto-realizado" element={<PrevistoRealizadoPage/>}/>
+            <Route path="investimentos/imposto-renda" element={<ImpostoRendaPage/>}/>
             <Route path="importexport" element={<ImportExportPage/>}/>
             <Route path="objetivos"        element={<ObjetivosPage/>}/>
             <Route path="objetivos/:id"    element={<ObjetivoDetalhe/>}/>

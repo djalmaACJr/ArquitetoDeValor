@@ -1,0 +1,111 @@
+// Liga/desliga as notificações. App Android: locais, agendadas no aparelho.
+// Navegador: Web Push (o servidor envia, mesmo com a aba fechada).
+import { Capacitor } from '@capacitor/core'
+import { apiFetch, apiMutate } from './api'
+import { TIPOS_AVISO, type Aviso, type TipoAviso } from '../../../supabase/functions/_shared/avisos'
+
+const nativo = () => Capacitor.isNativePlatform()
+// Preferência deste aparelho, por usuário (fica fora da limpeza de logout).
+const chave = (uid: string) => `arqvalor:notificacoes:${uid}`
+const chaveTipos = (uid: string) => `arqvalor:notificacoes-tipos:${uid}`
+const EVENTO = 'arqvalor:notificacoes'
+const HORA_DO_AVISO = 9
+
+/** Tipos marcados neste aparelho (sem escolha salva = todos). */
+export function tiposMarcados(uid: string): TipoAviso[] {
+  try {
+    const salvo: unknown = JSON.parse(localStorage.getItem(chaveTipos(uid)) ?? 'null')
+    if (Array.isArray(salvo)) return TIPOS_AVISO.filter((t) => salvo.includes(t))
+  } catch { /* valor ilegível: volta ao padrão */ }
+  return [...TIPOS_AVISO]
+}
+
+/** Para o React saber quando a preferência muda (useSyncExternalStore). */
+export function assinarPreferencia(aoMudar: () => void) {
+  window.addEventListener(EVENTO, aoMudar)
+  return () => window.removeEventListener(EVENTO, aoMudar)
+}
+const avisarMudanca = () => window.dispatchEvent(new Event(EVENTO))
+
+async function enviarInscricao(sub: PushSubscription, tipos: TipoAviso[]): Promise<string | null> {
+  const json = sub.toJSON()
+  const res = await apiMutate('/notificacoes', 'POST', {
+    endpoint: json.endpoint, p256dh: json.keys?.p256dh, auth: json.keys?.auth, tipos,
+  })
+  return res.ok ? null : res.erro ?? 'Erro ao salvar as notificações.'
+}
+
+export async function salvarTipos(uid: string, tipos: TipoAviso[]): Promise<string | null> {
+  if (!nativo()) {
+    const reg = await navigator.serviceWorker.getRegistration()
+    const sub = await reg?.pushManager.getSubscription()
+    if (!sub) return 'Inscrição não encontrada. Desligue e ligue as notificações.'
+    const falha = await enviarInscricao(sub, tipos)
+    if (falha) return falha
+  }
+  localStorage.setItem(chaveTipos(uid), JSON.stringify(tipos))
+  avisarMudanca()
+  return null
+}
+
+export function notificacoesSuportadas(): boolean {
+  if (nativo()) return Capacitor.isPluginAvailable('LocalNotifications')
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+}
+
+export const notificacoesLigadas = (uid: string) => localStorage.getItem(chave(uid)) === '1'
+
+function bytes(base64url: string): Uint8Array<ArrayBuffer> {
+  const b = atob(base64url.replace(/-/g, '+').replace(/_/g, '/'))
+  const out = new Uint8Array(b.length)
+  for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i)
+  return out
+}
+
+export async function ligarNotificacoes(uid: string): Promise<string | null> {
+  if (nativo()) {
+    const { LocalNotifications } = await import('@capacitor/local-notifications')
+    const p = await LocalNotifications.requestPermissions()
+    if (p.display !== 'granted') return 'Permissão de notificação negada. Libere nas configurações do aparelho.'
+  } else {
+    if (await Notification.requestPermission() !== 'granted') return 'Permissão de notificação negada no navegador.'
+    const cfg = await apiFetch<{ chave_publica: string | null }>('/notificacoes')
+    if (!cfg.ok || !cfg.dados?.chave_publica) return 'Notificações do navegador ainda não estão configuradas no servidor.'
+    const reg = await navigator.serviceWorker.register('/sw.js')
+    await navigator.serviceWorker.ready
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true, applicationServerKey: bytes(cfg.dados.chave_publica),
+    })
+    const falha = await enviarInscricao(sub, tiposMarcados(uid))
+    if (falha) { await sub.unsubscribe(); return falha }
+  }
+  localStorage.setItem(chave(uid), '1')
+  avisarMudanca()
+  return null
+}
+
+export async function desligarNotificacoes(uid: string): Promise<void> {
+  localStorage.removeItem(chave(uid))
+  avisarMudanca()
+  if (nativo()) { await agendarNoAparelho([]); return }
+  const reg = await navigator.serviceWorker.getRegistration()
+  const sub = await reg?.pushManager.getSubscription()
+  if (!sub) return
+  await apiMutate('/notificacoes', 'DELETE', { endpoint: sub.endpoint })
+  await sub.unsubscribe()
+}
+
+/** Android: troca tudo o que estava agendado pelos avisos informados. */
+export async function agendarNoAparelho(avisos: Aviso[]): Promise<void> {
+  if (!nativo() || !notificacoesSuportadas()) return
+  const { LocalNotifications } = await import('@capacitor/local-notifications')
+  const pendentes = await LocalNotifications.getPending()
+  if (pendentes.notifications.length) await LocalNotifications.cancel({ notifications: pendentes.notifications })
+  const agora = Date.now()
+  const futuras = avisos.flatMap((a, i) => {
+    const [y, m, d] = a.data.split('-').map(Number)
+    const at = new Date(y, m - 1, d, HORA_DO_AVISO)
+    return at.getTime() > agora ? [{ id: i + 1, title: a.titulo, body: a.corpo, schedule: { at, allowWhileIdle: true } }] : []
+  })
+  if (futuras.length) await LocalNotifications.schedule({ notifications: futuras })
+}

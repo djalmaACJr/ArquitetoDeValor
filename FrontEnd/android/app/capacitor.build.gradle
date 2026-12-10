@@ -12,8 +12,10 @@ dependencies {
     implementation project(':capacitor-app')
     implementation project(':capacitor-filesystem')
     implementation project(':capacitor-keyboard')
+    implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-share')
     implementation project(':capgo-capacitor-native-biometric')
+    implementation project(':capgo-capacitor-speech-recognition')
     implementation project(':capgo-capacitor-updater')
 
 }

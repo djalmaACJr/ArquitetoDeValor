@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core'
 import {
   biometriaAtiva, biometriaDisponivelNoAparelho, ativarBiometria, desativarBiometria,
 } from '../lib/biometria'
+import CardNotificacoes from '../components/ui/CardNotificacoes'
 import ChatMascote from '../components/ui/ChatMascote'
 import ConvidarAgregadoForm from '../components/ui/ConvidarAgregadoForm'
 import { useTheme } from '../hooks/useTheme'
@@ -1668,6 +1669,10 @@ export default function PerfilPage() {
             </Secao>
           </div>
         )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CardNotificacoes />
+        </div>
 
         {/* ── Linha 2: Filtros salvos | Assistente de Lançamentos ─ */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

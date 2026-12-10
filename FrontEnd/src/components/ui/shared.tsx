@@ -876,11 +876,13 @@ export function BtnCancelar({ onClick }: { onClick: () => void }) {
 
 // ── Segmented ─────────────────────────────────────────────────
 // Navegação: Tab foca o grupo, ← → muda a opção selecionada
-export function Segmented({ opcoes, value, onChange, autoFocus }: {
+export function Segmented({ opcoes, value, onChange, autoFocus, barra }: {
   opcoes: { value: string; label: string }[]
   value: string
   onChange: (v: string) => void
   autoFocus?: boolean
+  /** Em barra de filtros: altura dos demais controles e rótulos em uma linha. */
+  barra?: boolean
 }) {
   const idx = opcoes.findIndex(o => o.value === value)
 
@@ -894,13 +896,13 @@ export function Segmented({ opcoes, value, onChange, autoFocus }: {
       tabIndex={0}
       autoFocus={autoFocus}
       onKeyDown={onKeyDown}
-      className="flex bg-[#252d42] border border-white/10 rounded-lg overflow-hidden outline-none focus:ring-1 focus:ring-av-green/50"
+      className={`flex bg-[#252d42] border border-white/10 rounded-lg overflow-hidden outline-none focus:ring-1 focus:ring-av-green/50 ${barra ? 'h-9 w-full sm:w-auto' : ''}`}
     >
       {opcoes.map(o => (
         <button key={o.value}
           tabIndex={-1}
           onClick={() => onChange(o.value)}
-          className="flex-1 py-2 text-[15px] font-semibold transition-all"
+          className={`flex-1 font-semibold transition-all ${barra ? 'px-3 text-[14px] whitespace-nowrap' : 'py-2 text-[15px]'}`}
           style={{
             background: o.value === value ? 'rgba(0,200,150,0.15)' : 'transparent',
             color: o.value === value ? '#00c896' : '#8b92a8',
