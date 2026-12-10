@@ -13,7 +13,7 @@
 // "eu poderia ter visto isso sem precisar abrir o SQL Editor".
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, RefreshCw, ShieldAlert, CheckCircle2, XCircle, Trash2, DatabaseBackup } from 'lucide-react'
 import { useAdmin } from '../hooks/useAdmin'
 import { useCronExecucoes, type CronExecucao } from '../hooks/useCronExecucoes'
@@ -90,7 +90,11 @@ function Linha({ exec }: { exec: CronExecucao }) {
 export default function AdminCronsPage() {
   const isAdmin = useAdmin()
   const [filtro, setFiltro] = useState<string>('todos')
-  const [filtroStatus, setFiltroStatus] = useState<'todos' | 'sucesso' | 'erro'>('todos')
+  // Na URL (?status=erro) pra o "Ver detalhes" do aviso funcionar mesmo já estando nesta página.
+  const [params, setParams] = useSearchParams()
+  const status = params.get('status')
+  const filtroStatus = status === 'sucesso' || status === 'erro' ? status : 'todos'
+  const setFiltroStatus = (v: string) => setParams(v === 'todos' ? {} : { status: v }, { replace: true })
   const { execucoes, loading, recarregar, limparAntigas, dispararBackup } = useCronExecucoes(isAdmin)
   const [disparando, setDisparando] = useState(false)
   const [msgBackup, setMsgBackup] = useState<{ ok: boolean; texto: string } | null>(null)

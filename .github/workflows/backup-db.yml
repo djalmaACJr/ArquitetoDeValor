@@ -140,7 +140,7 @@ jobs:
           curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
             -H "Content-Type: application/json" \
             -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
-            -d "{\"job_nome\":\"backup-db\",\"status\":\"sucesso\",\"duracao_ms\":${DURACAO},\"resumo\":{\"arquivo\":\"${ARQUIVO}\",\"tamanho_bytes\":${TAMANHO_BYTES}}}"
+            -d "{\"job_nome\":\"backup-db\",\"status\":\"sucesso\",\"duracao_ms\":${DURACAO},\"resumo\":{\"origem\":\"${{ github.event_name }}\",\"arquivo\":\"${ARQUIVO}\",\"tamanho_bytes\":${TAMANHO_BYTES}}}"
 
       - name: Relatar falha pro Arquiteto de Valor (visível em /admin/crons)
         if: failure()
@@ -149,5 +149,5 @@ jobs:
           curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
             -H "Content-Type: application/json" \
             -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
-            -d "{\"job_nome\":\"backup-db\",\"status\":\"erro\",\"duracao_ms\":${DURACAO},\"erro\":\"Workflow backup-db falhou — ver https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+            -d "{\"job_nome\":\"backup-db\",\"status\":\"erro\",\"duracao_ms\":${DURACAO},\"resumo\":{\"origem\":\"${{ github.event_name }}\"},\"erro\":\"Workflow backup-db falhou — ver https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
           || true # nunca falhar o job por causa do próprio relato de erro

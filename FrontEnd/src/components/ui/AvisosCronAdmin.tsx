@@ -58,7 +58,7 @@ export default function AvisosCronAdmin() {
         <button onClick={dispensar} className="px-3 py-1.5 rounded-lg text-[13px] hover:bg-white/10" style={{ color: MUTED }}>
           Dispensar
         </button>
-        <Link to="/admin/crons" className="px-3 py-1.5 rounded-lg text-[13px] font-medium text-white text-center"
+        <Link to="/admin/crons?status=erro" onClick={dispensar} className="px-3 py-1.5 rounded-lg text-[13px] font-medium text-white text-center"
           style={{ background: '#f87171' }}>
           Ver detalhes
         </Link>
