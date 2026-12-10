@@ -39,7 +39,9 @@ jobs:
         with:
           deno-version: v2.x
 
+      # --node-modules-dir=none: o package.json da raiz faria o Deno exigir
+      # node_modules (não instalado aqui) para os imports npm: das funções.
       # --no-check: evita baixar/checar tipos de imports remotos (jsr/npm) só
       # pra testar lógica pura; o tipo já é conferido no deploy das funções.
       - name: Rodar testes
-        run: deno test --allow-env --allow-read --no-check investimentos/ entrada_email/ crons/
+        run: deno test --allow-env --allow-read --no-check --node-modules-dir=none investimentos/ entrada_email/ crons/
