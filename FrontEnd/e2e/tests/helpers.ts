@@ -5,6 +5,18 @@ import type { Locator, Page } from '@playwright/test'
 type TipoLancamento = 'Despesa' | 'Receita' | 'Transferência'
 
 /**
+ * Desde a v12.0 o menu lateral mostra só os itens do módulo ativo
+ * (Orçamento/Portfólio/Ferramentas/Murais) — no estilo padrão (trilha) e no
+ * de abas, o módulo se troca por um botão `aria-pressed` com `title` = nome.
+ * Nos estilos que mostram tudo (seções/lista única) o botão não existe e
+ * nada precisa ser feito.
+ */
+export async function abrirModuloMenu(page: Page, nome: 'Orçamento' | 'Portfólio' | 'Ferramentas' | 'Murais') {
+  const botao = page.locator(`button[aria-pressed][title="${nome}"]`).first()
+  if (await botao.isVisible().catch(() => false)) await botao.click()
+}
+
+/**
  * Abre o drawer de novo lançamento.
  *
  * O componente BotaoNovoLancamento é um dropdown ativado por hover:

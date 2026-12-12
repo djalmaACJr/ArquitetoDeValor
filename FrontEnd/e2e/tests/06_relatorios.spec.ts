@@ -142,7 +142,7 @@ test.describe('Relatórios', () => {
     await expect(page.getByText('Créditos', { exact: true })).toBeVisible()
 
     // Navegar via links da SPA (page.goto remonta o app e reseta o PageStateContext em memória)
-    await page.getByRole('link', { name: /painel/i }).click()
+    await page.getByRole('link', { name: /^orçamento$/i }).click()
     await page.waitForLoadState('domcontentloaded')
     await page.getByRole('link', { name: /relatórios/i }).click()
     await page.waitForLoadState('domcontentloaded')
