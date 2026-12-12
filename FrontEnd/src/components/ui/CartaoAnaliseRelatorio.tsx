@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LinkDocumento, contagem } from './AvisoPrazoAcao'
 import { usePrazosAcao } from '../../hooks/usePrazosAcao'
+import BotaoNotaMural from './BotaoNotaMural'
 import { ExternalLink, Trash2, Check, AlertTriangle, ThumbsUp, ShieldAlert, UserRound, Sparkles } from 'lucide-react'
 import { formatData } from '../../lib/utils'
 import type { AnaliseRelatorioFii, AlinhamentoPessoal, VereditoRelatorio } from '../../types'
@@ -88,6 +89,12 @@ export default function CartaoAnaliseRelatorio({ a, onVisto, onExcluir, onPerson
             <button onClick={onVisto} title="Marcar como lida" className="w-7 h-7 rounded-md border border-white/10 flex items-center justify-center hover:border-white/25" style={{ color: MUTED }}>
               <Check size={14} />
             </button>
+          )}
+          {a.relatorio_id != null && (
+            <BotaoNotaMural muralNome="B3" muralDescricao="Notas vinculadas a ativos e relatórios da B3"
+              ativoId={a.ativo_id} relatorioId={a.relatorio_id}
+              titulo={`Nota sobre ${ticker} — relatório de ${a.data_referencia ? formatData(a.data_referencia) : '—'}`}
+              label="" className="w-7 h-7 rounded-md border border-white/10 flex items-center justify-center hover:border-white/25" />
           )}
           <button onClick={onExcluir} title="Excluir análise" className="w-7 h-7 rounded-md border border-white/10 flex items-center justify-center hover:border-red-400/40" style={{ color: '#ff5c7a' }}>
             <Trash2 size={13} />

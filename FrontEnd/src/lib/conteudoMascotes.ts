@@ -56,6 +56,13 @@ export interface Dica {
   pose:     MascotePose
   /** O texto em si (1-3 frases curtas) */
   texto:    string
+  /**
+   * Marca uma dica "de bolso" (1 frase curta, poucas palavras) — pensada
+   * pra caber no balão compacto do app Android e do navegador em
+   * celular/tablet, onde o texto longo das dicas normais quebra o layout.
+   * Omitido = dica normal, só pro navegador desktop (ver `escolherDica`).
+   */
+  curta?:   boolean
 }
 
 export const DICAS: Record<MascoteNome, Dica[]> = {
@@ -163,6 +170,58 @@ export const DICAS: Record<MascoteNome, Dica[]> = {
     { tema: 'aviso',         pose: 'curioso',   texto: 'Quem investe e fala alto sobre lucros geralmente esconde as perdas. Use estatística, não anedotas.' },
     { tema: 'persistência',  pose: 'feliz',     texto: 'O caminho parece longo no começo. Olhe pra trás depois de 1 ano — você passou mais do que pensava.' },
     { tema: 'revisão',       pose: 'sentado',   texto: 'No fim do ano, faça o "balanço anual": receita total, despesa total, patrimônio em 31/12. Compare com o ano anterior. Tendência > momento.' },
+
+    // ── Lote curto (2026-12) — 50 dicas de bolso, 1 frase, pro celular/app ──
+    { tema: 'tempo',         pose: 'sentado',   curta: true, texto: 'Tempo no mercado vale mais que acertar o momento certo.' },
+    { tema: 'disciplina',    pose: 'sentado',   curta: true, texto: 'O hábito de aportar importa mais que o valor aportado.' },
+    { tema: 'dívida',        pose: 'espantado', curta: true, texto: 'Quite a dívida cara antes de buscar o investimento perfeito.' },
+    { tema: 'reserva',       pose: 'sentado',   curta: true, texto: 'Quem tem reserva dorme tranquilo nas crises.' },
+    { tema: 'paciência',     pose: 'sentado',   curta: true, texto: 'Paciência é o investimento que nunca falha.' },
+    { tema: 'hábito',        pose: 'feliz',     curta: true, texto: 'Riqueza se constrói com hábito, não com sorte.' },
+    { tema: 'tempo',         pose: 'sentado',   curta: true, texto: 'O melhor momento pra começar foi ontem. O segundo melhor é hoje.' },
+    { tema: 'simplicidade',  pose: 'sentado',   curta: true, texto: 'Se não entende o investimento, não entre nele.' },
+    { tema: 'crise',         pose: 'sentado',   curta: true, texto: 'Quem vende no pânico transforma queda em perda.' },
+    { tema: 'meta',          pose: 'curioso',   curta: true, texto: 'Meta sem prazo é só um desejo.' },
+    { tema: 'consumo',       pose: 'sentado',   curta: true, texto: 'Espere 48 horas antes de qualquer compra grande.' },
+    { tema: 'medo',          pose: 'espantado', curta: true, texto: 'Medo é mau conselheiro em dia de queda.' },
+    { tema: 'erro',          pose: 'triste',    curta: true, texto: 'Todo erro vira lição se você não repetir.' },
+    { tema: 'foco',          pose: 'sentado',   curta: true, texto: 'Controle o que pode: gasto, aporte, tempo.' },
+    { tema: 'riqueza',       pose: 'feliz',     curta: true, texto: 'Riqueza é o que sobra, não o que entra.' },
+    { tema: 'disciplina',    pose: 'andando',   curta: true, texto: 'Aporte todo mês, bom ou ruim. Disciplina vence o humor do mercado.' },
+    { tema: 'consumo',       pose: 'curioso',   curta: true, texto: 'Pergunte: vou lembrar dessa compra em um ano?' },
+    { tema: 'paciência',     pose: 'sentado',   curta: true, texto: 'O mercado recompensa quem espera, não quem reage.' },
+    { tema: 'hábito',        pose: 'feliz',     curta: true, texto: 'Registrar gastos por 90 dias já muda sua relação com dinheiro.' },
+    { tema: 'dívida',        pose: 'espantado', curta: true, texto: 'Nenhum investimento paga o juro do cartão. Quite primeiro.' },
+    { tema: 'tempo',         pose: 'sentado',   curta: true, texto: 'Dez anos parecem não mudar nada. Depois, tudo muda.' },
+    { tema: 'simplicidade',  pose: 'sentado',   curta: true, texto: 'Três ativos bem escolhidos bastam pra maioria.' },
+    { tema: 'reserva',       pose: 'curioso',   curta: true, texto: 'Reserva não é oportunidade perdida — é liberdade garantida.' },
+    { tema: 'consumo',       pose: 'sentado',   curta: true, texto: 'Cada compra é um voto no futuro que você escolhe.' },
+    { tema: 'humildade',     pose: 'sentado',   curta: true, texto: 'Quem se acha infalível aprende caro.' },
+    { tema: 'crise',         pose: 'curioso',   curta: true, texto: 'Toda crise também é uma oferta — se você tiver caixa.' },
+    { tema: 'sucessão',      pose: 'sentado',   curta: true, texto: 'Ensine seus filhos sobre dinheiro. É a herança que não acaba.' },
+    { tema: 'risco',         pose: 'curioso',   curta: true, texto: 'Risco real é perder o que você não pode repor.' },
+    { tema: 'tempo',         pose: 'sentado',   curta: true, texto: 'O que você controla: aporte e prazo. O resto é ruído.' },
+    { tema: 'meta',          pose: 'feliz',     curta: true, texto: 'Celebre a primeira vitória. O hábito nasce dela.' },
+    { tema: 'promessa',      pose: 'sentado',   curta: true, texto: 'Cada aporte é uma promessa ao seu eu do futuro.' },
+    { tema: 'hábito',        pose: 'andando',   curta: true, texto: 'Pague-se primeiro — aporte antes de qualquer gasto.' },
+    { tema: 'euforia',       pose: 'espantado', curta: true, texto: '"Essa nunca cai" já foi dito antes de toda grande queda.' },
+    { tema: 'fraude',        pose: 'espantado', curta: true, texto: 'Lucro fácil prometido por estranho é golpe, não sorte.' },
+    { tema: 'recomeço',      pose: 'feliz',     curta: true, texto: 'Errou? Recomece hoje. O mercado não cobra arrependimento.' },
+    { tema: 'rotina',        pose: 'sentado',   curta: true, texto: 'Revise o orçamento todo mês, no mesmo dia.' },
+    { tema: 'consistência',  pose: 'sentado',   curta: true, texto: 'Mil decisões certas valem mais que uma jogada genial.' },
+    { tema: 'dívida',        pose: 'espantado', curta: true, texto: 'Consignado parece amigo, mas prende seu salário por anos.' },
+    { tema: 'propósito',     pose: 'sentado',   curta: true, texto: 'Anote seu porquê. Leia antes de gastar por impulso.' },
+    { tema: 'consumo',       pose: 'espantado', curta: true, texto: '"Tempo limitado" é gatilho pra desligar seu pensamento. Espere.' },
+    { tema: 'liberdade',     pose: 'feliz',     curta: true, texto: 'Liberdade financeira é poder dizer não sem pagar caro.' },
+    { tema: 'aporte',        pose: 'sentado',   curta: true, texto: 'Antes de cortar o aporte, corte uma despesa fixa.' },
+    { tema: 'experiência',   pose: 'sentado',   curta: true, texto: 'Toda fase apertada ensina algo que nenhum livro cobre.' },
+    { tema: 'preparo',       pose: 'sentado',   curta: true, texto: 'Leia o regulamento antes de investir. 30 minutos evitam anos de erro.' },
+    { tema: 'planejamento',  pose: 'sentado',   curta: true, texto: 'Lance a despesa prevista antes dela chegar. Decida sem pressão.' },
+    { tema: 'persistência',  pose: 'feliz',     curta: true, texto: 'Olhe pra trás depois de um ano — você andou mais do que pensa.' },
+    { tema: 'revisão',       pose: 'sentado',   curta: true, texto: 'Faça um balanço no fim do ano. Tendência importa mais que o mês.' },
+    { tema: 'identidade',    pose: 'feliz',     curta: true, texto: 'O dinheiro amplifica quem você já é. Cuide do caráter primeiro.' },
+    { tema: 'aviso',         pose: 'sentado',   curta: true, texto: 'Otimismo não paga conta. Só o aporte paga.' },
+    { tema: 'tempo',         pose: 'sentado',   curta: true, texto: 'Daqui a 10 anos, você vai agradecer o aporte de hoje.' },
   ],
 
   // ─── Arquiteta — ~50 dicas: estrutura, cálculo, planejamento, métricas ───
@@ -269,6 +328,58 @@ export const DICAS: Record<MascoteNome, Dica[]> = {
     { tema: 'fraude',        pose: 'espantado', texto: '"Investimento que rende 50% ao mês" só existe em propaganda. Mercado real entrega 0,8% ao mês em renda fixa. Aceite o real.' },
     { tema: 'essencial',     pose: 'sentado',   texto: 'Despesa essencial: aquela que, se cortar, gera consequência grave em 30 dias (aluguel, comida, remédio). Tudo o mais é variável — e ajustável.' },
     { tema: 'autonomia',     pose: 'feliz',     texto: 'Métrica clara hoje, decisão certa amanhã. Você está construindo o esqueleto da sua autonomia.' },
+
+    // ── Lote curto (2026-12) — 50 dicas de bolso, 1 frase, pro celular/app ──
+    { tema: 'orçamento',    pose: 'curioso',   curta: true, texto: '50/30/20 é o ponto de partida. Ajuste pro seu caso.' },
+    { tema: 'reserva',      pose: 'curioso',   curta: true, texto: 'Reserva = 6x o gasto essencial mensal. Sem isso, não arrisque.' },
+    { tema: 'meta',         pose: 'sentado',   curta: true, texto: 'Meta precisa de valor, prazo e propósito. Falta um, é sonho.' },
+    { tema: 'categoria',    pose: 'curioso',   curta: true, texto: '"Outros" acima de 10% pede subdivisão.' },
+    { tema: 'controle',     pose: 'sentado',   curta: true, texto: 'Meça todo mês. Um mês só não revela padrão.' },
+    { tema: 'fixos',        pose: 'espantado', curta: true, texto: 'Despesa fixa subindo é alerta — renegocie ou cancele.' },
+    { tema: 'patrimônio',   pose: 'curioso',   curta: true, texto: 'Patrimônio = ativos menos passivos. Calcule todo trimestre.' },
+    { tema: 'cartão',       pose: 'espantado', curta: true, texto: 'Cartão não é renda extra. É antecipação com juro.' },
+    { tema: 'aporte',       pose: 'sentado',   curta: true, texto: 'Automatize o aporte no dia 5, antes de qualquer gasto.' },
+    { tema: 'fluxo',        pose: 'curioso',   curta: true, texto: 'Saldo negativo? A maior categoria é onde começa a auditoria.' },
+    { tema: 'taxa',         pose: 'curioso',   curta: true, texto: 'Taxa de poupança ideal: 20% da renda.' },
+    { tema: 'inflação',     pose: 'espantado', curta: true, texto: 'Dinheiro parado perde valor. Inflação não tira férias.' },
+    { tema: 'simulação',    pose: 'sentado',   curta: true, texto: 'Antes de parcelar, compare com o preço à vista.' },
+    { tema: 'recorrência',  pose: 'espantado', curta: true, texto: 'Revise assinaturas uma vez por ano. Sempre sobra alguma esquecida.' },
+    { tema: 'liquidez',     pose: 'curioso',   curta: true, texto: 'Emergência líquida. Curto prazo seguro. Longo prazo pode arriscar.' },
+    { tema: 'fluxo',        pose: 'andando',   curta: true, texto: 'Vencimentos no mesmo dia simplificam o mês inteiro.' },
+    { tema: 'planilha',     pose: 'sentado',   curta: true, texto: 'A planilha mais útil é a que você realmente abre.' },
+    { tema: 'orçamento',    pose: 'curioso',   curta: true, texto: 'Separe fixo, variável e esporádico. Cada um pede estratégia própria.' },
+    { tema: 'investimento', pose: 'sentado',   curta: true, texto: 'Primeiro pergunte o prazo. Depois, o investimento.' },
+    { tema: 'desperdício',  pose: 'espantado', curta: true, texto: 'Pequeno gasto diário, somado, vira grande número no ano.' },
+    { tema: 'reserva',      pose: 'sentado',   curta: true, texto: 'Reserva fica em renda fixa líquida. Bolsa não é reserva.' },
+    { tema: 'planejamento', pose: 'curioso',   curta: true, texto: 'Prazo sem revisão trimestral é só esperança.' },
+    { tema: 'cartão',       pose: 'curioso',   curta: true, texto: 'Use o cartão só dentro do que já é seu.' },
+    { tema: 'controle',     pose: 'sentado',   curta: true, texto: 'Quem mede semanal corrige rápido. Quem mede mensal, corrige tarde.' },
+    { tema: 'patrimônio',   pose: 'curioso',   curta: true, texto: 'Conte dívidas no patrimônio. Foto realista ajuda mais que otimista.' },
+    { tema: 'imposto',      pose: 'sentado',   curta: true, texto: 'Planeje o resgate pelo tempo certo e pague menos imposto.' },
+    { tema: 'orçamento',    pose: 'curioso',   curta: true, texto: 'Inclua 5-10% de imprevisto no orçamento. Toda surpresa cabe ali.' },
+    { tema: 'cálculo',      pose: 'feliz',     curta: true, texto: 'Pequeno aporte mensal, 30 anos — a maioria do resultado vem do tempo.' },
+    { tema: 'meta',         pose: 'sentado',   curta: true, texto: 'Divida a meta em parcelas mensais. Fica hábito, não corrida.' },
+    { tema: 'controle',     pose: 'sentado',   curta: true, texto: 'Categorize ao lançar. Leva 5 segundos, poupa uma análise inteira.' },
+    { tema: 'previdência',  pose: 'sentado',   curta: true, texto: 'INSS cobre só parte. Quem ganha mais precisa de plano próprio.' },
+    { tema: 'método',       pose: 'feliz',     curta: true, texto: 'Estrutura primeiro. Resultado depois.' },
+    { tema: 'aviso',        pose: 'sentado',   curta: true, texto: 'Saldo bom num mês não é prova de orçamento saudável.' },
+    { tema: 'anual',        pose: 'curioso',   curta: true, texto: 'Divida IPVA e seguro por 12. Acabou o susto anual.' },
+    { tema: 'aporte',       pose: 'espantado', curta: true, texto: 'Aporte irregular constrói confusão, não patrimônio.' },
+    { tema: 'categoria',    pose: 'curioso',   curta: true, texto: 'Divida "Outros" em pelo menos três categorias específicas.' },
+    { tema: 'cartão',       pose: 'espantado', curta: true, texto: 'Limite do cartão: no máximo 1x sua renda mensal.' },
+    { tema: 'cálculo',      pose: 'sentado',   curta: true, texto: 'Calcule o CET antes de qualquer financiamento.' },
+    { tema: 'simplicidade', pose: 'feliz',     curta: true, texto: 'Comece com 5 categorias. Ajuste com o tempo.' },
+    { tema: 'aviso',        pose: 'curioso',   curta: true, texto: 'Saldo parado na conta deveria estar rendendo.' },
+    { tema: 'dívida',       pose: 'espantado', curta: true, texto: 'Pré-aprovado no app é armadilha de conveniência, não presente.' },
+    { tema: 'aporte',       pose: 'feliz',     curta: true, texto: 'Aporte automático é uma decisão que você não repete todo mês.' },
+    { tema: 'fraude',       pose: 'espantado', curta: true, texto: '"Rentabilidade garantida acima do CDI" por estranho é sempre golpe.' },
+    { tema: 'aporte',       pose: 'sentado',   curta: true, texto: 'Aporte mínimo: 10% da renda. Menos que isso, o tempo não ajuda.' },
+    { tema: 'liquidez',     pose: 'espantado', curta: true, texto: 'Conta-corrente sem rendimento é doação ao banco.' },
+    { tema: 'assinaturas',  pose: 'curioso',   curta: true, texto: 'Cancele o que não usou em 60 dias.' },
+    { tema: 'imóvel',       pose: 'espantado', curta: true, texto: 'Imóvel "de investimento" sem cálculo de cap rate é aposta.' },
+    { tema: 'consignado',   pose: 'sentado',   curta: true, texto: 'Consignado: no máximo 20% da renda. Nunca mais.' },
+    { tema: 'cartão',       pose: 'espantado', curta: true, texto: 'Rotativo do cartão passa de 400% ao ano. Saia em 30 dias.' },
+    { tema: 'essencial',    pose: 'sentado',   curta: true, texto: 'Essencial é o que, cortado, vira problema em 30 dias. O resto é ajustável.' },
   ],
 
   // ─── Mago Gato — ~50 dicas: magia dos juros, multiplicação, leveza ───
@@ -323,6 +434,58 @@ export const DICAS: Record<MascoteNome, Dica[]> = {
     { tema: 'mágica',          pose: 'feliz',     texto: 'A magia mais bonita: ver alguém que começou com R$ 50/mês, depois de 25 anos, ter R$ 250 mil. Foi sempre o mesmo R$ 50 — o tempo fez o resto.' },
     { tema: 'lição',           pose: 'feliz',     texto: 'Feitiço mais simples: ganhe mais OU gaste menos. Depois invista a diferença. O resto é detalhe.' },
     { tema: 'magia-dia',       pose: 'andando',   texto: 'Pchsst! Hoje é o dia mais cedo que você pode começar. Cada dia que passa é um dia a menos de mágica. Bóia!' },
+
+    // ── Lote curto (2026-12) — 50 dicas de bolso, 1 frase, pro celular/app ──
+    { tema: 'juros-compostos', pose: 'feliz',     curta: true, texto: 'Regra dos 72: divida por sua taxa e saiba quando dobra.' },
+    { tema: 'aporte',          pose: 'feliz',     curta: true, texto: 'Pouco todo mês vence muito de vez em quando.' },
+    { tema: 'dividendos',      pose: 'curioso',   curta: true, texto: 'Dividendo reinvestido vira feitiço que nunca apaga.' },
+    { tema: 'pequeno-grande',  pose: 'feliz',     curta: true, texto: 'R$ 5 por dia parecem nada. Em 30 anos, viram fortuna.' },
+    { tema: 'paciência',       pose: 'sentado',   curta: true, texto: 'Juros compostos amam tédio. Deixe a poção cozinhar.' },
+    { tema: 'inflação',        pose: 'espantado', curta: true, texto: 'Inflação é o feitiço do mal — corrói o que fica parado.' },
+    { tema: 'tempo',           pose: 'feliz',     curta: true, texto: 'Investir aos 20 rende muito mais que aos 40. Mesmo valor, prazo diferente.' },
+    { tema: 'cesta',           pose: 'curioso',   curta: true, texto: 'Nunca todos os ovos na mesma cesta encantada.' },
+    { tema: 'dividendos',      pose: 'feliz',     curta: true, texto: 'Dividendo é feitiço que se renova sozinho.' },
+    { tema: 'magia',           pose: 'feliz',     curta: true, texto: 'R$ 1 por dia, por 40 anos, vira muito mais que parece.' },
+    { tema: 'consistência',    pose: 'andando',   curta: true, texto: 'O feitiço mais chato é o que funciona: aporte automático.' },
+    { tema: 'fundos',          pose: 'curioso',   curta: true, texto: 'ETF compra a economia inteira num só feitiço.' },
+    { tema: 'tempo',           pose: 'sentado',   curta: true, texto: 'Os primeiros anos parecem nada. Depois, vira magia visível.' },
+    { tema: 'erro',            pose: 'triste',    curta: true, texto: 'Vender cedo corta a melhor parte do feitiço.' },
+    { tema: 'comparação',      pose: 'espantado', curta: true, texto: 'Pequena diferença de taxa vira grande diferença em 30 anos.' },
+    { tema: 'tributação',      pose: 'curioso',   curta: true, texto: 'Quanto mais tempo você espera, menos imposto você paga.' },
+    { tema: 'magia-pequena',   pose: 'feliz',     curta: true, texto: 'Cada moeda pequena conta. Abracadinheiro!' },
+    { tema: 'paciência',       pose: 'sentado',   curta: true, texto: 'O dia que os juros rendem mais que você aporta é mágico.' },
+    { tema: 'aporte',          pose: 'feliz',     curta: true, texto: 'Metade do 13º pro investimento já faz diferença no fim.' },
+    { tema: 'cesta',           pose: 'feliz',     curta: true, texto: 'Três cestas básicas: renda fixa, ações, imóveis.' },
+    { tema: 'tempo',           pose: 'andando',   curta: true, texto: 'Começou tarde? Comece hoje. Esperar é o único feitiço perdido.' },
+    { tema: 'volatilidade',    pose: 'curioso',   curta: true, texto: 'Queda de 20% é soluço pra quem já está há 20 anos.' },
+    { tema: 'magia-real',      pose: 'feliz',     curta: true, texto: 'Regra dos 72 não é mágica — mas funciona como se fosse.' },
+    { tema: 'inflação',        pose: 'espantado', curta: true, texto: 'Dinheiro no colchão também encolhe — só não vemos.' },
+    { tema: 'rendimento',      pose: 'curioso',   curta: true, texto: 'Renda passiva é o feitiço final: você descansa, o dinheiro trabalha.' },
+    { tema: 'dividendos',      pose: 'feliz',     curta: true, texto: 'FIIs pagam todo mês. Pequena chuva de renda passiva.' },
+    { tema: 'aporte',          pose: 'andando',   curta: true, texto: 'Salário subiu? Aumente o aporte na mesma proporção.' },
+    { tema: 'simplicidade',    pose: 'curioso',   curta: true, texto: 'Taxa menor, retorno maior. Sempre confira a taxa de administração.' },
+    { tema: 'tempo',           pose: 'sentado',   curta: true, texto: 'Magos sábios olham 30 anos, não 30 dias.' },
+    { tema: 'pequeno-grande',  pose: 'feliz',     curta: true, texto: 'Um jantar a menos por mês pode virar muito em 30 anos.' },
+    { tema: 'tributação',      pose: 'curioso',   curta: true, texto: 'LCI e LCA são isentas de IR — feitiço fiscal de verdade.' },
+    { tema: 'reinvestir',      pose: 'feliz',     curta: true, texto: 'Reinvestir dividendo sem parar pode dobrar o resultado final.' },
+    { tema: 'erro',            pose: 'espantado', curta: true, texto: 'Comprar e manter rende mais que comprar e vender toda hora.' },
+    { tema: 'objetivo',        pose: 'feliz',     curta: true, texto: 'Quando a renda passiva cobre a despesa, a liberdade chegou.' },
+    { tema: 'consumismo',      pose: 'curioso',   curta: true, texto: 'Consumo dá alegria rápida. Investimento dá calma duradoura.' },
+    { tema: 'dividendos',      pose: 'feliz',     curta: true, texto: 'Receber todo mês vale mais que receber tudo de uma vez.' },
+    { tema: 'tempo',           pose: 'andando',   curta: true, texto: 'A magia funciona em qualquer idade — só rende mais cedo.' },
+    { tema: 'comparação',      pose: 'curioso',   curta: true, texto: 'Um ano ruim não apaga vinte anos bons.' },
+    { tema: 'meta',            pose: 'feliz',     curta: true, texto: 'Comece pela meta pequena. Depois dobre. Cada degrau conta.' },
+    { tema: 'caixa',           pose: 'sentado',   curta: true, texto: 'Tesouro Selic rende mais que poupança — e com risco parecido.' },
+    { tema: 'compras',         pose: 'curioso',   curta: true, texto: 'Antes de parcelar, pense no que esse valor investido viraria.' },
+    { tema: 'paciência',       pose: 'sentado',   curta: true, texto: 'Conferir o saldo toda hora só aumenta a ansiedade.' },
+    { tema: 'mágica',          pose: 'feliz',     curta: true, texto: 'R$ 50 por mês, 25 anos depois, é mais do que parece.' },
+    { tema: 'lição',           pose: 'feliz',     curta: true, texto: 'Ganhe mais ou gaste menos. Depois, invista a diferença.' },
+    { tema: 'magia-dia',       pose: 'andando',   curta: true, texto: 'Hoje é o dia mais cedo que você ainda pode começar.' },
+    { tema: 'juros-compostos', pose: 'curioso',   curta: true, texto: 'Ano 1 rende pouco. Ano 30 rende muito. A neve vira avalanche.' },
+    { tema: 'risco',           pose: 'curioso',   curta: true, texto: 'Diversificar não é medo — é matemática a seu favor.' },
+    { tema: 'tempo',           pose: 'sentado',   curta: true, texto: 'Oitenta por cento do retorno vem nos últimos anos de espera.' },
+    { tema: 'aporte',          pose: 'feliz',     curta: true, texto: 'Automatizar o aporte é o feitiço que funciona enquanto você dorme.' },
+    { tema: 'cripto',          pose: 'curioso',   curta: true, texto: 'Mesmo a magia mais empolgante merece limite na carteira.' },
   ],
 
   // ─── Raposa — ~50 dicas: estratégia, mercado, risco, vieses ───
@@ -377,6 +540,58 @@ export const DICAS: Record<MascoteNome, Dica[]> = {
     { tema: 'momento',           pose: 'curioso',   texto: '"Não é momento de investir" disse alguém, todo ano, nos últimos 50 anos. Quem nunca achou momento, nunca investiu. Comece quando puder.' },
     { tema: 'manada',            pose: 'sentado',   texto: 'Quando táxi dá dica de bolsa, a euforia está perto do pico. Quando ninguém quer ouvir falar de investimento, está perto do fundo.' },
     { tema: 'estratégia',        pose: 'feliz',     texto: 'A melhor estratégia é a que você consegue executar com calma por 20 anos. Sofisticada demais, você abandona. Simples e consistente vence.' },
+
+    // ── Lote curto (2026-12) — 50 dicas de bolso, 1 frase, pro celular/app ──
+    { tema: 'custo-oportunidade', pose: 'sentado',   curta: true, texto: 'Dinheiro parado é dinheiro que deixou de render.' },
+    { tema: 'fomo',               pose: 'curioso',   curta: true, texto: 'Quando todo mundo compra, o melhor preço já passou.' },
+    { tema: 'diversificação',     pose: 'sentado',   curta: true, texto: 'Diversificar não é medo. É matemática.' },
+    { tema: 'risco',              pose: 'espantado', curta: true, texto: 'Risco é perder o que você não pode repor — não é volatilidade.' },
+    { tema: 'viés',               pose: 'curioso',   curta: true, texto: 'A dor de perder pesa mais que a alegria de ganhar. Saiba disso antes de decidir.' },
+    { tema: 'decisão',            pose: 'sentado',   curta: true, texto: 'Não decidir também é decidir — e geralmente custa caro.' },
+    { tema: 'cenário',            pose: 'curioso',   curta: true, texto: 'Mudou a notícia ou mudou o fundamento? Só o segundo importa.' },
+    { tema: 'tempo',              pose: 'sentado',   curta: true, texto: 'Prazo errado em ativo certo também dá problema.' },
+    { tema: 'manada',             pose: 'curioso',   curta: true, texto: 'As melhores compras aparecem quando todo mundo quer vender.' },
+    { tema: 'âncora',             pose: 'curioso',   curta: true, texto: 'Preço passado não é referência de valor justo.' },
+    { tema: 'risco-real',         pose: 'sentado',   curta: true, texto: 'Rendimento abaixo da inflação não é seguro. É perda disfarçada.' },
+    { tema: 'oportunidade',       pose: 'feliz',     curta: true, texto: 'Reserva é o que te dá liberdade de comprar na crise.' },
+    { tema: 'liquidez',           pose: 'curioso',   curta: true, texto: 'Misture liquidez com o prazo do seu plano, não com a pressa.' },
+    { tema: 'fundamentos',        pose: 'sentado',   curta: true, texto: 'Fundamento da empresa pesa mais que a narrativa do momento.' },
+    { tema: 'tempo-mercado',      pose: 'curioso',   curta: true, texto: 'Tempo no mercado vence tentar acertar o momento certo.' },
+    { tema: 'narrativa',          pose: 'espantado', curta: true, texto: 'Quando a manchete explode, a oportunidade já passou.' },
+    { tema: 'expectativa',        pose: 'sentado',   curta: true, texto: 'O mercado precifica expectativa, não o fato em si.' },
+    { tema: 'concentração',       pose: 'espantado', curta: true, texto: 'Mais de 20% num só ativo é aposta, não estratégia.' },
+    { tema: 'ciclo',              pose: 'curioso',   curta: true, texto: 'Saber em qual fase do ciclo você está ajuda a não seguir a multidão.' },
+    { tema: 'taxa-juros',         pose: 'curioso',   curta: true, texto: 'Juro alto favorece renda fixa. Juro baixo favorece bolsa.' },
+    { tema: 'volatilidade',       pose: 'sentado',   curta: true, texto: 'Quem não aguenta queda de 30% não deveria estar em bolsa.' },
+    { tema: 'previsão',           pose: 'curioso',   curta: true, texto: 'Ninguém acerta previsão de mercado com consistência. Não pague por ela.' },
+    { tema: 'cenário',            pose: 'curioso',   curta: true, texto: 'Pergunte sempre: "e se eu estiver errado?"' },
+    { tema: 'imposto',            pose: 'curioso',   curta: true, texto: 'Imposto é parte do retorno. Calcule sempre o líquido.' },
+    { tema: 'foco',               pose: 'sentado',   curta: true, texto: 'Não existe melhor investimento — existe o melhor pra você.' },
+    { tema: 'medo',               pose: 'espantado', curta: true, texto: 'Quem vendeu no pânico de 2008 perdeu duas vezes.' },
+    { tema: 'narrativa',          pose: 'sentado',   curta: true, texto: '"Vai a 1 milhão" é narrativa, não análise.' },
+    { tema: 'expectativa',        pose: 'curioso',   curta: true, texto: 'Retorno passado nunca garante retorno futuro.' },
+    { tema: 'mercado',            pose: 'sentado',   curta: true, texto: 'Mercado é leitura, não palpite.' },
+    { tema: 'rebalanceamento',    pose: 'curioso',   curta: true, texto: 'Vender o que subiu e comprar o que caiu parece estranho — e funciona.' },
+    { tema: 'taxa',               pose: 'espantado', curta: true, texto: 'Taxa de 2% ao ano engole metade do retorno em 30 anos.' },
+    { tema: 'autoengano',         pose: 'curioso',   curta: true, texto: 'A memória lembra mais do ganho que da perda. O extrato não mente.' },
+    { tema: 'crise',              pose: 'sentado',   curta: true, texto: 'Crise separa ativo bom de ativo ruim — só depois você descobre qual era qual.' },
+    { tema: 'tempo',              pose: 'sentado',   curta: true, texto: 'Quanto mais longo o prazo, mais a renda variável costuma vencer.' },
+    { tema: 'liquidez',           pose: 'curioso',   curta: true, texto: 'Dinheiro que você precisa em 1 ano não entra na bolsa.' },
+    { tema: 'consenso',           pose: 'curioso',   curta: true, texto: 'Quando todo analista recomenda comprar, já ficou caro.' },
+    { tema: 'estratégia',         pose: 'sentado',   curta: true, texto: 'Sobreviver vem antes de maximizar retorno.' },
+    { tema: 'fomo',               pose: 'espantado', curta: true, texto: 'O que "tá bombando" já é a fase final da euforia.' },
+    { tema: 'risco-retorno',      pose: 'sentado',   curta: true, texto: 'Promessa de retorno alto sem risco é fraude, não oportunidade.' },
+    { tema: 'cenário',            pose: 'curioso',   curta: true, texto: 'Mudar a carteira todo mês é reagir a ruído, não a fato.' },
+    { tema: 'cripto',             pose: 'curioso',   curta: true, texto: 'Cripto pode caber na carteira — com limite, não com empolgação.' },
+    { tema: 'inflação',           pose: 'sentado',   curta: true, texto: 'Em cenário inflacionário, parte da renda fixa precisa ser indexada.' },
+    { tema: 'global',             pose: 'curioso',   curta: true, texto: 'Brasil não é o mundo. Diversificar geografia reduz risco de país.' },
+    { tema: 'taxa-real',          pose: 'sentado',   curta: true, texto: 'Taxa real negativa significa perder poder de compra mesmo rendendo.' },
+    { tema: 'momento',            pose: 'curioso',   curta: true, texto: 'Sempre existe um motivo pra não investir agora. Comece de qualquer jeito.' },
+    { tema: 'manada',             pose: 'sentado',   curta: true, texto: 'Quando todo mundo só fala de investimento, cuidado — pode ser o pico.' },
+    { tema: 'estratégia',         pose: 'feliz',     curta: true, texto: 'A melhor estratégia é a que você consegue seguir por 20 anos.' },
+    { tema: 'viés',               pose: 'curioso',   curta: true, texto: 'Ancoragem no preço antigo engana mais do que ajuda.' },
+    { tema: 'risco',              pose: 'sentado',   curta: true, texto: 'Conheça seu limite de risco antes da crise te mostrar o real.' },
+    { tema: 'liquidez',           pose: 'curioso',   curta: true, texto: 'Liquidez alta sem necessidade real é retorno desperdiçado.' },
   ],
 }
 
@@ -630,10 +845,21 @@ export function falaComparativoPeriodos(opts: {
 
 /**
  * Seleciona uma dica aleatória de tema específico para o mascote.
- * Se o tema não tiver dica, devolve qualquer dica do mascote.
+ * Se o tema não tiver dica, devolve qualquer dica do mascote (dentro do
+ * pool já restrito por `apenasCurtas`, se passado).
+ *
+ * `apenasCurtas: true` restringe ao pool de dicas "de bolso" (`curta`) —
+ * use no app Android e no navegador em celular/tablet, onde o balão
+ * compacto do mentor não tem espaço pra uma dica de 2-3 frases. O
+ * navegador desktop pode usar qualquer dica (não passe a opção).
  */
-export function escolherDica(mascote: MascoteNome, tema?: string): Dica {
-  const pool = DICAS[mascote]
+export function escolherDica(mascote: MascoteNome, tema?: string, opcoes?: { apenasCurtas?: boolean }): Dica {
+  const poolCompleto = DICAS[mascote]
+  const poolRestrito = opcoes?.apenasCurtas ? poolCompleto.filter(d => d.curta) : poolCompleto
+  // Se o filtro de "curta" não deixar nada (não deveria acontecer, já que
+  // cada mascote tem seu lote de dicas de bolso), cai pro pool completo em
+  // vez de quebrar a tela.
+  const pool = poolRestrito.length > 0 ? poolRestrito : poolCompleto
   if (tema) {
     const filtradas = pool.filter(d => d.tema === tema)
     if (filtradas.length > 0) return filtradas[Math.floor(Math.random() * filtradas.length)]

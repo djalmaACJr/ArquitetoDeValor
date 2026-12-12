@@ -417,6 +417,7 @@ Configure os seguintes **Secrets** no repositório (`Settings → Secrets and va
 - **Previsão de caixa** e **Previsto x Realizado** (com exportação Excel)
 - **Imposto de Renda**: apoio à declaração dos investimentos
 - **Notificações** no navegador e no app, e **lançamento por voz** no Android
+- **Murais** (v12.0): quadros de notas estilo post-it com colunas e arrastar-e-soltar, mural Agenda (lembretes), notas ligadas a lançamentos/objetivos/ativos e **notas soltas** com calculadora; menu lateral dividido em módulos, com estilo escolhido no Perfil
 
 - **Contas** — CRUD de contas bancárias, cartões, investimentos e carteira. Campos de dia de fechamento e pagamento para cartões. Saldo calculado dinamicamente.
 - **Categorias** — CRUD hierárquico (pai → filho). Categoria "Transferências" protegida (não pode ser excluída nem editada além de cor/ícone).

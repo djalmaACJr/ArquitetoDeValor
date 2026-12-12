@@ -145,7 +145,7 @@ export default function DividendosPage() {
       porTipo.set(d.tipo_ativo, agg)
     }
     return {
-      titulo:    'Investimentos · Proventos',
+      titulo:    'Portfólio · Proventos',
       descricao: 'Dividendos e proventos recebidos/provisionados, por tipo de ativo',
       dados: {
         total_recebido:     totalRecebido,

@@ -138,6 +138,48 @@ interface ObjetivoBackup {
   [key: string]: unknown
 }
 
+interface MuralNotaBackup {
+  id?: string
+  coluna_id: string
+  texto: string
+  cor?: string
+  prazo?: string | null
+  ordem?: number
+  transacao_id?: string | null
+  objetivo_id?: string | null
+  ativo_id?: string | null
+  relatorio_id?: number | null
+  largura?: number | null
+  altura?: number | null
+  [key: string]: unknown
+}
+
+interface MuralColunaBackup {
+  id: string
+  mural_id: string
+  nome: string
+  cor?: string | null
+  ordem?: number
+  notas: MuralNotaBackup[]
+  [key: string]: unknown
+}
+
+interface MuralBackup {
+  id?: string
+  nome: string
+  descricao?: string | null
+  colunas: MuralColunaBackup[]
+  [key: string]: unknown
+}
+
+interface NotaRapidaBackup {
+  id?: string
+  texto: string
+  cor?: string
+  altura?: number | null   // backup antigo (antes da 12.0) não tem o campo
+  [key: string]: unknown
+}
+
 interface BackupPayload {
   gerado_em: string
   contas: ContaBackup[]
@@ -147,6 +189,8 @@ interface BackupPayload {
   investimentos?: InvestimentosBackup
   lembretes?: LembreteBackup[]
   objetivos?: ObjetivoBackup[]
+  murais?: MuralBackup[]
+  notas_rapidas?: NotaRapidaBackup[]
 }
 
 interface LinhaImport {
@@ -3137,6 +3181,25 @@ function SecaoBackup() {
       }))
       addLog('ok', `Objetivos: ${objetivos.length} registros`)
 
+      // 8. Murais (notas em quadros kanban) — GET /murais/:id já traz
+      // colunas+notas aninhadas, então 1 chamada por mural é suficiente
+      // (sem endpoint de "listar tudo expandido").
+      addLog('ok', 'Buscando murais...')
+      const rMurais = await apiFetch('/murais')
+      const muraisResumo = extrairLista<{ id: string }>(rMurais.dados)
+      const murais: MuralBackup[] = []
+      for (const m of muraisResumo) {
+        const rDet = await apiFetch(`/murais/${m.id}`)
+        if (rDet.ok && rDet.dados) murais.push(rDet.dados as unknown as MuralBackup)
+      }
+      addLog('ok', `Murais: ${murais.length} murais, ${murais.reduce((s, m) => s + m.colunas.reduce((s2, c) => s2 + c.notas.length, 0), 0)} notas`)
+
+      // 9. Notas rápidas (post-it flutuante, fora de qualquer mural)
+      addLog('ok', 'Buscando notas rápidas...')
+      const rNotasRapidas = await apiFetch('/notas_rapidas')
+      const notas_rapidas = extrairLista<NotaRapidaBackup>(rNotasRapidas.dados)
+      addLog('ok', `Notas rápidas: ${notas_rapidas.length} registros`)
+
       // Montar payload
       const payload = {
         gerado_em: new Date().toISOString(),
@@ -3148,6 +3211,8 @@ function SecaoBackup() {
         investimentos,
         lembretes,
         objetivos,
+        murais,
+        notas_rapidas,
       }
 
       // Download do JSON
@@ -3179,6 +3244,8 @@ function SecaoBackup() {
               'Indicadores de mercado (watchlist de ETF/ETF internacional)',
               'Lembretes (avulsos e vinculados a lançamentos)',
               'Objetivos (metas, sonhos e projetos)',
+              'Murais (notas em quadros kanban)',
+              'Notas rápidas (post-it flutuante, fora de qualquer mural)',
             ].map((item, i) => (
               <li key={i} className="flex items-center gap-2 text-[16px] text-gray-400">
                 <CheckCircle2 size={12} className="text-blue-400 flex-shrink-0" />
@@ -3225,7 +3292,7 @@ function SecaoRestore() {
   const [etapa, setEtapa] = useState<'idle' | 'confirmando' | 'restaurando' | 'concluido'>('idle')
   useOperacaoLonga(etapa === 'restaurando') // suspende auto-logout durante o restore
   const [payload, setPayload] = useState<BackupPayload | null>(null)
-  const [escopo, setEscopo] = useState<'tudo' | 'extrato' | 'investimentos' | 'lembretes' | 'objetivos'>('tudo')
+  const [escopo, setEscopo] = useState<'tudo' | 'extrato' | 'investimentos' | 'lembretes' | 'objetivos' | 'murais' | 'notas_rapidas'>('tudo')
   const [progresso, setProgresso] = useState(0)
   const [progressoLabel, setProgressoLabel] = useState('')
   const [log, setLog] = useState<{ tipo: 'ok' | 'erro' | 'aviso'; msg: string }[]>([])
@@ -3274,9 +3341,12 @@ function SecaoRestore() {
     const fazInvest     = escopo === 'tudo' || escopo === 'investimentos'
     const fazLembretes  = escopo === 'tudo' || escopo === 'lembretes'
     const fazObjetivos  = escopo === 'tudo' || escopo === 'objetivos'
+    const fazMurais       = escopo === 'tudo' || escopo === 'murais'
+    const fazNotasRapidas = escopo === 'tudo' || escopo === 'notas_rapidas'
     const criaFaltantes = escopo === 'tudo'   // só "Tudo" cria contas/categorias novas
     const mapaContas:       Record<string, string> = {}
     const mapaCategorias:   Record<string, string> = {}
+    const mapaObjetivos:    Record<string, string> = {}   // id antigo → novo, só p/ relink de notas de murais
     const contasReativadas: string[]               = []
 
     // Chaves de deduplicação — o restore NÃO recria o que já existe.
@@ -3492,9 +3562,11 @@ function SecaoRestore() {
 
       // "Nada novo" só quando realmente não há mais nada a processar — os
       // blocos de investimentos e objetivos rodam depois e logam por conta.
-      const haInvest    = fazInvest && !!payload.investimentos
-      const haObjetivos = fazObjetivos && !!payload.objetivos?.length
-      if (passo === 0 && !haInvest && !haObjetivos) {
+      const haInvest       = fazInvest && !!payload.investimentos
+      const haObjetivos    = fazObjetivos && !!payload.objetivos?.length
+      const haMurais       = fazMurais && !!payload.murais?.length
+      const haNotasRapidas = fazNotasRapidas && !!payload.notas_rapidas?.length
+      if (passo === 0 && !haInvest && !haObjetivos && !haMurais && !haNotasRapidas) {
         addLog('ok', 'Nada novo a restaurar — os itens do backup já estão presentes.')
         setProgresso(100)
       }
@@ -3585,11 +3657,93 @@ function SecaoRestore() {
             okO++
             const novoId = (r.dados as { id?: string } | null)?.id
             if (novoId && o.ativo === false) await apiComRetry(`/objetivos/${novoId}`, 'PUT', { ativo: false })
+            if (novoId && o.id) mapaObjetivos[o.id] = novoId
           } else { errO++; addLog('erro', `Objetivo "${o.nome}": ${r.erro}`) }
           await _sleep(60)
         }
         addLog('ok', `Objetivos: ${okO} restaurado(s), ${dupO} já existia(m)${errO ? `, ${errO} erro(s)` : ''}`)
         qc.invalidateQueries({ queryKey: ['objetivos'] })
+      }
+
+      // ── 10. Murais (notas em quadros kanban) — sem dedup, sempre recria
+      // mural → coluna → nota (não há chave natural confiável: o nome do
+      // mural/coluna pode ser legitimamente repetido). Vínculos de cada
+      // nota são remapeados pros ids NOVOS de lançamento/objetivo deste
+      // mesmo restore — se o vínculo não foi restaurado agora (fora do
+      // escopo escolhido, ou já existia antes), a nota fica sem vínculo em
+      // vez de referenciar um id de outro usuário/backup. `ativo_id`
+      // remapeia pelo TICKER (/investimentos/restaurar não devolve um mapa
+      // id-antigo→novo — os ativos são casados/criados por ticker, nunca
+      // por id); `relatorio_id` referencia a tabela COMPARTILHADA
+      // inv_relatorios_fii, estável entre backup/restore do mesmo projeto —
+      // vai direto, sem remapeamento.
+      if (fazMurais && payload.murais && payload.murais.length > 0) {
+        setProgressoLabel('Restaurando murais...')
+
+        const ativoIdPorAntigo = new Map<string, string>()
+        const precisaAtivo = payload.murais.some(m => m.colunas.some(c => c.notas.some(n => n.ativo_id)))
+        if (precisaAtivo && payload.investimentos?.ativos?.length) {
+          const rAtivos = await apiFetch('/investimentos/ativos')
+          if (rAtivos.ok) {
+            const idPorTicker = new Map<string, string>()
+            for (const a of extrairLista<{ id: string; ticker: string }>(rAtivos.dados))
+              idPorTicker.set(String(a.ticker).toUpperCase(), a.id)
+            for (const a of payload.investimentos.ativos) {
+              const antigoId = a.id as string | undefined
+              const ticker = a.ticker as string | undefined
+              const novoId = ticker ? idPorTicker.get(ticker.toUpperCase()) : undefined
+              if (antigoId && novoId) ativoIdPorAntigo.set(antigoId, novoId)
+            }
+          }
+        }
+
+        let okM = 0, okC = 0, okN = 0, errM = 0
+        for (const m of payload.murais) {
+          if (canceladoRef.current) break
+          const rMural = await apiComRetry('/murais', 'POST', { nome: m.nome, descricao: m.descricao ?? null })
+          const novoMuralId = (rMural.dados as { id?: string } | null)?.id
+          if (!rMural.ok || !novoMuralId) { addLog('erro', `Mural "${m.nome}": ${rMural.erro}`); errM++; continue }
+          okM++
+          for (const c of [...m.colunas].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))) {
+            if (canceladoRef.current) break
+            const rColuna = await apiComRetry(`/murais/${novoMuralId}/colunas`, 'POST', { nome: c.nome, cor: c.cor ?? null })
+            const novaColunaId = (rColuna.dados as { id?: string } | null)?.id
+            if (!rColuna.ok || !novaColunaId) { addLog('erro', `Coluna "${c.nome}": ${rColuna.erro}`); continue }
+            okC++
+            for (const n of [...c.notas].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))) {
+              if (canceladoRef.current) break
+              const novoTx    = n.transacao_id ? (txIdPorKey.get(keyPorOldTxId.get(String(n.transacao_id)) ?? '') || null) : null
+              const novoObj   = n.objetivo_id ? (mapaObjetivos[n.objetivo_id] || null) : null
+              const novoAtivo = n.ativo_id ? (ativoIdPorAntigo.get(String(n.ativo_id)) ?? null) : null
+              const rNota = await apiComRetry(`/murais/colunas/${novaColunaId}/notas`, 'POST', {
+                texto: n.texto, cor: n.cor ?? '#fef08a', prazo: n.prazo ?? null,
+                transacao_id: novoTx, objetivo_id: novoObj,
+                ativo_id: novoAtivo, relatorio_id: n.relatorio_id ?? null,
+                largura: n.largura ?? null, altura: n.altura ?? null,
+              })
+              if (rNota.ok) okN++; else addLog('erro', `Nota em "${c.nome}": ${rNota.erro}`)
+              await _sleep(40)
+            }
+          }
+        }
+        addLog('ok', `Murais: ${okM} mural(is), ${okC} coluna(s), ${okN} nota(s) restaurada(s)${errM ? `, ${errM} erro(s)` : ''}`)
+        qc.invalidateQueries({ queryKey: ['murais'] })
+      }
+
+      // ── 11. Notas rápidas (post-it flutuante, fora de qualquer mural) ──
+      // Mesma decisão de Murais: sem dedup, sempre recria (não há chave
+      // natural confiável — o texto pode ser legitimamente repetido).
+      if (fazNotasRapidas && payload.notas_rapidas && payload.notas_rapidas.length > 0) {
+        setProgressoLabel('Restaurando notas rápidas...')
+        let okNR = 0, errNR = 0
+        for (const n of payload.notas_rapidas) {
+          if (canceladoRef.current) break
+          const r = await apiComRetry('/notas_rapidas', 'POST', { texto: n.texto, cor: n.cor ?? '#fef08a', altura: n.altura ?? null })
+          if (r.ok) okNR++; else { addLog('erro', `Nota rápida: ${r.erro}`); errNR++ }
+          await _sleep(40)
+        }
+        addLog('ok', `Notas rápidas: ${okNR} restaurada(s)${errNR ? `, ${errNR} erro(s)` : ''}`)
+        qc.invalidateQueries({ queryKey: ['notas_rapidas'] })
       }
 
       setProgressoLabel('Concluído!')
@@ -3656,6 +3810,8 @@ function SecaoRestore() {
                   ['Transferências', payload.transferencias?.length ?? 0],
                   ['Investim. (ativos)', payload.investimentos?.ativos?.length ?? 0],
                   ['Lembretes', payload.lembretes?.length ?? 0],
+                  ['Murais', payload.murais?.length ?? 0],
+                  ['Notas rápidas', payload.notas_rapidas?.length ?? 0],
                 ].map(([k, v]) => (
                   <div key={String(k)} className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2">
                     <span className="text-[15px] text-gray-400">{k}</span>
@@ -3678,6 +3834,8 @@ function SecaoRestore() {
                   { v: 'investimentos' as const, t: 'Somente investimentos', d: 'Ativos, posições, operações, dividendos, histórico (nas contas existentes).' },
                   { v: 'lembretes'     as const, t: 'Somente lembretes',     d: 'Lembretes avulsos e os vinculados a lançamentos que já existam.' },
                   { v: 'objetivos'     as const, t: 'Somente objetivos',     d: 'Metas, sonhos e projetos (religados às contas/categorias existentes).' },
+                  { v: 'murais'        as const, t: 'Somente murais',        d: 'Notas em quadros kanban — sempre recria (não verifica duplicidade).' },
+                  { v: 'notas_rapidas' as const, t: 'Somente notas rápidas', d: 'Post-it flutuante, fora de qualquer mural — sempre recria (não verifica duplicidade).' },
                 ].map(op => (
                   <button key={op.v} onClick={() => setEscopo(op.v)}
                     className="text-left p-3 rounded-lg border transition-all"
@@ -3702,6 +3860,8 @@ function SecaoRestore() {
                   : escopo === 'extrato' ? 'Restaurar extrato'
                   : escopo === 'investimentos' ? 'Restaurar investimentos'
                   : escopo === 'objetivos' ? 'Restaurar objetivos'
+                  : escopo === 'murais' ? 'Restaurar murais'
+                  : escopo === 'notas_rapidas' ? 'Restaurar notas rápidas'
                   : 'Restaurar lembretes'}
               </Btn>
             </div>

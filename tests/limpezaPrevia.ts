@@ -22,7 +22,9 @@
 import { createClient } from "@supabase/supabase-js";
 
 const PADRAO_LANCAMENTO = /^(Teste Jest|Transacao Teste Limpar|Jest |E2E |\[Transf\. (saída|entrada)\] (E2E|Teste|Jest))/;
-const PADRAO_OBJETIVO = /^(Jest OBJ|AGR OBJ|E2E)/;
+// "Jest Objetivo Vinculado Mural": nome antigo do 16_murais (antes da 12.0.0
+// sair), que não casava com "Jest OBJ" e acumulou objetivos soft-deletados.
+const PADRAO_OBJETIVO = /^(Jest OBJ|Jest Objetivo Vinculado Mural|AGR OBJ|E2E)/;
 const IDADE_MIN_USUARIO_TEMP_MS = 60 * 60 * 1000;
 
 export interface ResumoLimpeza {

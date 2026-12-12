@@ -403,7 +403,7 @@ export default function AtivosInvestimentosPage() {
   useRegistrarContextoIA(useMemo(() => {
     if (loading || ativos.length === 0) return null
     return {
-      titulo:    'Investimentos · Meus ativos',
+      titulo:    'Portfólio · Meus ativos',
       descricao: 'Ativos cadastrados na carteira, agrupados por tipo',
       dados: {
         filtro_tipo:     tipoFiltro || null,

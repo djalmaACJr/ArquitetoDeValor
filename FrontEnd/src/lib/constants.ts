@@ -44,7 +44,7 @@ export type StatusObjetivo = typeof STATUS_OBJETIVO[number]
 export const PAGINA_FILTRO_LABEL: Record<string, string> = {
   extrato:    'Extrato',
   relatorios: 'Relatórios',
-  dashboard:  'Dashboard',
+  dashboard:  'Orçamento',
 }
 
 // Rótulos de APRESENTAÇÃO dos tipos de objetivo. Os valores internos
@@ -66,6 +66,20 @@ export const TIPO_OBJETIVO_EMOJI: Record<TipoObjetivo, string> = {
   PROJETO:     '📦',
   CRESCIMENTO: '📈',
 }
+
+// ── Murais (notas estilo post-it) ─────────────────────────────
+// Paleta fixa de post-it — mesmo formato hex usado em categorias/objetivos.
+// '#fef08a' (amarelo) é o default do banco (murais_notas.cor).
+export const CORES_NOTA = [
+  '#fef08a', // amarelo (default)
+  '#86efac', // verde
+  '#93c5fd', // azul
+  '#fca5a5', // vermelho
+  '#fdba74', // laranja
+  '#d8b4fe', // roxo
+  '#f9a8d4', // rosa
+  '#e5e7eb', // cinza
+] as const
 
 // ── Investimentos ─────────────────────────────────────────────
 export const TIPOS_ATIVO_INV = [

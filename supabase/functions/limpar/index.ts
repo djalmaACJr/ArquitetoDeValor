@@ -44,7 +44,8 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
     if (entidade === "contas")          return await limparContas(c, userId);
     if (entidade === "investimentos")   return await limparInvestimentos(c, userId);
     if (entidade === "objetivos")       return await limparObjetivos(c, userId);
-    return erro("entidade inválida: use transacoes | categorias | contas | investimentos | objetivos", 422);
+    if (entidade === "murais")          return await limparMurais(c, userId);
+    return erro("entidade inválida: use transacoes | categorias | contas | investimentos | objetivos | murais", 422);
   } catch (e) {
     logError("[limpar] Erro inesperado", e);
     return erro("Erro interno", 500);
@@ -184,6 +185,22 @@ async function limparObjetivos(c: ReturnType<typeof db>, userId: string) {
   }
 }
 
+// Murais: exclusão física (sem soft-delete, diferente de objetivos) —
+// DELETE em `murais` já cascateia colunas/notas via ON DELETE CASCADE.
+async function limparMurais(c: ReturnType<typeof db>, userId: string) {
+  logInfo("[limpar] Iniciando limpeza de murais", { userId });
+  const { count, error } = await c
+    .from("murais")
+    .delete({ count: "exact" })
+    .eq("user_id", userId);
+  if (error) {
+    logError("[limpar] murais", JSON.stringify(error));
+    return erro(error.message);
+  }
+  logSuccess("[limpar] murais", { excluidos: count });
+  return json({ ok: true, excluidos: count ?? 0, entidade: "murais" });
+}
+
 async function limparInvestimentos(c: ReturnType<typeof db>, userId: string) {
   logInfo("[limpar] Iniciando limpeza de investimentos", { userId });
   try {
@@ -209,6 +226,18 @@ async function limparTudo(c: ReturnType<typeof db>, userId: string) {
     logError("[limpar] tudo — reativar contas", JSON.stringify(e));
     return erro((e as Error).message ?? "Erro ao reativar contas");
   }
+
+  // 00. Murais (cascateia colunas/notas) e notas rápidas — antes de tudo,
+  //     já que notas de mural podem apontar para lançamento/objetivo/ativo.
+  const { count: cntMur, error: eMur } = await c
+    .from("murais").delete({ count: "exact" }).eq("user_id", userId);
+  if (eMur) { logError("[limpar] tudo — murais", JSON.stringify(eMur)); return erro(eMur.message); }
+  logs.push({ entidade: "murais", excluidos: cntMur ?? 0 });
+
+  const { count: cntNr, error: eNr } = await c
+    .from("notas_rapidas").delete({ count: "exact" }).eq("user_id", userId);
+  if (eNr) { logError("[limpar] tudo — notas_rapidas", JSON.stringify(eNr)); return erro(eNr.message); }
+  logs.push({ entidade: "notas_rapidas", excluidos: cntNr ?? 0 });
 
   // 0. Investimentos — antes das contas (inv_posicoes referencia contas
   //    com ON DELETE RESTRICT; sem isso o passo 3 falha)

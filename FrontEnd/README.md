@@ -81,7 +81,7 @@ npm run dev
 ```
 src/
 ├── pages/            # Uma página por rota
-├── components/       # layout/ (AppLayout, Sidebar) e ui/ (componentes reutilizáveis)
+├── components/       # layout/ (AppLayout, Sidebar), murais/ (board de notas) e ui/ (componentes reutilizáveis)
 ├── hooks/            # Lógica de negócio (React Query), um hook por domínio
 ├── context/          # Auth, estado entre páginas, contexto enviado à IA
 ├── lib/              # api.ts, supabase.ts e libs de cálculo puro
@@ -97,6 +97,12 @@ Inventário completo em [`CLAUDE.md`](../CLAUDE.md) › "📁 Estrutura relevant
 ---
 
 ## Funcionalidades
+
+### Murais (v12.0)
+- Quadros com colunas e notas estilo post-it, arrastáveis (`@dnd-kit`), com cor, tamanho, prazo e vínculo a lançamento/objetivo/ativo
+- Mural **Agenda** automático com os lembretes (Atrasados/Hoje/Próximos/Concluídos)
+- **Notas soltas** (fora de mural) pelo menu Murais ou pela opção "Nota" do Novo lançamento, com calculadora embutida
+- Pessoal: não aparece no espaço de um usuário agregado
 
 ### Dashboard
 - Resumo mensal (entradas, saídas, resultado)

@@ -20,7 +20,7 @@
 // Uso típico em uma página:
 //
 //   useRegistrarContextoIA(useMemo(() => ({
-//     titulo: `Dashboard · ${mesLabel(mes)}`,
+//     titulo: `Orçamento · ${mesLabel(mes)}`,
 //     dados: { ... },
 //   }), [mes, ...]))
 
@@ -36,7 +36,7 @@ export interface ContextoIAEscopo {
 }
 
 export interface ContextoIA {
-  /** Título curto (1 linha) — ex.: "Dashboard · Mai/2026" */
+  /** Título curto (1 linha) — ex.: "Orçamento · Mai/2026" */
   titulo:    string
   /** Descrição breve do que os dados representam */
   descricao?: string

@@ -60,6 +60,20 @@ export const qk = {
   objetivoTxs:      (uid: Uid, id: string)   => ['objetivo-txs', uid, id]       as const,
   objetivoSaldoTxs: (uid: Uid, id: string)   => ['objetivo-saldo-txs', uid, id] as const,
 
+  // Murais (notas estilo post-it em quadros kanban)
+  murais: (uid: Uid)             => ['murais', uid]     as const,
+  mural:  (uid: Uid, id: string) => ['murais', uid, id] as const,
+
+  // Notas de um mural filtradas por vínculo (ativo/relatório/objetivo/
+  // transação) — exibidas direto na página da "coisa", sem precisar abrir
+  // o mural. Prefixo fixo ['murais_notas_vinculadas', uid] permite
+  // invalidar todo filtro de um usuário de uma vez (ver useAnexarNotaEmMural).
+  notasVinculadas: (uid: Uid, f: { ativo_id?: string; objetivo_id?: string; relatorio_id?: number; transacao_id?: string }) =>
+    ['murais_notas_vinculadas', uid, f] as const,
+
+  // Notas rápidas (post-it flutuante, fora de qualquer mural)
+  notasRapidas: (uid: Uid) => ['notas_rapidas', uid] as const,
+
   // Investimentos
   invAtivos:     (uid: Uid, f?: unknown) => ['inv-ativos', uid, f ?? null]     as const,
   invAtivo:      (uid: Uid, id: string)  => ['inv-ativos', uid, id]            as const,

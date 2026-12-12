@@ -1318,7 +1318,7 @@ export default function AvaliacoesInvestimentosPage() {
     if (carregandoIA || loadingAtivos || loadingAval || avaliacoes.length === 0) return null
     const tickerDe = (ativoId: string) => ativos.find((a) => a.id === ativoId)?.ticker ?? ativoId
     return {
-      titulo:    'Investimentos · Mentor (Avaliações)',
+      titulo:    'Portfólio · Mentor (Avaliações)',
       descricao: 'Notas de avaliação dos ativos pelos mentores de IA configurados',
       dados: {
         qtd_mentores_configurados: configs.length,
