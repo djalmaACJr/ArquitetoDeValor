@@ -1,23 +1,27 @@
 // e2e/tests/06_navegacao.spec.ts
 import { test, expect } from '@playwright/test'
+import { abrirModuloMenu } from './helpers'
 
 test.describe('Navegação e Persistência de Estado', () => {
 
   test('E2E-NAV01 — menu lateral navega para todas as páginas', async ({ page }) => {
     await page.goto('/')
 
-    const rotas = [
+    // Desde a v12.0 o menu mostra só os itens do módulo ativo: `modulo`
+    // troca de módulo antes de clicar no link.
+    const rotas: { link: RegExp; url: string; modulo?: Parameters<typeof abrirModuloMenu>[1] }[] = [
       { link: /lançamentos|extrato/i, url: '/lancamentos' },
-      { link: /contas/i,              url: '/contas'      },
-      { link: /categorias/i,          url: '/categorias'  },
-      { link: /relatórios/i,          url: '/relatorios'  },
-      { link: /ferramentas/i,         url: '/importexport'},
-      { link: /notícias/i,            url: '/noticias'    },
-      { link: /painel/i,              url: '/'            },
+      { link: /^contas$/i,            url: '/contas'      },
+      { link: /^categorias$/i,        url: '/categorias'  },
+      { link: /^relatórios$/i,        url: '/relatorios'  },
+      { link: /gerenciar dados/i,     url: '/importexport', modulo: 'Ferramentas' },
+      { link: /notícias/i,            url: '/noticias',     modulo: 'Portfólio' },
+      { link: /^orçamento$/i,         url: '/',             modulo: 'Orçamento' },
     ]
 
     for (const rota of rotas) {
-      await page.getByRole('link', { name: rota.link }).click()
+      if (rota.modulo) await abrirModuloMenu(page, rota.modulo)
+      await page.getByRole('link', { name: rota.link }).first().click()
       await expect(page).toHaveURL(new RegExp(rota.url.replace('/', '\\/')))
       await page.waitForTimeout(300)
     }
@@ -69,7 +73,7 @@ test.describe('Navegação e Persistência de Estado', () => {
     await page.getByRole('link', { name: /relatórios/i }).click()
     await page.waitForLoadState('domcontentloaded')
     
-    await page.getByRole('link', { name: /painel/i }).click()
+    await page.getByRole('link', { name: /^orçamento$/i }).click()
     await page.waitForLoadState('domcontentloaded')
     // RelatoriosPage tem 2 MonthPickers; aguarda até restar apenas 1 (dashboard)
     await expect(page.locator('[aria-label="Mês anterior"]')).toHaveCount(1, { timeout: 5000 })

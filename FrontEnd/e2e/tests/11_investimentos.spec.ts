@@ -113,9 +113,9 @@ test.describe('Investimentos (E2E)', () => {
     await page.goto('/investimentos/ativos')
     await expect(page.getByRole('heading', { name: /meus ativos/i })).toBeVisible({ timeout: 10_000 })
 
-    await page.getByRole('link', { name: /^painel$/i }).click()
+    await page.getByRole('link', { name: /^portfólio$/i }).click()
     await expect(page).toHaveURL(/\/investimentos$/)
-    await expect(page.getByRole('heading', { name: /^investimentos$/i })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('heading', { name: /^portfólio$/i })).toBeVisible({ timeout: 10_000 })
 
     await page.getByRole('link', { name: /proventos/i }).click()
     await expect(page).toHaveURL(/\/investimentos\/dividendos/)
@@ -228,7 +228,7 @@ test.describe('Investimentos (E2E)', () => {
     test.skip(!ativoId, 'Ativo de teste não foi criado (E2E-INV03 falhou)')
 
     await page.goto('/investimentos')
-    await expect(page.getByRole('heading', { name: /^investimentos$/i })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('heading', { name: /^portfólio$/i })).toBeVisible({ timeout: 10_000 })
 
     await expect(page.getByText(/sua carteira está vazia/i)).not.toBeVisible({ timeout: 5_000 }).catch(() => {})
     await expect(page.getByText(/patrimônio total/i)).toBeVisible({ timeout: 10_000 })
@@ -237,7 +237,7 @@ test.describe('Investimentos (E2E)', () => {
   // ── E2E-INV07 ────────────────────────────────────────────────
   test('E2E-INV07 — botão "Atualizar cotação" é clicável e não gera crash', async ({ page }) => {
     await page.goto('/investimentos')
-    await expect(page.getByRole('heading', { name: /^investimentos$/i })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('heading', { name: /^portfólio$/i })).toBeVisible({ timeout: 10_000 })
 
     const btn = page.getByRole('button', { name: /atualizar cotação/i })
     await expect(btn).toBeVisible()
@@ -245,7 +245,7 @@ test.describe('Investimentos (E2E)', () => {
     await page.waitForTimeout(1_500)
 
     await expect(page).toHaveURL(/\/investimentos$/)
-    await expect(page.getByRole('heading', { name: /^investimentos$/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^portfólio$/i })).toBeVisible()
   })
 
   // ── E2E-INV08 ────────────────────────────────────────────────
@@ -321,7 +321,7 @@ test.describe('Investimentos (E2E)', () => {
     test.skip(!ativoId, 'Ativo de teste não foi criado (E2E-INV03 falhou)')
 
     await page.goto('/investimentos')
-    await expect(page.getByRole('heading', { name: /^investimentos$/i })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('heading', { name: /^portfólio$/i })).toBeVisible({ timeout: 10_000 })
 
     const atalho = page.getByRole('link', { name: /^destaques$/i })
     await expect(atalho).toBeVisible({ timeout: 10_000 })
@@ -330,7 +330,7 @@ test.describe('Investimentos (E2E)', () => {
     await expect(page).toHaveURL(/\/investimentos\/destaques$/)
     await expect(page.getByRole('heading', { name: /destaques da carteira/i })).toBeVisible({ timeout: 10_000 })
     // Mesmo nav sticky das demais páginas do módulo, não um header próprio
-    await expect(page.getByRole('link', { name: /^painel$/i })).toBeVisible()
+    await expect(page.getByRole('link', { name: /^portfólio$/i })).toBeVisible()
     await expect(page.getByText(/ranking por categoria/i)).toBeVisible({ timeout: 10_000 })
     await expect(page.getByText(/^em alta/i)).toBeVisible()
     await expect(page.getByText(/^maior participação/i)).toBeVisible()

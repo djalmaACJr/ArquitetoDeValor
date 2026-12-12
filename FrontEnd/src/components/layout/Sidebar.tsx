@@ -933,10 +933,17 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
   // disparava o lint react-hooks/set-state-in-effect por causar re-render em
   // cascata. Rotas neutras (Perfil, Compartilhamento, Admin...) não mudam a
   // escolha.
+  // Valor inicial: o módulo da rota atual (link direto / reload em
+  // /importexport, /murais...) — a sincronização abaixo só roda quando a rota
+  // MUDA, então sem isso a 1ª renderização mostrava o último módulo salvo
+  // (ou Orçamento num navegador novo) em vez do da página aberta. Rota neutra
+  // cai na última escolha persistida.
   const [moduloEscolhido, setModuloEscolhido] = useState<ModuloApp>(() => {
+    const daRota = deduzirModulo(pathname)
+    if (daRota) return daRota
     if (typeof window === 'undefined') return 'financeiro'
     const v = window.localStorage.getItem('arqvalor:sidebar-modulo-ativo')
-    return v === 'investimentos' || v === 'ferramentas' ? v : 'financeiro'
+    return v === 'investimentos' || v === 'ferramentas' || v === 'murais' ? v : 'financeiro'
   })
   const [pathnameAnterior, setPathnameAnterior] = useState(pathname)
   if (pathname !== pathnameAnterior) {

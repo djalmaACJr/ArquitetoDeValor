@@ -75,7 +75,7 @@ test.describe('Dashboard', () => {
     // Ir para extrato e voltar via SPA (page.goto reseta o context)
     await page.getByRole('link', { name: /lançamentos|extrato/i }).click()
     await page.waitForLoadState('domcontentloaded')
-    await page.getByRole('link', { name: /painel/i }).click()
+    await page.getByRole('link', { name: /^orçamento$/i }).click()
     await page.waitForLoadState('domcontentloaded')
 
     const calBtnApos = page.locator('button').filter({ hasText: /\/\d{4}/ }).first()
