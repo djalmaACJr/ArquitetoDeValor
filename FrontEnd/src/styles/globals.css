@@ -415,6 +415,10 @@ input:-webkit-autofill:active {
 [style*="background:rgba(255,255,255,0.02)"] { background-color: var(--tint-1) !important; }
 [style*="background: rgba(255, 255, 255, 0.04)"],
 [style*="background:rgba(255,255,255,0.04)"] { background-color: var(--tint-2) !important; }
+[style*="background: rgba(255, 255, 255, 0.05)"],
+[style*="background:rgba(255,255,255,0.05)"] { background-color: var(--tint-1) !important; }
+[style*="background: rgba(255, 255, 255, 0.07)"],
+[style*="background:rgba(255,255,255,0.07)"] { background-color: var(--tint-2) !important; }
 
 /* Tailwind `text-white` e `text-white/X` em tema claro: ficariam invisíveis
  * sobre fundo branco. Mapeamos para o token primário/secundário/muted.

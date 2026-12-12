@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import {
   User, Lock, Check, AlertCircle, Trash2, Bookmark, X, ChevronDown,
   Pencil, Sparkles, ArrowRight, Wand2, RefreshCw, Search, ChevronLeft, ChevronRight,
-  Palette, Users, MessageCircle, Info, UserPlus, Mail, Share2, Fingerprint, Activity,
+  Palette, Users, MessageCircle, Info, UserPlus, Mail, Share2, Fingerprint, Activity, PanelLeft,
 } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import {
@@ -13,6 +13,7 @@ import CardNotificacoes from '../components/ui/CardNotificacoes'
 import ChatMascote from '../components/ui/ChatMascote'
 import ConvidarAgregadoForm from '../components/ui/ConvidarAgregadoForm'
 import { useTheme } from '../hooks/useTheme'
+import { useSidebarEstilo, ESTILOS_SIDEBAR } from '../hooks/useSidebarEstilo'
 import { useMascotePreferido } from '../hooks/useMascotePreferido'
 import Mascote, { type MascoteNome, type MascotePose } from '../components/ui/Mascote'
 import { useIAPreferencia } from '../hooks/useIAPreferencia'
@@ -244,7 +245,7 @@ function SecaoMascote() {
   return (
     <Secao titulo="Mentor preferido" icone={<Users size={15}/>}>
       <p className="text-[15px] text-white/40 mb-3 leading-relaxed">
-        Quem aparece nos balões contextuais (Dashboard, Comparativo, etc.).
+        Quem aparece nos balões contextuais (Orçamento, Comparativo, etc.).
         A escolha é salva na sua conta.
       </p>
       <div className="grid grid-cols-2 gap-2.5">
@@ -524,6 +525,46 @@ function SecaoTema() {
       <p className="text-[13px] text-white/30 mt-3 leading-relaxed">
         Preferência salva em <code>arqvalor.usuarios.layout</code> e sincronizada entre dispositivos.
       </p>
+    </Secao>
+  )
+}
+
+/** Escolha do estilo de navegação da Sidebar — os 3 padrões propostos na
+ *  modernização da versão 12.0 (trilha de ícones, abas no topo, seções com
+ *  cabeçalho) mais o modelo de lista única usado antes dela. Preferência
+ *  puramente visual e local ao aparelho (`arqvalor:sidebar-estilo-nav`,
+ *  ver lib/sidebarEstilo.ts) — não sincroniza entre dispositivos, por isso
+ *  não há aviso de sincronização aqui como em SecaoTema. */
+function SecaoNavegacaoSidebar() {
+  const { estilo, setEstilo } = useSidebarEstilo()
+  return (
+    <Secao titulo="Navegação da barra lateral" icone={<PanelLeft size={15}/>}>
+      <p className="text-[15px] text-white/40 leading-relaxed mb-3">
+        Escolha como o menu lateral organiza Orçamento e Portfólio. Vale só neste aparelho.
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {ESTILOS_SIDEBAR.map(e => {
+          const ativo = e.id === estilo
+          return (
+            <button
+              key={e.id}
+              type="button"
+              onClick={() => setEstilo(e.id)}
+              aria-pressed={ativo}
+              className="text-left rounded-xl border-2 p-3 transition-all hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-av-green/40"
+              style={{
+                borderColor: ativo ? '#00c896' : 'rgba(255,255,255,0.10)',
+                background:  ativo ? 'rgba(0,200,150,0.06)' : 'rgba(255,255,255,0.02)',
+              }}
+            >
+              <p className="text-[15px] font-semibold" style={{ color: ativo ? '#00c896' : '#fff' }}>
+                {e.titulo}{ativo && ' · Ativo'}
+              </p>
+              <p className="text-[13px] text-white/40 mt-1 leading-snug">{e.descricao}</p>
+            </button>
+          )
+        })}
+      </div>
     </Secao>
   )
 }
@@ -1928,6 +1969,9 @@ export default function PerfilPage() {
           <SecaoMascote/>
           <SecaoTema/>
         </div>
+
+        {/* ── Linha 3b: Navegação da barra lateral (largura cheia) ──── */}
+        <SecaoNavegacaoSidebar/>
 
         {/* ── Linha 4: Integração com IA (largura cheia) ──────── */}
         <SecaoIA/>

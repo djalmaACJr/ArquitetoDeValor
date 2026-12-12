@@ -21,6 +21,8 @@ import { Drawer, BtnSalvar, BtnCancelar, Toast, ModalExcluir, LogoAtivo, SelectD
 import DrawerAtivo from '../components/ui/DrawerAtivo'
 import DrawerMovimentacoes from '../components/ui/DrawerMovimentacoes'
 import DrawerTransferenciaAtivo from '../components/ui/DrawerTransferenciaAtivo'
+import BotaoNotaMural from '../components/ui/BotaoNotaMural'
+import NotasVinculadas from '../components/ui/NotasVinculadas'
 import BannerFiiMigracao from '../components/ui/BannerFiiMigracao'
 import AvisoPrazoAcao from '../components/ui/AvisoPrazoAcao'
 import { useAlertasFii } from '../hooks/useAlertasFii'
@@ -921,6 +923,12 @@ export default function DetalheInvestimentoPage() {
               <Calculator size={14} style={{ color: MUTED }} /> Simular compra
             </button>
           )}
+          {/* Mural "B3" (módulo Murais) — 100% pessoal, igual às outras ações
+              de manutenção desta tela: nunca no espaço de um agregado. */}
+          {!emEspacoAgregado && (
+            <BotaoNotaMural muralNome="B3" muralDescricao="Notas vinculadas a ativos e relatórios da B3"
+              ativoId={ativo.id} titulo={`Nota sobre ${ativo.ticker}`} />
+          )}
           {podeEscrever && (
             <>
               <button onClick={() => setEditandoAtivo(true)} title="Editar dados do ativo"
@@ -979,6 +987,12 @@ export default function DetalheInvestimentoPage() {
 
       {/* Alerta especial: FII em liquidação/fusão/transformação/troca de código */}
       <div className="mb-3 empty:hidden"><AvisoPrazoAcao ativoId={ativo.id} /></div>
+
+      {/* Notas anexadas a este ativo (mural "B3") — some sozinha se não
+          houver nenhuma ainda. Nunca no espaço de um agregado. */}
+      {!emEspacoAgregado && (
+        <div className="mb-3"><NotasVinculadas ativo_id={ativo.id} /></div>
+      )}
       {ativo.tipo_ativo === 'FII' && (
         <div className="mb-3"><BannerFiiMigracao alertas={alertasPorAtivo.get(ativo.id) ?? []} ehPosicaoDoUsuario={!emEspacoAgregado} /></div>
       )}

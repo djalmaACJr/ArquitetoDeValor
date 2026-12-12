@@ -260,6 +260,69 @@ export interface Objetivo {
   progresso?:     SnapshotProgresso[]
 }
 
+// ── Murais (notas estilo post-it em quadros kanban) ───────────
+// "mural" em vez de "quadro" de propósito: "quadro" já é usado no app para
+// os painéis arrastáveis de Investimentos/Dashboard (usuarios.ordem_quadros).
+
+export interface Mural {
+  id:            string
+  user_id:       string
+  nome:          string
+  descricao:     string | null
+  criado_em:     string
+  atualizado_em: string
+}
+
+export interface MuralNota {
+  id:            string
+  user_id:       string
+  coluna_id:     string
+  texto:         string
+  cor:           string
+  prazo:         string | null
+  ordem:         number
+  transacao_id:  string | null
+  objetivo_id:   string | null
+  /** Ativo de investimentos (ticker da B3) a que a nota se refere. */
+  ativo_id:      string | null
+  /** Relatório de FII (arqvalor.inv_relatorios_fii) a que a nota se refere. */
+  relatorio_id:  number | null
+  largura:       number | null
+  altura:        number | null
+  criado_em:     string
+  atualizado_em: string
+}
+
+export interface MuralColuna {
+  id:            string
+  user_id:       string
+  mural_id:      string
+  nome:          string
+  cor:           string | null
+  ordem:         number
+  criado_em:     string
+  atualizado_em: string
+}
+
+// Formato do GET /murais/:id — mural com colunas e notas já aninhadas.
+export interface MuralDetalhe extends Mural {
+  colunas: (MuralColuna & { notas: MuralNota[] })[]
+}
+
+// ── Notas rápidas (post-it flutuante, fora de qualquer mural) ─
+// Botão flutuante disponível em qualquer página (components/ui/
+// NotasRapidasFlutuante.tsx) — lista plana por usuário, sem hierarquia.
+
+export interface NotaRapida {
+  id:            string
+  user_id:       string
+  texto:         string
+  cor:           string
+  altura:        number | null
+  criado_em:     string
+  atualizado_em: string
+}
+
 // ── Investimentos ─────────────────────────────────────────────
 // Respostas do questionário de avaliação ({pergunta_id: indice 0..4})
 export type QuestionarioRespostas = Record<string, number>

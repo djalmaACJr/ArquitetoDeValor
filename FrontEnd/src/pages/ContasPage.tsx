@@ -164,7 +164,7 @@ function CartaoFechamento({ onFeedback }: { onFeedback: (msg: string) => void })
       <p className="text-[14px] mt-0.5" style={{ color: '#8b92a8' }}>
         {dataFechamento
           ? <>Saldos guardados até <strong style={{ color: '#e8eaf0' }}>{formatData(dataFechamento)}</strong>. Os cálculos de saldo somam só os lançamentos posteriores; alterar um lançamento antigo atualiza o saldo guardado.</>
-          : 'Guarda o saldo de cada conta até uma data (no máximo 1 ano atrás) para deixar Extrato, Dashboard e Contas mais rápidos.'}
+          : 'Guarda o saldo de cada conta até uma data (no máximo 1 ano atrás) para deixar Extrato, Orçamento e Contas mais rápidos.'}
       </p>
       <div className="flex flex-wrap items-center gap-2 mt-3">
         <Input type="date" value={data} max={maxima} onChange={e => setData(e.target.value)}

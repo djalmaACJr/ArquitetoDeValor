@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { useAuth } from './hooks/useAuth'
+import { useEmEspacoDeAgregado } from './hooks/useEspacoAtivo'
 import AppLayout from './components/layout/AppLayout'
 import LoginPage from './pages/LoginPage'
 import LandingPage from './pages/LandingPage'
@@ -34,6 +35,9 @@ const AceitarConvitePage     = lazy(() => import('./pages/AceitarConvitePage'))
 const PerfilPage             = lazy(() => import('./pages/PerfilPage'))
 const ObjetivosPage          = lazy(() => import('./pages/ObjetivosPage'))
 const ObjetivoDetalhe        = lazy(() => import('./pages/ObjetivoDetalhe'))
+const MuraisPage             = lazy(() => import('./pages/MuraisPage'))
+const MuralDetalhePage       = lazy(() => import('./pages/MuralDetalhePage'))
+const MuralAgendaPage        = lazy(() => import('./pages/MuralAgendaPage'))
 const InvestimentosPage      = lazy(() => import('./pages/InvestimentosPage'))
 const ConfiguracoesInvestimentosPage = lazy(() => import('./pages/ConfiguracoesInvestimentosPage'))
 const QuestionariosInvestimentosPage = lazy(() => import('./pages/QuestionariosInvestimentosPage'))
@@ -96,6 +100,22 @@ function RedirecionarCalculadoras() {
   return <Navigate to={pathname.replace(/^\/investimentos\/calculadoras/, '/calculadoras') + search} replace />
 }
 
+// Murais/notas são 100% pessoais: no espaço de um agregado as telas leriam
+// os lançamentos/objetivos/ativos do DONO (hooks contexto-aware) misturados
+// com os murais do próprio usuário. Lá elas ficam indisponíveis.
+function SomenteMeusDados({ children }: { children: React.ReactNode }) {
+  const emAgregado = useEmEspacoDeAgregado()
+  if (!emAgregado) return <>{children}</>
+  return (
+    <div className="max-w-md mx-auto mt-16 text-center space-y-2 px-4">
+      <p className="text-lg font-semibold">Murais são só seus</p>
+      <p className="text-sm opacity-70">
+        Murais e notas não são compartilhados. Volte para "Meus dados" no seletor de espaço para abri-los.
+      </p>
+    </div>
+  )
+}
+
 export default function App() {
   // userId no key do PageStateProvider força reset do estado de filtros
   // (filtContas, filtCats, etc.) ao trocar de usuário — sem isso, IDs do
@@ -141,6 +161,9 @@ export default function App() {
             <Route path="importexport" element={<ImportExportPage/>}/>
             <Route path="objetivos"        element={<ObjetivosPage/>}/>
             <Route path="objetivos/:id"    element={<ObjetivoDetalhe/>}/>
+            <Route path="murais"           element={<SomenteMeusDados><MuraisPage/></SomenteMeusDados>}/>
+            <Route path="murais/agenda"    element={<SomenteMeusDados><MuralAgendaPage/></SomenteMeusDados>}/>
+            <Route path="murais/:id"       element={<SomenteMeusDados><MuralDetalhePage/></SomenteMeusDados>}/>
             <Route path="investimentos"        element={<InvestimentosPage/>}/>
             <Route path="investimentos/destaques" element={<DestaquesInvestimentosPage/>}/>
             <Route path="investimentos/extrato" element={<ExtratoInvestimentosPage/>}/>

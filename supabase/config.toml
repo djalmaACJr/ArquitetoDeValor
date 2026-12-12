@@ -552,3 +552,15 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/notificacoes/deno.json"
 entrypoint = "./functions/notificacoes/index.ts"
+
+[functions.murais]
+enabled = true
+verify_jwt = false
+import_map = "./functions/murais/deno.json"
+entrypoint = "./functions/murais/index.ts"
+
+[functions.notas_rapidas]
+enabled = true
+verify_jwt = false
+import_map = "./functions/notas_rapidas/deno.json"
+entrypoint = "./functions/notas_rapidas/index.ts"

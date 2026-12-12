@@ -3,7 +3,7 @@ import {
   LayoutDashboard, List, CreditCard, Tag, Target, ArrowLeftRight,
   FileText, GitCompare, Repeat2, TrendingUp, Bell, Bot, Sparkles,
   ShieldCheck, HelpCircle, Heart, Wallet,
-  ChevronDown, ChevronRight, CalendarClock, Landmark,
+  ChevronDown, ChevronRight, CalendarClock, Landmark, StickyNote,
 } from 'lucide-react'
 import { APP_VERSION, getVersionInfo } from '../config/version'
 
@@ -29,6 +29,20 @@ const fmtDataVersao = (iso: string) => iso.split('-').reverse().join('/')
 const DATA_INICIO_PROJETO = '2026-04-05'
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
+  {
+    versao: '11.0',
+    data:   '2026-12-10',
+    titulo: 'Notificações, Imposto de Renda, Previsão de caixa, Previsto x Realizado e voz',
+    icone:  <Bell size={16} />,
+    itens: [
+      { t: '🔔 Notificações', d: 'avisos às 9h de contas que vencem no dia, vencimento da fatura e Data COM, no navegador ou no app. Ligue no Perfil e escolha quais quer receber.' },
+      { t: '📈 Previsão de caixa', d: 'veja quanto terá em conta de 1 a 12 meses à frente, escolhendo as contas por tipo, com alerta do primeiro dia no vermelho.' },
+      { t: '⚖️ Previsto x Realizado', d: 'compare o que foi projetado com o que foi pago ou recebido, por categoria ou lançamento, e exporte para Excel.' },
+      { t: '🦁 Imposto de Renda', d: 'apoio à declaração dos investimentos: apuração mensal das vendas, DARF, bens e direitos e proventos do ano.' },
+      { t: '🎙️ Lançamento por voz', d: 'no app Android, toque no microfone, fale o gasto e revise antes de salvar. O botão pode ser arrastado.' },
+      { t: '🗂️ Relatórios na sua ordem', d: 'use “Mudar ordem” no menu Relatórios para organizar os itens.' },
+    ],
+  },
   {
     versao: '10.1',
     data:   '2026-12-10',
@@ -458,7 +472,7 @@ interface Recurso {
 
 const RECURSOS: Recurso[] = [
   { icon: <FileText size={18} />,        titulo: 'Notícias',   texto: 'Manchetes sobre a sua carteira, com resumo e conversa opcionais com o mentor.' },
-  { icon: <LayoutDashboard size={18} />, titulo: 'Dashboard',  texto: 'Visão geral do mês: resultados, saldo acumulado, calendário, vencidos e evolução.' },
+  { icon: <LayoutDashboard size={18} />, titulo: 'Orçamento', texto: 'Visão geral do mês: resultados, saldo acumulado, calendário, vencidos e evolução.' },
   { icon: <List size={18} />,            titulo: 'Extratos',   texto: 'Lançamento de receitas e despesas com recorrência, busca multi-mês e ações em lote.' },
   { icon: <CreditCard size={18} />,      titulo: 'Contas',     texto: 'Corrente, remuneração, cartão, investimento e carteira — com saldo calculado automaticamente.' },
   { icon: <ArrowLeftRight size={18} />,  titulo: 'Transferências', texto: 'Movimentos entre suas contas como par débito + crédito, sempre consistentes.' },
@@ -470,6 +484,7 @@ const RECURSOS: Recurso[] = [
   { icon: <Repeat2 size={18} />,         titulo: 'Gastos recorrentes', texto: 'Detecção automática de assinaturas e mensalidades, com alertas de reajuste.' },
   { icon: <TrendingUp size={18} />,      titulo: 'Projeção',   texto: 'Simulação do patrimônio futuro com juros compostos e cortes de despesa.' },
   { icon: <Bell size={18} />,            titulo: 'Lembretes',  texto: 'Alertas vinculáveis a lançamentos futuros, integrados ao calendário.' },
+  { icon: <StickyNote size={18} />,      titulo: 'Murais',     texto: 'Quadros de notas estilo post-it, agenda de lembretes e notas soltas com calculadora.' },
   { icon: <CalendarClock size={18} />,   titulo: 'Previsão de caixa', texto: 'Saldo futuro das contas e comparação entre o previsto e o realizado.' },
   { icon: <Bell size={18} />,            titulo: 'Notificações', texto: 'Avisos de vencimentos e Data COM no navegador ou no app, e lançamento por voz no Android.' },
   { icon: <Landmark size={18} />,        titulo: 'Imposto de Renda', texto: 'Apoio à declaração dos investimentos: vendas, DARF, bens e proventos.' },
@@ -604,6 +619,7 @@ export default function SobrePage() {
           o que é seu. A sessão expira por inatividade, protegendo o acesso em computadores compartilhados; no
           app Android ela também é encerrada ao fechar o app. As notificações são opcionais e mostram nomes de contas
           e valores na tela do aparelho; o botão Sair e o botão do Perfil param os avisos naquele aparelho.
+          Murais e notas são sempre só seus: nunca aparecem para quem você convidou a ver sua conta.
         </p>
       </section>
 
@@ -625,15 +641,14 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (11.0.0) */}
+        {/* Detalhe das novidades desta versão (12.0.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🔔 Notificações', d: 'avisos às 9h de contas que vencem no dia, vencimento da fatura e Data COM, no navegador ou no app. Ligue no Perfil e escolha quais quer receber.' },
-            { t: '📈 Previsão de caixa', d: 'veja quanto terá em conta de 1 a 12 meses à frente, escolhendo as contas por tipo, com alerta do primeiro dia no vermelho.' },
-            { t: '⚖️ Previsto x Realizado', d: 'compare o que foi projetado com o que foi pago ou recebido, por categoria ou lançamento, e exporte para Excel.' },
-            { t: '🦁 Imposto de Renda', d: 'apoio à declaração dos investimentos: apuração mensal das vendas, DARF, bens e direitos e proventos do ano.' },
-            { t: '🎙️ Lançamento por voz', d: 'no app Android, toque no microfone, fale o gasto e revise antes de salvar. O botão pode ser arrastado.' },
-            { t: '🗂️ Relatórios na sua ordem', d: 'use “Mudar ordem” no menu Relatórios para organizar os itens.' },
+            { t: '📌 Murais', d: 'quadros com colunas e notas estilo post-it: arraste notas entre colunas, mude cor e tamanho, dê prazo e ligue a nota a um lançamento, objetivo ou ativo.' },
+            { t: '🗓️ Mural Agenda', d: 'seus lembretes organizados em Atrasados, Hoje, Próximos e Concluídos, no mesmo visual de post-it — editar ali altera o lembrete de verdade.' },
+            { t: '📝 Notas nos ativos e objetivos', d: 'anote direto na página de um ativo, relatório ou objetivo; as notas vão para o mural “B3” ou “Objetivos” e aparecem na própria página.' },
+            { t: '🗒️ Notas soltas', d: 'recados rápidos fora de qualquer mural, pelo menu Murais ou pela opção “Nota” do Novo lançamento. O painel pode ser arrastado, as notas redimensionadas e tem uma calculadora que envia o resultado para a nota.' },
+            { t: '🧭 Novo menu lateral', d: 'o menu agora se divide em Orçamento, Portfólio, Ferramentas e Murais. No Perfil você escolhe o estilo: trilha de ícones, abas, seções ou a lista única de antes.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

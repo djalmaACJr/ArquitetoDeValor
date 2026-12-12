@@ -244,4 +244,74 @@ describeComUserB("Segurança — RLS (isolamento entre usuários)", () => {
     });
     expect([403, 404, 422]).toContain(status);
   });
+
+  // ── SEG-RLS09: murais / colunas / notas ─────────────────────
+  test("SEG-RLS09 — murais: User B não vê/edita/exclui mural, coluna ou nota de A", async () => {
+    const { status: stMural, data: mural } = await api("/murais", "POST", { nome: `Mural-${SUF}` });
+    expect(stMural).toBe(201);
+    const muralAId = mural.dados.id as string;
+
+    const { status: stColuna, data: coluna } = await api(`/murais/${muralAId}/colunas`, "POST", { nome: "A Fazer" });
+    expect(stColuna).toBe(201);
+    const colunaAId = coluna.dados.id as string;
+
+    const { status: stNota, data: nota } = await api(`/murais/colunas/${colunaAId}/notas`, "POST", { texto: `nota-${SUF}` });
+    expect(stNota).toBe(201);
+    const notaAId = nota.dados.id as string;
+
+    try {
+      // Lista de murais de B não contém o mural de A.
+      const { data: listaB } = await apiB("/murais");
+      const idsB = (listaB?.dados ?? []).map((m: any) => m.id);
+      expect(idsB).not.toContain(muralAId);
+
+      // B não consegue ler o detalhe (colunas/notas) do mural de A.
+      const { status: stGetB } = await apiB(`/murais/${muralAId}`);
+      expect(stGetB).toBe(404);
+
+      // B não consegue editar/excluir mural, coluna ou nota de A.
+      const { status: stPutMuralB } = await apiB(`/murais/${muralAId}`, "PUT", { nome: "hack" });
+      expect([403, 404]).toContain(stPutMuralB);
+
+      const { status: stPutColunaB } = await apiB(`/murais/colunas/${colunaAId}`, "PUT", { nome: "hack" });
+      expect([403, 404]).toContain(stPutColunaB);
+
+      const { status: stPutNotaB } = await apiB(`/murais/notas/${notaAId}`, "PUT", { texto: "hack" });
+      expect([403, 404]).toContain(stPutNotaB);
+
+      const { status: stDelNotaB } = await apiB(`/murais/notas/${notaAId}`, "DELETE");
+      expect([403, 404]).toContain(stDelNotaB);
+
+      const { status: stDelColunaB } = await apiB(`/murais/colunas/${colunaAId}`, "DELETE");
+      expect([403, 404]).toContain(stDelColunaB);
+
+      const { status: stDelMuralB } = await apiB(`/murais/${muralAId}`, "DELETE");
+      expect([403, 404]).toContain(stDelMuralB);
+    } finally {
+      await api(`/murais/${muralAId}`, "DELETE");
+    }
+  });
+
+  // ── SEG-RLS10: notas_rapidas ─────────────────────────────────
+  test("SEG-RLS10 — notas_rapidas: User B não vê/edita/exclui nota rápida de A", async () => {
+    const { status: stNota, data: nota } = await api("/notas_rapidas", "POST", { texto: `nota-rapida-${SUF}` });
+    expect(stNota).toBe(201);
+    const notaAId = nota.dados.id as string;
+
+    try {
+      // Lista de notas rápidas de B não contém a nota de A.
+      const { data: listaB } = await apiB("/notas_rapidas");
+      const idsB = (listaB?.dados ?? []).map((n: any) => n.id);
+      expect(idsB).not.toContain(notaAId);
+
+      // B não consegue editar/excluir a nota rápida de A.
+      const { status: stPutB } = await apiB(`/notas_rapidas/${notaAId}`, "PUT", { texto: "hack" });
+      expect([403, 404]).toContain(stPutB);
+
+      const { status: stDelB } = await apiB(`/notas_rapidas/${notaAId}`, "DELETE");
+      expect([403, 404]).toContain(stDelB);
+    } finally {
+      await api(`/notas_rapidas/${notaAId}`, "DELETE");
+    }
+  });
 });

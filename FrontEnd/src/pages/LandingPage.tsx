@@ -364,7 +364,7 @@ export default function LandingPage() {
           { icon: Repeat, titulo: 'Recorrência e parcelas', descricao: 'Cadastre uma vez e o sistema lança sozinho: mensal, semanal, anual ou parcelado.' },
           { icon: ArrowLeftRight, titulo: 'Transferências', descricao: 'Mova dinheiro entre contas com um lançamento só — débito e crédito sempre em par.' },
           { icon: FolderTree, titulo: 'Categorias', descricao: 'Organize receitas e despesas em categorias e subcategorias do seu jeito.' },
-          { icon: BarChart3, titulo: 'Dashboard e relatórios', descricao: 'Visão mensal do saldo, comparativos e para onde o dinheiro está indo.' },
+          { icon: BarChart3, titulo: 'Orçamento e relatórios', descricao: 'Visão mensal do saldo, comparativos e para onde o dinheiro está indo.' },
           { icon: FileUp, titulo: 'Importação de fatura', descricao: 'Suba o PDF da fatura do cartão e o sistema reconhece e lança os itens pra você.' },
         ]}
       />

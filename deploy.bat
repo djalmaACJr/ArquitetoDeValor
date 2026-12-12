@@ -29,6 +29,8 @@ echo  19 - agregados (compartilhamento)
 echo  20 - entrada_email (webhook do e-mail de entrada / Resend)
 echo  25 - crons (admin dos cron jobs / disparo manual do backup)
 echo  26 - notificacoes (inscricoes de notificacao do navegador)
+echo  27 - murais (notas estilo post-it em quadros kanban)
+echo  28 - notas_rapidas (post-it flutuante fora de murais)
 echo.
 echo  ---------------- CONFIGURACAO / OPCOES ----------------
 echo  21 - [CONFIG] Configurar nivel de logs
@@ -37,7 +39,7 @@ echo  23 - [CONFIG] Deploy com --debug (usar nesta maquina)
 echo  24 - [CONFIG] Definir secrets do Resend (RESEND_API_KEY / RESEND_WEBHOOK_SECRET)
 echo  -------------------------------------------------------
 echo.
-set /p opcao="Digite a opcao desejada (1-26): "
+set /p opcao="Digite a opcao desejada (1-28): "
 
 if "%opcao%"=="1"  goto todos
 if "%opcao%"=="2"  goto contas
@@ -65,6 +67,8 @@ if "%opcao%"=="23" goto debug_mode
 if "%opcao%"=="24" goto config_resend
 if "%opcao%"=="25" goto crons
 if "%opcao%"=="26" goto notificacoes
+if "%opcao%"=="27" goto murais
+if "%opcao%"=="28" goto notas_rapidas
 echo Opcao invalida! & pause & exit /b
 
 :config_resend
@@ -100,8 +104,10 @@ echo  19 - agregados (compartilhamento)
 echo  20 - entrada_email
 echo  25 - crons
 echo  26 - notificacoes
+echo  27 - murais
+echo  28 - notas_rapidas
 echo.
-set /p mod_debug="Digite o modulo (1-20, 25 ou 26): "
+set /p mod_debug="Digite o modulo (1-20, 25, 26, 27 ou 28): "
 
 if "%mod_debug%"=="1"  goto debug_todos
 if "%mod_debug%"=="2"  goto debug_contas
@@ -125,6 +131,8 @@ if "%mod_debug%"=="19" goto debug_agregados
 if "%mod_debug%"=="20" goto debug_entrada_email
 if "%mod_debug%"=="25" goto debug_crons
 if "%mod_debug%"=="26" goto debug_notificacoes
+if "%mod_debug%"=="27" goto debug_murais
+if "%mod_debug%"=="28" goto debug_notas_rapidas
 echo Opcao invalida! & pause & exit /b
 
 :debug_contas
@@ -260,6 +268,20 @@ call supabase functions deploy notificacoes --project-ref ftpelncgrakpphytfrfo -
 echo [OK] notificacoes deployed
 goto fim
 
+:debug_murais
+echo.
+echo [DEPLOY --debug] murais...
+call supabase functions deploy murais --project-ref ftpelncgrakpphytfrfo --debug
+echo [OK] murais deployed
+goto fim
+
+:debug_notas_rapidas
+echo.
+echo [DEPLOY --debug] notas_rapidas...
+call supabase functions deploy notas_rapidas --project-ref ftpelncgrakpphytfrfo --debug
+echo [OK] notas_rapidas deployed
+goto fim
+
 :debug_crons
 echo.
 echo [DEPLOY --debug] crons...
@@ -335,6 +357,15 @@ call supabase functions deploy entrada_email --project-ref ftpelncgrakpphytfrfo 
 echo.
 echo [DEPLOY --debug] crons...
 call supabase functions deploy crons --project-ref ftpelncgrakpphytfrfo --debug
+echo.
+echo [DEPLOY --debug] notificacoes...
+call supabase functions deploy notificacoes --project-ref ftpelncgrakpphytfrfo --debug
+echo.
+echo [DEPLOY --debug] murais...
+call supabase functions deploy murais --project-ref ftpelncgrakpphytfrfo --debug
+echo.
+echo [DEPLOY --debug] notas_rapidas...
+call supabase functions deploy notas_rapidas --project-ref ftpelncgrakpphytfrfo --debug
 echo.
 echo [OK] Todos os modulos deployados com --debug
 goto fim
@@ -546,6 +577,20 @@ call supabase functions deploy notificacoes --project-ref ftpelncgrakpphytfrfo
 echo [OK] notificacoes deployed
 goto fim
 
+:murais
+echo.
+echo [DEPLOY] murais...
+call supabase functions deploy murais --project-ref ftpelncgrakpphytfrfo
+echo [OK] murais deployed
+goto fim
+
+:notas_rapidas
+echo.
+echo [DEPLOY] notas_rapidas...
+call supabase functions deploy notas_rapidas --project-ref ftpelncgrakpphytfrfo
+echo [OK] notas_rapidas deployed
+goto fim
+
 :crons
 echo.
 echo [DEPLOY] crons...
@@ -622,6 +667,15 @@ call supabase functions deploy entrada_email --project-ref ftpelncgrakpphytfrfo
 echo.
 echo [DEPLOY] crons...
 call supabase functions deploy crons --project-ref ftpelncgrakpphytfrfo
+echo.
+echo [DEPLOY] notificacoes...
+call supabase functions deploy notificacoes --project-ref ftpelncgrakpphytfrfo
+echo.
+echo [DEPLOY] murais...
+call supabase functions deploy murais --project-ref ftpelncgrakpphytfrfo
+echo.
+echo [DEPLOY] notas_rapidas...
+call supabase functions deploy notas_rapidas --project-ref ftpelncgrakpphytfrfo
 echo.
 echo [OK] Todos os modulos deployados
 goto fim

@@ -56,7 +56,7 @@ export default function ConfiguracoesInvestimentosPage() {
   const { alocacoes } = useInvestimentosAlocacao()
   const { pesos } = useInvPesos()
   useRegistrarContextoIA(useMemo(() => ({
-    titulo:    'Investimentos · Configurações',
+    titulo:    'Portfólio · Configurações',
     descricao: 'Perfil do investidor, metas de alocação e pesos de avaliação por critério',
     dados: {
       perfil_investidor: perfil?.perfil ?? null,

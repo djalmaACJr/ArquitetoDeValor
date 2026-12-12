@@ -153,7 +153,9 @@ supabase/functions/
 │   └── parsers/                 # nubank.ts, c6.ts, inter.ts, mercadopago.ts, generico.ts, helpers.ts, tipos.ts, index.ts (dispatcher)
 ├── app_updates/index.ts        # POST /app_updates — endpoint público (sem JWT), consultado pelo @capgo/capacitor-updater a cada abertura do app Android; ver tabela app_releases
 ├── auditoria/index.ts          # GET /auditoria — consulta trilha_auditoria (filtros tabela/operacao/registro_id/user_id/desde/ate); RLS decide o que cada chamador vê
-└── limpar/index.ts             # zera dados do próprio usuário por entidade (transacoes|categorias|contas|investimentos|objetivos); reativa contas inativas antes do UPDATE/DELETE. Sempre filtra por user_id do autenticado — nunca opera no espaço do dono, mesmo com X-Contexto-User-Id
+├── murais/index.ts             # CRUD de murais/colunas/notas + mover/reordenar via RPC; 100% pessoal — ver "Tabelas — Murais e notas rápidas"
+├── notas_rapidas/index.ts      # CRUD de post-it soltos (lista plana); 100% pessoal
+└── limpar/index.ts             # zera dados do próprio usuário por entidade (transacoes|categorias|contas|investimentos|objetivos|murais; "tudo" também apaga murais e notas rápidas); reativa contas inativas antes do UPDATE/DELETE. Sempre filtra por user_id do autenticado — nunca opera no espaço do dono, mesmo com X-Contexto-User-Id
 ```
 
 Cada função tem `deno.json` próprio (importmap).
@@ -517,6 +519,30 @@ Convite a um e-mail **sem cadastro** carrega o token em `raw_user_meta_data` do 
 `id`, `sessao_id → fatura_import_sessao`, `user_id`, `data_compra`, `descricao`, `estabelecimento`, `valor NUMERIC` (sempre positivo), `tipo VARCHAR(10) DEFAULT 'DESPESA' CHECK IN ('RECEITA','DESPESA')` (`20260527000002`), `parcela_atual`/`parcela_total`, `decisao` (`PENDENTE\|CRIAR\|ATUALIZAR\|IGNORAR`), `categoria_sugerida_id`/`categoria_escolhida_id → categorias`, `transacao_existente_id`/`transacao_criada_id → transacoes`, `hash_match` (calculado, sem uso de dedup no código atual), `observacao` (usada também para guardar `"Cartão final <sufixo>"` do cartão virtual detectado no PDF), `grupo_chave TEXT` (`20260530000002` — separação manual de grupo no modo CATEGORIA, sobrevive a reload), `descricao_override TEXT` (`20260530000002`), timestamps. RLS `pol_fatura_item_user`. Índices de FK adicionados em `20260709000001`.
 
 ---
+
+### 📌 Tabelas — Murais e notas rápidas (v12.0.0)
+
+Módulo **100% pessoal**: nenhuma rota chama `resolverContexto()`, nenhuma tabela tem policy de agregado. Todas têm RLS do dono (`user_id = (SELECT auth.uid())`), trigger `trg_trilha_auditoria`, entram no backup/restore (`ImportExportPage`), em `fn_excluir_dados_usuario` e no "Limpar dados" (`functions/limpar`). No espaço de um agregado as rotas `/murais*` mostram "Murais são só seus" (`SomenteMeusDados` em `App.tsx`) e o menu Murais some da Sidebar — sem isso as telas misturariam os murais do usuário com lançamentos/objetivos/ativos do dono (hooks contexto-aware).
+
+#### `murais`
+`nome` (1–100), `descricao`. Os murais "B3" e "Objetivos" são só convenção de UI (`useAnexarNotaEmMural` acha ou cria pelo nome).
+
+#### `murais_colunas`
+`mural_id` (CASCADE), `nome` (1–60), `cor` opcional, `ordem`. `UNIQUE (mural_id, ordem) DEFERRABLE INITIALLY DEFERRED`.
+
+#### `murais_notas`
+`coluna_id` (CASCADE), `texto` (1–2000), `cor`, `prazo`, `ordem`, `largura`/`altura` (px, `20261212000004`), vínculos opcionais e independentes `transacao_id`/`objetivo_id`/`ativo_id`/`relatorio_id` (`relatorio_id` → tabela compartilhada `inv_relatorios_fii`, `20261212000007`). A Edge Function valida a posse de cada vínculo (404). `UNIQUE (coluna_id, ordem) DEFERRABLE INITIALLY DEFERRED`.
+
+#### RPCs (`SECURITY INVOKER`, exigem `auth.uid()`)
+- `fn_mover_nota(p_nota_id, p_coluna_id, p_nova_ordem)` — desde `20261212000009`, `p_nova_ordem` é a **posição** (índice 0..n) entre as outras notas do destino (limitada ao fim), e as colunas de origem e destino são renumeradas sem buracos. Antes era o valor gravado em `ordem`, e excluir uma nota (DELETE simples) deixava buracos que quebravam o arrasto.
+- `fn_reordenar_colunas(p_mural_id, p_ordem_colunas uuid[])`.
+- Criar coluna/nota usa `MAX(ordem)+1`; em corrida (`23505`) a Edge Function relê e tenta de novo (até 3 vezes).
+
+#### `notas_rapidas`
+Post-it soltos, lista plana sem mural/coluna/ordem (`20261212000005`): `texto` (1–500), `cor`, `altura` (70–320 px, `20261212000008`). API `GET`/`POST /notas_rapidas`, `PUT`/`DELETE /notas_rapidas/:id`.
+
+#### Migrations
+`20261212000002` (tabelas + RPCs), `…003` e `…006` (`fn_excluir_dados_usuario`), `…004` (tamanho da nota), `…005` (`notas_rapidas`), `…007` (`relatorio_id`), `…008` (`altura` da nota rápida), `…009` (`fn_mover_nota` por posição).
 
 ### 🔔 Notificações (v11.0.0)
 

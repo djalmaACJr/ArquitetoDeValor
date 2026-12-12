@@ -830,7 +830,7 @@ export default function InvestimentosPage() {
       tiposFiltrados.reduce((s, t) => s + t[campo], 0)
 
     return {
-      titulo:    'Investimentos · Painel',
+      titulo:    'Portfólio',
       descricao: recortado ? `Resumo da carteira restrito a ${labelEscopo}` : 'Resumo consolidado da carteira por tipo de ativo',
       escopos:            escoposIA,
       escopoSelecionado:  selecionados,
@@ -867,7 +867,7 @@ export default function InvestimentosPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
         <div>
-          <h1 className="text-[22px] font-bold text-white">Investimentos</h1>
+          <h1 className="text-[22px] font-bold text-white">Portfólio</h1>
           <p className="text-[14px] mt-0.5" style={{ color: MUTED }}>
             Visão consolidada da carteira por tipo de ativo
           </p>

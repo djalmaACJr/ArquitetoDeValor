@@ -10,8 +10,8 @@ import type { PassoTutorial } from '../components/ui/TutorialTour'
 
 export const TUTORIAL_DASHBOARD: PassoTutorial[] = [
   {
-    titulo: 'Bem-vindo ao Painel',
-    texto: 'Este é o seu Dashboard — a visão geral das suas finanças do mês selecionado. Vamos passar pelos principais elementos.',
+    titulo: 'Bem-vindo ao Orçamento',
+    texto: 'Este é o seu Orçamento — a visão geral das suas finanças do mês selecionado. Vamos passar pelos principais elementos.',
     seletor: '',
     flutuante: true,
   },
@@ -32,7 +32,7 @@ export const TUTORIAL_DASHBOARD: PassoTutorial[] = [
   },
   {
     titulo: 'Novo lançamento',
-    texto: 'Atalho rápido para registrar uma receita, despesa ou lembrete. Clique na seta ao lado pra escolher o tipo antes de abrir o formulário.',
+    texto: 'Atalho rápido para registrar uma receita, despesa ou lembrete. Clique na seta ao lado pra escolher o tipo antes de abrir o formulário. A opção Nota abre suas notas soltas, para um recado rápido.',
     seletor: '[data-tutorial="dashboard-novo-lancamento"]',
   },
   {
@@ -85,7 +85,7 @@ export const TUTORIAL_DASHBOARD: PassoTutorial[] = [
   },
   {
     titulo: 'Atalhos de teclado',
-    texto: '← → navega entre meses (a partir do Dashboard ou Extratos).\nF1 abre este tutorial a qualquer momento.\nESC fecha qualquer drawer/modal aberto.',
+    texto: '← → navega entre meses (a partir do Orçamento ou Extratos).\nF1 abre este tutorial a qualquer momento.\nESC fecha qualquer drawer/modal aberto.',
     seletor: '',
     flutuante: true,
   },
@@ -116,7 +116,7 @@ export const TUTORIAL_CONTAS: PassoTutorial[] = [
   },
   {
     titulo: 'Fechamento de período',
-    texto: 'Deixa Extrato, Dashboard e Contas mais rápidos. Escolha uma data (no máximo 1 ano atrás) e clique em Fechar período: o sistema guarda o saldo de cada conta até lá e passa a somar só os lançamentos mais novos. Só fecha se todos os lançamentos até a data estiverem pagos — se houver pendentes, uma lista aparece para você editar ou excluir cada um. Seus saldos não mudam, e se você editar um lançamento antigo o saldo guardado é atualizado sozinho.\n• Alterar data — fecha em outra data.\n• Recalcular — refaz os saldos guardados.\n• Remover — volta a calcular todo o histórico.',
+    texto: 'Deixa Extrato, Orçamento e Contas mais rápidos. Escolha uma data (no máximo 1 ano atrás) e clique em Fechar período: o sistema guarda o saldo de cada conta até lá e passa a somar só os lançamentos mais novos. Só fecha se todos os lançamentos até a data estiverem pagos — se houver pendentes, uma lista aparece para você editar ou excluir cada um. Seus saldos não mudam, e se você editar um lançamento antigo o saldo guardado é atualizado sozinho.\n• Alterar data — fecha em outra data.\n• Recalcular — refaz os saldos guardados.\n• Remover — volta a calcular todo o histórico.',
     seletor: '[data-tutorial="contas-fechamento"]',
   },
   {
@@ -218,7 +218,7 @@ export const TUTORIAL_CATEGORIAS: PassoTutorial[] = [
   },
   {
     titulo: 'Ícone e Cor',
-    texto: 'Identificação visual nos lançamentos e nos gráficos de donut do Dashboard. O emoji aparece junto ao nome da categoria na lista de lançamentos.',
+    texto: 'Identificação visual nos lançamentos e nos gráficos de donut do Orçamento. O emoji aparece junto ao nome da categoria na lista de lançamentos.',
     seletor: '[data-tutorial="cat-icone"]',
     posicao: 'esquerda',
     grupo: 'drawer-cat',
@@ -663,7 +663,7 @@ export const TUTORIAL_INVESTIMENTOS: PassoTutorial[] = [
   },
   {
     titulo: 'Navegação do módulo',
-    texto: 'Painel (visão geral), Meus ativos (cadastro e movimentações), Proventos (dividendos) e Configurações (metas de alocação, questionários, migração de conta). Este menu acompanha você em todas as páginas de Investimentos.',
+    texto: 'Portfólio (visão geral), Meus ativos (cadastro e movimentações), Proventos (dividendos) e Configurações (metas de alocação, questionários, migração de conta) ficam na barra lateral — acompanha você em todas as páginas daqui.',
     seletor: '[data-tutorial="investimentos-nav"]',
   },
   {
@@ -759,7 +759,7 @@ export const TUTORIAL_INVESTIMENTOS_DETALHE: PassoTutorial[] = [
   },
   {
     titulo: 'Ações do ativo',
-    texto: 'Dê uma nota pessoal ao ativo (usada nas avaliações), registre uma nova movimentação, edite os dados cadastrais ou exclua o ativo — a exclusão remove também posições, operações e dividendos vinculados.',
+    texto: 'Dê uma nota pessoal ao ativo (usada nas avaliações), registre uma nova movimentação, edite os dados cadastrais ou exclua o ativo — a exclusão remove também posições, operações e dividendos vinculados.\nO botão Notas anota algo sobre o ativo: a anotação vai para o mural "B3" e aparece logo abaixo, nesta página.',
     seletor: '[data-tutorial="detalhe-header"]',
   },
   {

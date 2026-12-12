@@ -70,7 +70,7 @@ export default function ImpostoRendaPage() {
   }, [carregando, operacoes, dividendos, ano, taxaEm])
 
   useRegistrarContextoIA(useMemo(() => ({
-    titulo: 'Investimentos · Imposto de Renda',
+    titulo: 'Portfólio · Imposto de Renda',
     descricao: 'Apoio à declaração: bens, apuração mensal e proventos',
     dados: relatorio ? { ano, ativos: relatorio.bens.length, darf_total: relatorio.meses.reduce((s, m) => s + m.darfRendaVariavel + m.darfCripto, 0) } : {},
   }), [relatorio, ano]))

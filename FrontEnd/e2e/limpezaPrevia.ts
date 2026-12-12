@@ -24,7 +24,7 @@
 import { createClient } from "@supabase/supabase-js";
 
 const PADRAO_LANCAMENTO = /^(Teste Jest|Transacao Teste Limpar|Jest |E2E |\[Transf\. (saída|entrada)\] (E2E|Teste|Jest))/;
-const PADRAO_OBJETIVO = /^(Jest OBJ|AGR OBJ|E2E)/;
+const PADRAO_OBJETIVO = /^(Jest OBJ|Jest Objetivo Vinculado Mural|AGR OBJ|E2E)/;
 const IDADE_MIN_USUARIO_TEMP_MS = 60 * 60 * 1000;
 
 export interface ResumoLimpeza {

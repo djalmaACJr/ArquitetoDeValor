@@ -1,5 +1,5 @@
 // src/pages/DashboardPage.tsx
-import { useState, useEffect, useCallback, memo, useMemo } from 'react'
+import { useState, useEffect, useCallback, memo, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import MascoteDica from '../components/ui/MascoteDica'
@@ -42,12 +42,13 @@ import DrawerLancamento from '../components/ui/DrawerLancamento'
 import BotaoNovoLancamento from '../components/ui/BotaoNovoLancamento'
 import CalendarioDashboard from '../components/ui/CalendarioDashboard'
 import ModalLembrete from '../components/ui/ModalLembrete'
+import NotasRapidasFlutuante from '../components/ui/NotasRapidasFlutuante'
 import ModalConfirmarProjecao from '../components/ui/ModalConfirmarProjecao'
 import { Toast } from '../components/ui/shared'
 import { useQueryClient } from '@tanstack/react-query'
 import { apiMutate } from '../lib/api'
 import { qk } from '../lib/queryKeys'
-import { useContextoUserId } from '../hooks/useEspacoAtivo'
+import { useContextoUserId, useEmEspacoDeAgregado } from '../hooks/useEspacoAtivo'
 import { useLembretes } from '../hooks/useLembretes'
 import { useDividendos } from '../hooks/useDividendos'
 import { useAssembleiasFii } from '../hooks/useAssembleiasFii'
@@ -1711,6 +1712,9 @@ export default function DashboardPage() {
   const [lembreteEditando,     setLembreteEditando]     = useState<Lembrete | null>(null)
   const [dataInicialLembrete,  setDataInicialLembrete]  = useState<string | undefined>(undefined)
   const [painelTodosAberto,    setPainelTodosAberto]    = useState(false)
+  const [notaPainelAberto,     setNotaPainelAberto]     = useState(false)
+  const novoLancamentoRef = useRef<HTMLDivElement>(null)
+  const emEspacoDeAgregado = useEmEspacoDeAgregado()
 
   const { lembretes, editar: editarLembrete, excluir: excluirLembrete } = useLembretes({ mes })
   const { lembretes: todosLembretes, loading: loadingTodos } = useLembretes({ enabled: painelTodosAberto })
@@ -1830,7 +1834,7 @@ export default function DashboardPage() {
 
   // ── Registra snapshot dos dados pra IA poder analisar ─────────────
   useRegistrarContextoIA(useMemo(() => ({
-    titulo:    `Dashboard · ${mesLabel(mes)}`,
+    titulo:    `Orçamento · ${mesLabel(mes)}`,
     descricao: 'Snapshot dos números visíveis no painel principal',
     dados: {
       mes,
@@ -1980,7 +1984,7 @@ export default function DashboardPage() {
 
   return (
     <div className="p-5">
-      <h1 className="text-[21px] font-bold text-gray-800 dark:text-gray-100 text-center sm:text-left mb-3">Dashboard</h1>
+      <h1 className="text-[21px] font-bold text-gray-800 dark:text-gray-100 text-center sm:text-left mb-3">Orçamento</h1>
 
       {/* Barra fixa — mês e "+ Novo lançamento" ficam sempre visíveis ao rolar a tela
           (`sticky top-0`, relativo ao <main> que rola em AppLayout). Fundo opaco via
@@ -2001,13 +2005,20 @@ export default function DashboardPage() {
           />
         </div>
 
-        <div data-tutorial="dashboard-novo-lancamento" className="flex-shrink-0">
+        <div ref={novoLancamentoRef} data-tutorial="dashboard-novo-lancamento" className="flex-shrink-0">
           <BotaoNovoLancamento
             onSelect={tipo => navigate('/lancamentos', { state: { novoLancamento: true, tipoInicial: tipo } })}
             onLembrete={() => { setLembreteEditando(null); setDataInicialLembrete(undefined); setModalLembreteAberto(true) }}
+            onNota={emEspacoDeAgregado ? undefined : () => setNotaPainelAberto(true)}
           />
         </div>
       </div>
+
+      <NotasRapidasFlutuante
+        aberto={notaPainelAberto}
+        ancoraRef={novoLancamentoRef}
+        onFechar={() => setNotaPainelAberto(false)}
+      />
 
       {/* Filtros, atualizar e ocultar — rolam com o resto do conteúdo (não fixos) */}
       <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-3">
@@ -2079,9 +2090,12 @@ export default function DashboardPage() {
             return <MascoteDica nome={mascote} pose={fala.pose} texto={fala.texto} />
           })()}
 
-          {/* Linha 1: calendário + resultados + saldo */}
-          <div className="flex flex-col xl:flex-row gap-3 items-stretch">
-            <div data-tutorial="dashboard-calendario" className="w-full xl:w-auto min-w-0 flex justify-center">
+          {/* Linha 1: calendário + resultados + saldo. Lado a lado a partir de
+              `lg` (1024px) — breakpoint mais baixo que o resto da página
+              (`xl`/1280px) porque este é o primeiro quadro da tela e o
+              calendário sozinho não precisa da largura toda num notebook. */}
+          <div className="flex flex-col lg:flex-row gap-3 items-stretch">
+            <div data-tutorial="dashboard-calendario" className="w-full lg:w-auto min-w-0 flex justify-center">
               <CalendarioDashboard
                 mes={mes}
                 lembretes={lembretes}

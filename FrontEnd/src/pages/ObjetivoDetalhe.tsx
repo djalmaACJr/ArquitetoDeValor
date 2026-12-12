@@ -14,6 +14,8 @@ import { useNomesCategoria } from '../hooks/useCategorias'
 import { DrawerObjetivo } from '../components/ui/DrawerObjetivo'
 import { ModalExcluir, Toast } from '../components/ui/shared'
 import LoadingMascote from '../components/ui/LoadingMascote'
+import BotaoNotaMural from '../components/ui/BotaoNotaMural'
+import NotasVinculadas from '../components/ui/NotasVinculadas'
 import { apiFetch } from '../lib/api'
 import { useContextoUserId, useEmEspacoDeAgregado, usePermissaoModulo } from '../hooks/useEspacoAtivo'
 import { qk } from '../lib/queryKeys'
@@ -1896,30 +1898,38 @@ export default function ObjetivoDetalhe() {
           <ArrowLeft size={14} />
           Objetivos
         </button>
-        {podeEscrever && (
-          <div className="flex items-center gap-2">
-            <button onClick={onSincronizar} disabled={sincronizando}
-              title="Recalcular progresso"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10
-                text-[13px] hover:border-white/25 disabled:opacity-50 transition-all"
-              style={{ color: '#8b92a8' }}>
-              <RefreshCw size={12} className={sincronizando ? 'animate-spin' : ''} />
-              Sincronizar
-            </button>
-            <button onClick={() => setDrawerAberto(true)}
-              className="w-8 h-8 rounded-lg border border-white/10 flex items-center justify-center
-                hover:border-white/30 hover:text-white transition-colors"
-              style={{ color: '#8b92a8' }}>
-              <Pencil size={13} />
-            </button>
-            <button onClick={() => setExcluindo(true)}
-              className="w-8 h-8 rounded-lg border border-white/10 flex items-center justify-center
-                hover:border-red-400/50 hover:text-red-400 transition-colors"
-              style={{ color: '#8b92a8' }}>
-              <Trash2 size={13} />
-            </button>
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          {/* Mural "Objetivos" — 100% pessoal, igual às outras ações de
+              manutenção desta tela: nunca no espaço de um agregado. */}
+          {!emEspacoAgregado && (
+            <BotaoNotaMural muralNome="Objetivos" muralDescricao="Notas vinculadas a objetivos"
+              objetivoId={objetivo.id} titulo={`Nota sobre ${objetivo.nome}`} />
+          )}
+          {podeEscrever && (
+            <>
+              <button onClick={onSincronizar} disabled={sincronizando}
+                title="Recalcular progresso"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10
+                  text-[13px] hover:border-white/25 disabled:opacity-50 transition-all"
+                style={{ color: '#8b92a8' }}>
+                <RefreshCw size={12} className={sincronizando ? 'animate-spin' : ''} />
+                Sincronizar
+              </button>
+              <button onClick={() => setDrawerAberto(true)}
+                className="w-8 h-8 rounded-lg border border-white/10 flex items-center justify-center
+                  hover:border-white/30 hover:text-white transition-colors"
+                style={{ color: '#8b92a8' }}>
+                <Pencil size={13} />
+              </button>
+              <button onClick={() => setExcluindo(true)}
+                className="w-8 h-8 rounded-lg border border-white/10 flex items-center justify-center
+                  hover:border-red-400/50 hover:text-red-400 transition-colors"
+                style={{ color: '#8b92a8' }}>
+                <Trash2 size={13} />
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Cabeçalho do objetivo */}
@@ -2021,6 +2031,14 @@ export default function ObjetivoDetalhe() {
             {objetivo.contas_projeto.length} conta{objetivo.contas_projeto.length !== 1 ? 's' : ''} vinculada{objetivo.contas_projeto.length !== 1 ? 's' : ''} ao projeto
           </p>
         </section>
+      )}
+
+      {/* Notas anexadas a este objetivo (mural "Objetivos") — some sozinho
+          se não houver nenhuma ainda. Nunca no espaço de um agregado. */}
+      {!emEspacoAgregado && (
+        <div className="mt-4">
+          <NotasVinculadas objetivo_id={objetivo.id} />
+        </div>
       )}
 
       {/* Drawer edição */}
