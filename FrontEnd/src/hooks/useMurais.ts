@@ -64,6 +64,32 @@ export function useMurais() {
   return { murais, loading, error: error ? (error as Error).message : null, criar, editar, excluir }
 }
 
+// ── Editar/excluir nota ───────────────────────────────────────
+// Usado pelo quadro e pelas "Notas" da página do ativo/objetivo: invalida os
+// dois caches, senão a outra tela fica desatualizada até o staleTime.
+function useMutacoesNota() {
+  const qc  = useQueryClient()
+  const uid = useContextoUserId()
+  const invalidar = () => Promise.all([
+    qc.invalidateQueries({ queryKey: qk.murais(uid) }),
+    qc.invalidateQueries({ queryKey: ['murais_notas_vinculadas', uid] }),
+  ])
+
+  const editarNota = async (notaId: string, payload: EditarNotaInput): Promise<OpResult<MuralNota>> => {
+    const res = await apiMutate<MuralNota>(`/murais/notas/${notaId}`, 'PUT', payload)
+    if (res.ok) await invalidar()
+    return { ok: res.ok, dados: res.dados, erro: res.erro }
+  }
+
+  const excluirNota = async (notaId: string): Promise<OpResult> => {
+    const res = await apiMutate(`/murais/notas/${notaId}`, 'DELETE')
+    if (res.ok) await invalidar()
+    return { ok: res.ok, dados: null, erro: res.erro }
+  }
+
+  return { editarNota, excluirNota }
+}
+
 // ── Detalhe de um mural (colunas + notas) ─────────────────────
 
 export interface CriarNotaInput {
@@ -110,10 +136,8 @@ export function useMuralDetalhe(id: string | null) {
   // refletir o nome novo ao voltar.
   const editarMural = async (payload: { nome?: string; descricao?: string | null }): Promise<OpResult<Mural>> => {
     const res = await apiMutate<Mural>(`/murais/${id}`, 'PUT', payload)
-    if (res.ok) {
-      await invalidar()
-      await qc.invalidateQueries({ queryKey: qk.murais(uid) })
-    }
+    // `qk.murais` é prefixo do detalhe: uma invalidação cobre os dois.
+    if (res.ok) await qc.invalidateQueries({ queryKey: qk.murais(uid) })
     return { ok: res.ok, dados: res.dados, erro: res.erro }
   }
 
@@ -143,17 +167,7 @@ export function useMuralDetalhe(id: string | null) {
     return { ok: res.ok, dados: res.dados, erro: res.erro }
   }
 
-  const editarNota = async (notaId: string, payload: EditarNotaInput): Promise<OpResult<MuralNota>> => {
-    const res = await apiMutate<MuralNota>(`/murais/notas/${notaId}`, 'PUT', payload)
-    if (res.ok) await invalidar()
-    return { ok: res.ok, dados: res.dados, erro: res.erro }
-  }
-
-  const excluirNota = async (notaId: string): Promise<OpResult> => {
-    const res = await apiMutate(`/murais/notas/${notaId}`, 'DELETE')
-    if (res.ok) await invalidar()
-    return { ok: res.ok, dados: null, erro: res.erro }
-  }
+  const { editarNota, excluirNota } = useMutacoesNota()
 
   // ── Drag and drop: mutações otimistas ────────────────────
   // onMutate escreve a nova posição no cache ANTES da resposta da API —
@@ -279,11 +293,11 @@ export function useAnexarNotaEmMural() {
       objetivo_id: payload.objetivo_id ?? null,
     })
     if (notaRes.ok) {
-      await qc.invalidateQueries({ queryKey: qk.murais(uid) })
-      await qc.invalidateQueries({ queryKey: qk.mural(uid, mural.id) })
-      // Prefixo fixo ['murais_notas_vinculadas', uid] invalida todo filtro
-      // de uma vez — ver NotasVinculadas.tsx, que lê por ativo/objetivo.
-      await qc.invalidateQueries({ queryKey: ['murais_notas_vinculadas', uid] })
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.murais(uid) }),
+        // Prefixo fixo invalida todo filtro — ver NotasVinculadas.tsx.
+        qc.invalidateQueries({ queryKey: ['murais_notas_vinculadas', uid] }),
+      ])
     }
     return { ok: notaRes.ok, dados: notaRes.dados, erro: notaRes.erro }
   }
@@ -304,7 +318,6 @@ export interface FiltroNotasVinculadas {
 }
 
 export function useNotasVinculadas(filtro: FiltroNotasVinculadas) {
-  const qc  = useQueryClient()
   const uid = useContextoUserId()
   const temFiltro = !!(filtro.ativo_id || filtro.objetivo_id || filtro.relatorio_id || filtro.transacao_id)
 
@@ -325,19 +338,7 @@ export function useNotasVinculadas(filtro: FiltroNotasVinculadas) {
     enabled: !!uid && temFiltro,
   })
 
-  const invalidar = () => qc.invalidateQueries({ queryKey: ['murais_notas_vinculadas', uid] })
-
-  const editar = async (notaId: string, payload: EditarNotaInput): Promise<OpResult<MuralNota>> => {
-    const res = await apiMutate<MuralNota>(`/murais/notas/${notaId}`, 'PUT', payload)
-    if (res.ok) await invalidar()
-    return { ok: res.ok, dados: res.dados, erro: res.erro }
-  }
-
-  const excluir = async (notaId: string): Promise<OpResult> => {
-    const res = await apiMutate(`/murais/notas/${notaId}`, 'DELETE')
-    if (res.ok) await invalidar()
-    return { ok: res.ok, dados: null, erro: res.erro }
-  }
+  const { editarNota: editar, excluirNota: excluir } = useMutacoesNota()
 
   return { notas, loading, error: error ? (error as Error).message : null, editar, excluir }
 }

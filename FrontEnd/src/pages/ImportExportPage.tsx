@@ -3188,9 +3188,13 @@ function SecaoBackup() {
       const rMurais = await apiFetch('/murais')
       const muraisResumo = extrairLista<{ id: string }>(rMurais.dados)
       const murais: MuralBackup[] = []
-      for (const m of muraisResumo) {
-        const rDet = await apiFetch(`/murais/${m.id}`)
-        if (rDet.ok && rDet.dados) murais.push(rDet.dados as unknown as MuralBackup)
+      // Em lotes, pra não disparar uma chamada por mural toda de uma vez.
+      for (let i = 0; i < muraisResumo.length; i += 5) {
+        const detalhes = await Promise.all(muraisResumo.slice(i, i + 5).map(m => apiFetch(`/murais/${m.id}`)))
+        for (const r of detalhes) {
+          if (r.ok && r.dados) murais.push(r.dados as unknown as MuralBackup)
+          else addLog('erro', `Mural fora do backup: ${r.erro}`)
+        }
       }
       addLog('ok', `Murais: ${murais.length} murais, ${murais.reduce((s, m) => s + m.colunas.reduce((s2, c) => s2 + c.notas.length, 0), 0)} notas`)
 
@@ -3631,9 +3635,9 @@ function SecaoRestore() {
         const objKey = (tipo: string, nome: string, ini: string, fim: string) =>
           `${tipo}|${normalizarNome(nome)}|${ini}|${fim}`
         const rObjEx = await apiFetch('/objetivos')
-        const existentesObj = new Set<string>()
+        const existentesObj = new Map<string, string>()
         for (const o of extrairLista<ObjetivoBackup>(rObjEx.dados))
-          existentesObj.add(objKey(String(o.tipo), String(o.nome), String(o.data_inicio), String(o.data_fim)))
+          existentesObj.set(objKey(String(o.tipo), String(o.nome), String(o.data_inicio), String(o.data_fim)), String(o.id))
 
         const mapArr = (arr: string[] | undefined, m: Record<string, string>) =>
           (arr ?? []).map((x) => m[x]).filter(Boolean)
@@ -3641,7 +3645,11 @@ function SecaoRestore() {
         let okO = 0, dupO = 0, errO = 0
         for (const o of payload.objetivos) {
           if (canceladoRef.current) break
-          if (existentesObj.has(objKey(o.tipo, o.nome, o.data_inicio, o.data_fim))) { dupO++; continue }
+          const idExistente = existentesObj.get(objKey(o.tipo, o.nome, o.data_inicio, o.data_fim))
+          if (idExistente) {
+            if (o.id) mapaObjetivos[o.id] = idExistente   // notas de mural continuam vinculadas
+            dupO++; continue
+          }
           const r = await apiComRetry('/objetivos', 'POST', {
             tipo: o.tipo, nome: o.nome, descricao: o.descricao ?? null,
             icone: o.icone, cor: o.cor,
@@ -3665,9 +3673,10 @@ function SecaoRestore() {
         qc.invalidateQueries({ queryKey: ['objetivos'] })
       }
 
-      // ── 10. Murais (notas em quadros kanban) — sem dedup, sempre recria
-      // mural → coluna → nota (não há chave natural confiável: o nome do
-      // mural/coluna pode ser legitimamente repetido). Vínculos de cada
+      // ── 10. Murais (notas em quadros kanban) — reaproveita mural e coluna de
+      // mesmo nome e só cria as notas cujo texto ainda não está na coluna
+      // (`tirar`: cada existente casa uma vez, então repetidos legítimos do
+      // backup continuam sendo restaurados). Vínculos de cada
       // nota são remapeados pros ids NOVOS de lançamento/objetivo deste
       // mesmo restore — se o vínculo não foi restaurado agora (fora do
       // escopo escolhido, ou já existia antes), a nota fica sem vínculo em
@@ -3697,25 +3706,65 @@ function SecaoRestore() {
           }
         }
 
-        let okM = 0, okC = 0, okN = 0, errM = 0
-        for (const m of payload.murais) {
+        const rExistentes = await apiFetch('/murais')
+        if (!rExistentes.ok) addLog('erro', `Murais não restaurados (falha ao listar os existentes): ${rExistentes.erro}`)
+        const muraisExistentes = extrairLista<{ id: string; nome: string }>(rExistentes.dados)
+        const tirar = <T,>(lista: T[], casa: (item: T) => boolean): T | undefined => {
+          const i = lista.findIndex(casa)
+          return i < 0 ? undefined : lista.splice(i, 1)[0]
+        }
+        // Nomes podem se repetir, então as notas existentes são juntadas por
+        // nome de mural+coluna (a ordem da listagem não é a do backup).
+        const chaveColuna = (mural: string, coluna: string) => `${normalizarNome(mural)}|${normalizarNome(coluna)}`
+        const notasPorColuna = new Map<string, MuralNotaBackup[]>()
+        const colunasPorMural = new Map<string, MuralColunaBackup[]>()
+        for (const x of muraisExistentes) {
+          const rDet = await apiFetch<MuralBackup>(`/murais/${x.id}`)
+          if (!rDet.ok || !rDet.dados) { addLog('erro', `Mural "${x.nome}" não lido: ${rDet.erro}`); continue }
+          colunasPorMural.set(x.id, [...rDet.dados.colunas])
+          for (const col of rDet.dados.colunas) {
+            const k = chaveColuna(x.nome, col.nome)
+            notasPorColuna.set(k, [...(notasPorColuna.get(k) ?? []), ...col.notas])
+          }
+        }
+
+        let okM = 0, okC = 0, okN = 0, errM = 0, dupN = 0
+        for (const m of rExistentes.ok ? payload.murais : []) {
           if (canceladoRef.current) break
-          const rMural = await apiComRetry('/murais', 'POST', { nome: m.nome, descricao: m.descricao ?? null })
-          const novoMuralId = (rMural.dados as { id?: string } | null)?.id
-          if (!rMural.ok || !novoMuralId) { addLog('erro', `Mural "${m.nome}": ${rMural.erro}`); errM++; continue }
-          okM++
+          const existente = tirar(muraisExistentes, x => normalizarNome(x.nome) === normalizarNome(m.nome))
+          let muralId = existente?.id
+          const colunasExistentes = [...(colunasPorMural.get(muralId ?? '') ?? [])]
+          if (!muralId) {
+            const rMural = await apiComRetry('/murais', 'POST', { nome: m.nome, descricao: m.descricao ?? null })
+            muralId = (rMural.dados as { id?: string } | null)?.id
+            if (!rMural.ok || !muralId) { addLog('erro', `Mural "${m.nome}": ${rMural.erro}`); errM++; continue }
+            okM++
+          }
           for (const c of [...m.colunas].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))) {
             if (canceladoRef.current) break
-            const rColuna = await apiComRetry(`/murais/${novoMuralId}/colunas`, 'POST', { nome: c.nome, cor: c.cor ?? null })
-            const novaColunaId = (rColuna.dados as { id?: string } | null)?.id
-            if (!rColuna.ok || !novaColunaId) { addLog('erro', `Coluna "${c.nome}": ${rColuna.erro}`); continue }
-            okC++
+            const colunaExistente = tirar(colunasExistentes, x => normalizarNome(x.nome) === normalizarNome(c.nome))
+            let colunaId = colunaExistente?.id
+            const notasExistentes = notasPorColuna.get(chaveColuna(m.nome, c.nome)) ?? []
+            if (!colunaId) {
+              const rColuna = await apiComRetry(`/murais/${muralId}/colunas`, 'POST', { nome: c.nome, cor: c.cor ?? null })
+              colunaId = (rColuna.dados as { id?: string } | null)?.id
+              if (!rColuna.ok || !colunaId) { addLog('erro', `Coluna "${c.nome}": ${rColuna.erro}`); continue }
+              okC++
+            }
             for (const n of [...c.notas].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))) {
               if (canceladoRef.current) break
               const novoTx    = n.transacao_id ? (txIdPorKey.get(keyPorOldTxId.get(String(n.transacao_id)) ?? '') || null) : null
               const novoObj   = n.objetivo_id ? (mapaObjetivos[n.objetivo_id] || null) : null
               const novoAtivo = n.ativo_id ? (ativoIdPorAntigo.get(String(n.ativo_id)) ?? null) : null
-              const rNota = await apiComRetry(`/murais/colunas/${novaColunaId}/notas`, 'POST', {
+              const igual = tirar(notasExistentes, x => x.texto.trim() === n.texto.trim())
+              if (igual) {
+                // Já existe: só completa vínculos que só agora puderam ser remapeados.
+                const vinculos = Object.fromEntries(Object.entries({ transacao_id: novoTx, objetivo_id: novoObj, ativo_id: novoAtivo })
+                  .filter(([campo, id]) => id && !igual[campo]))
+                if (igual.id && Object.keys(vinculos).length > 0) await apiComRetry(`/murais/notas/${igual.id}`, 'PUT', vinculos)
+                dupN++; continue
+              }
+              const rNota = await apiComRetry(`/murais/colunas/${colunaId}/notas`, 'POST', {
                 texto: n.texto, cor: n.cor ?? '#fef08a', prazo: n.prazo ?? null,
                 transacao_id: novoTx, objetivo_id: novoObj,
                 ativo_id: novoAtivo, relatorio_id: n.relatorio_id ?? null,
@@ -3726,23 +3775,27 @@ function SecaoRestore() {
             }
           }
         }
-        addLog('ok', `Murais: ${okM} mural(is), ${okC} coluna(s), ${okN} nota(s) restaurada(s)${errM ? `, ${errM} erro(s)` : ''}`)
+        addLog('ok', `Murais: ${okM} mural(is), ${okC} coluna(s), ${okN} nota(s) restaurada(s), ${dupN} nota(s) já existia(m)${errM ? `, ${errM} erro(s)` : ''}`)
         qc.invalidateQueries({ queryKey: ['murais'] })
       }
 
       // ── 11. Notas rápidas (post-it flutuante, fora de qualquer mural) ──
-      // Mesma decisão de Murais: sem dedup, sempre recria (não há chave
-      // natural confiável — o texto pode ser legitimamente repetido).
+      // Mesmo critério de Murais: não recria nota com texto que já existe.
       if (fazNotasRapidas && payload.notas_rapidas && payload.notas_rapidas.length > 0) {
         setProgressoLabel('Restaurando notas rápidas...')
-        let okNR = 0, errNR = 0
-        for (const n of payload.notas_rapidas) {
+        const rNrEx = await apiFetch('/notas_rapidas')
+        if (!rNrEx.ok) addLog('erro', `Notas rápidas não restauradas (falha ao listar as existentes): ${rNrEx.erro}`)
+        const textos = extrairLista<NotaRapidaBackup>(rNrEx.dados).map(x => x.texto.trim())
+        let okNR = 0, errNR = 0, dupNR = 0
+        for (const n of rNrEx.ok ? payload.notas_rapidas : []) {
           if (canceladoRef.current) break
+          const i = textos.indexOf(n.texto.trim())
+          if (i >= 0) { textos.splice(i, 1); dupNR++; continue }
           const r = await apiComRetry('/notas_rapidas', 'POST', { texto: n.texto, cor: n.cor ?? '#fef08a', altura: n.altura ?? null })
           if (r.ok) okNR++; else { addLog('erro', `Nota rápida: ${r.erro}`); errNR++ }
           await _sleep(40)
         }
-        addLog('ok', `Notas rápidas: ${okNR} restaurada(s)${errNR ? `, ${errNR} erro(s)` : ''}`)
+        addLog('ok', `Notas rápidas: ${okNR} restaurada(s), ${dupNR} já existia(m)${errNR ? `, ${errNR} erro(s)` : ''}`)
         qc.invalidateQueries({ queryKey: ['notas_rapidas'] })
       }
 
@@ -3834,8 +3887,8 @@ function SecaoRestore() {
                   { v: 'investimentos' as const, t: 'Somente investimentos', d: 'Ativos, posições, operações, dividendos, histórico (nas contas existentes).' },
                   { v: 'lembretes'     as const, t: 'Somente lembretes',     d: 'Lembretes avulsos e os vinculados a lançamentos que já existam.' },
                   { v: 'objetivos'     as const, t: 'Somente objetivos',     d: 'Metas, sonhos e projetos (religados às contas/categorias existentes).' },
-                  { v: 'murais'        as const, t: 'Somente murais',        d: 'Notas em quadros kanban — sempre recria (não verifica duplicidade).' },
-                  { v: 'notas_rapidas' as const, t: 'Somente notas rápidas', d: 'Post-it flutuante, fora de qualquer mural — sempre recria (não verifica duplicidade).' },
+                  { v: 'murais'        as const, t: 'Somente murais',        d: 'Notas em quadros kanban — reaproveita mural e coluna de mesmo nome e não repete notas.' },
+                  { v: 'notas_rapidas' as const, t: 'Somente notas rápidas', d: 'Post-it flutuante, fora de qualquer mural — não recria nota de mesmo texto.' },
                 ].map(op => (
                   <button key={op.v} onClick={() => setEscopo(op.v)}
                     className="text-left p-3 rounded-lg border transition-all"

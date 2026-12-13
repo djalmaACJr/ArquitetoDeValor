@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useSortable } from '@dnd-kit/sortable'
@@ -11,19 +11,11 @@ import { MonthPicker } from '../ui/MonthPicker'
 import { SearchableSelect } from '../ui/shared'
 import { mesAtual, formatBRL, hojeLocal } from '../../lib/utils'
 import { CORES_NOTA } from '../../lib/constants'
+import { anguloPostIt, corTexto, hashId } from '../../lib/muralEstilo'
+import { inserirNoCursor, textoSelecionado, type NotaAtivaHandle } from '../../lib/notaAtiva'
+import { arrastarPonteiro } from '../../lib/arrastarPonteiro'
 import type { MuralNota } from '../../types'
 import type { EditarNotaInput } from '../../hooks/useMurais'
-
-// Preto ou branco conforme o brilho da cor de fundo — mesma heurística
-// (luminância perceptual) usada para decidir a cor do texto sobre a cor da
-// categoria em outras telas do app.
-function corTexto(hex: string): string {
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-  return luminancia > 0.6 ? '#1a1f2e' : '#ffffff'
-}
 
 function prazoFormatado(prazo: string): { texto: string; vencido: boolean } {
   const hoje = hojeLocal()
@@ -31,17 +23,58 @@ function prazoFormatado(prazo: string): { texto: string; vencido: boolean } {
   return { texto: `${dia}/${mes}/${ano}`, vencido: prazo < hoje }
 }
 
-// "Desalinho" de post-it de verdade — leve rotação e cor do pino, ambos
-// determinísticos pelo id (não pulam a cada re-render, cada nota sempre
-// pende pro mesmo lado).
+// Cor do pino — determinística pelo id, como a rotação (lib/muralEstilo).
 const CORES_PINO = ['#ef4444', '#3b82f6', '#eab308', '#22c55e', '#a855f7']
-function hash(id: string): number {
-  let h = 0
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
-  return h
+
+function Pino({ id }: { id: string }) {
+  const cor = CORES_PINO[hashId(id) % CORES_PINO.length]
+  return (
+    <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full shadow-md pointer-events-none"
+      style={{ background: `radial-gradient(circle at 30% 30%, #fff, ${cor})` }} />
+  )
 }
-function angulo(id: string): number { return (hash(id) % 7) - 3 } // -3..+3 graus
-function corPino(id: string): string { return CORES_PINO[hash(id) % CORES_PINO.length] }
+
+const BADGE = 'inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md'
+
+// Só o id fica salvo na nota; ticker e nome do objetivo são resolvidos aqui,
+// em componentes próprios, pra só consultar a API quando há vínculo.
+function TickerAtivo({ id }: { id: string }) {
+  const { ativos } = useInvestimentosAtivos()
+  return <>{ativos.find(a => a.id === id)?.ticker ?? 'Ativo'}</>
+}
+function NomeObjetivo({ id }: { id: string }) {
+  const { objetivos } = useObjetivos()
+  return <>{objetivos.find(o => o.id === id)?.nome ?? 'Objetivo'}</>
+}
+
+/** Selos de prazo/vínculos. Sem `onAbrir` (preview do arrasto) são só visuais. */
+function BadgesNota({ nota, cor, onAbrir }: {
+  nota: MuralNota
+  cor: string
+  onAbrir?: (tipo: 'prazo' | 'transacao') => void
+}) {
+  const prazo = nota.prazo ? prazoFormatado(nota.prazo) : null
+  if (!prazo && !nota.transacao_id && !nota.objetivo_id && !nota.ativo_id && !nota.relatorio_id) return null
+
+  const estilo = { background: 'rgba(0,0,0,0.15)', color: cor }
+  const selo = (tipo: 'prazo' | 'transacao', conteudo: ReactNode, style: CSSProperties = estilo) => onAbrir
+    ? <button type="button" onPointerDown={e => e.stopPropagation()} onClick={() => onAbrir(tipo)} className={BADGE} style={style}>{conteudo}</button>
+    : <span className={BADGE} style={style}>{conteudo}</span>
+  const atalho = (to: string, conteudo: ReactNode) => onAbrir
+    ? <Link to={to} onPointerDown={e => e.stopPropagation()} className={BADGE} style={estilo}>{conteudo}</Link>
+    : <span className={BADGE} style={estilo}>{conteudo}</span>
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+      {prazo && selo('prazo', <><CalendarClock size={11} /> {prazo.texto}</>,
+        { background: prazo.vencido ? 'rgba(220,38,38,0.85)' : 'rgba(0,0,0,0.15)', color: prazo.vencido ? '#fff' : cor })}
+      {nota.transacao_id && selo('transacao', <><Link2 size={11} /> Lançamento</>)}
+      {nota.objetivo_id && atalho(`/objetivos/${nota.objetivo_id}`, <><Target size={11} /> <NomeObjetivo id={nota.objetivo_id} /></>)}
+      {nota.ativo_id && atalho(`/investimentos/ativos/${nota.ativo_id}`, <><TrendingUp size={11} /> <TickerAtivo id={nota.ativo_id} /></>)}
+      {nota.relatorio_id != null && atalho('/investimentos/relatorios', <><FileSearch size={11} /> Relatório</>)}
+    </div>
+  )
+}
 
 type Popover = 'cor' | 'prazo' | 'transacao' | 'objetivo' | null
 
@@ -70,7 +103,7 @@ export function NotaCard({
   onSelecionarTexto?: (texto: string) => void
   /** Enquanto a nota está em edição, registra um `inserir(texto)` que a calculadora
       flutuante usa pra devolver o cálculo pro ponto onde o cursor estava. */
-  onRegistrarAtivo?: (handle: { inserir: (texto: string) => void } | null) => void
+  onRegistrarAtivo?: (handle: NotaAtivaHandle | null) => void
 }) {
   // `data.type` deixa o handleDragEnd (MuralDetalhePage) distinguir arrastar
   // uma nota de arrastar a coluna inteira, mesmo quando o alvo detectado
@@ -90,12 +123,6 @@ export function NotaCard({
   const [redimensionando, setRedimensionando] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Resolve o ticker/nome do objetivo pra exibir no badge — só o id fica salvo na nota.
-  const { ativos } = useInvestimentosAtivos()
-  const tickerAtivo = nota.ativo_id ? ativos.find(a => a.id === nota.ativo_id)?.ticker ?? null : null
-  const { objetivos } = useObjetivos()
-  const nomeObjetivo = nota.objetivo_id ? objetivos.find(o => o.id === nota.objetivo_id)?.nome ?? null : null
-
   useEffect(() => {
     if (editando) { textareaRef.current?.focus(); textareaRef.current?.select() }
   }, [editando])
@@ -104,29 +131,16 @@ export function NotaCard({
   // flutuante do mural — ela registra aqui como inserir o resultado (no
   // ponto do cursor/seleção) e desregistra ao fechar a edição ou desmontar.
   useEffect(() => {
-    if (!editando) { onRegistrarAtivo?.(null); return }
-    onRegistrarAtivo?.({
-      inserir: (texto: string) => {
-        const el = textareaRef.current
-        if (!el) { setTexto(t => t + texto); return }
-        const inicio = el.selectionStart ?? el.value.length
-        const fim = el.selectionEnd ?? inicio
-        setTexto(t => t.slice(0, inicio) + texto + t.slice(fim))
-        requestAnimationFrame(() => {
-          el.focus()
-          const pos = inicio + texto.length
-          el.setSelectionRange(pos, pos)
-        })
-      },
-    })
+    // Só quem se registrou desregistra: uma nota que monta fechada não pode
+    // tirar o alvo da que está em edição.
+    if (!editando) return
+    onRegistrarAtivo?.({ inserir: trecho => inserirNoCursor(textareaRef, setTexto, trecho) })
     return () => onRegistrarAtivo?.(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editando])
 
   function handleSelecaoTexto() {
-    const el = textareaRef.current
-    if (!el) return
-    const selecionado = el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0)
+    const selecionado = textoSelecionado(textareaRef.current)
     if (selecionado) onSelecionarTexto?.(selecionado)
   }
 
@@ -138,7 +152,7 @@ export function NotaCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nota.largura, nota.altura])
 
-  const rot = angulo(nota.id)
+  const rot = anguloPostIt(nota.id)
   const style = {
     transform: [CSS.Transform.toString(transform), `rotate(${rot}deg)`].filter(Boolean).join(' '),
     transition,
@@ -169,14 +183,10 @@ export function NotaCard({
       altura  = Math.round(clamp(inicioAltura  + (ev.clientY - inicioY), ALTURA_MIN,  ALTURA_MAX))
       setTamanho({ largura, altura })
     }
-    function soltar() {
-      window.removeEventListener('pointermove', mover)
-      window.removeEventListener('pointerup', soltar)
+    arrastarPonteiro(mover, () => {
       setRedimensionando(false)
       if (largura !== nota.largura || altura !== nota.altura) void onSalvar({ largura, altura })
-    }
-    window.addEventListener('pointermove', mover)
-    window.addEventListener('pointerup', soltar)
+    })
   }
 
   const cor = corTexto(nota.cor)
@@ -221,9 +231,7 @@ export function NotaCard({
       className="group relative rounded-sm shadow-lg select-none flex flex-col"
       {...attributes} {...(editando ? {} : listeners)}>
 
-      {/* Pino — só decoração */}
-      <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full shadow-md pointer-events-none"
-        style={{ background: `radial-gradient(circle at 30% 30%, #fff, ${corPino(nota.id)})` }} />
+      <Pino id={nota.id} />
 
       {/* Conteúdo — tamanho do card é fixo (`tamanho`), então o texto rola
           aqui dentro em vez de forçar o post-it a crescer/encolher ao
@@ -256,41 +264,7 @@ export function NotaCard({
           </p>
         )}
 
-        {(prazo || nota.transacao_id || nota.objetivo_id || nota.ativo_id || nota.relatorio_id) && (
-          <div className="flex flex-wrap items-center gap-1.5 mt-2">
-            {prazo && (
-              <button type="button" onPointerDown={e => e.stopPropagation()} onClick={() => abrirPopover('prazo')}
-                className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md"
-                style={{ background: prazo.vencido ? 'rgba(220,38,38,0.85)' : 'rgba(0,0,0,0.15)', color: prazo.vencido ? '#fff' : cor }}>
-                <CalendarClock size={11} /> {prazo.texto}
-              </button>
-            )}
-            {nota.transacao_id && (
-              <button type="button" onPointerDown={e => e.stopPropagation()} onClick={() => abrirPopover('transacao')}
-                className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(0,0,0,0.15)', color: cor }}>
-                <Link2 size={11} /> Lançamento
-              </button>
-            )}
-            {nota.objetivo_id && (
-              <button type="button" onPointerDown={e => e.stopPropagation()} onClick={() => abrirPopover('objetivo')}
-                className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(0,0,0,0.15)', color: cor }}>
-                <Target size={11} /> {nomeObjetivo ?? 'Objetivo'}
-              </button>
-            )}
-            {nota.ativo_id && (
-              <Link to={`/investimentos/ativos/${nota.ativo_id}`} onPointerDown={e => e.stopPropagation()}
-                className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(0,0,0,0.15)', color: cor }}>
-                <TrendingUp size={11} /> {tickerAtivo ?? 'Ativo'}
-              </Link>
-            )}
-            {nota.relatorio_id != null && (
-              <Link to="/investimentos/relatorios" onPointerDown={e => e.stopPropagation()}
-                className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(0,0,0,0.15)', color: cor }}>
-                <FileSearch size={11} /> Relatório
-              </Link>
-            )}
-          </div>
-        )}
+        <BadgesNota nota={nota} cor={cor} onAbrir={abrirPopover} />
       </div>
 
       {/* Opções — sempre ícones dentro do próprio post-it, reveladas ao passar o mouse (ou com foco, no toque) */}
@@ -316,12 +290,10 @@ export function NotaCard({
             <Link2 size={13} />
           </button>
         )}
-        {!nota.objetivo_id && (
-          <button type="button" title="Vincular objetivo" onClick={() => abrirPopover('objetivo')}
-            className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10" style={{ color: cor }}>
-            <Target size={13} />
-          </button>
-        )}
+        <button type="button" title={nota.objetivo_id ? 'Trocar objetivo' : 'Vincular objetivo'} onClick={() => abrirPopover('objetivo')}
+          className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10" style={{ color: cor }}>
+          <Target size={13} />
+        </button>
         <button type="button" title="Excluir nota" onClick={onExcluir}
           className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10 ml-auto" style={{ color: cor }}>
           <Trash2 size={13} />
@@ -386,59 +358,23 @@ export function NotaCard({
 }
 
 export function NotaCardPreview({ nota }: { nota: MuralNota }) {
-  const rot = angulo(nota.id)
+  const rot = anguloPostIt(nota.id)
   const cor = corTexto(nota.cor)
-  const prazo = nota.prazo ? prazoFormatado(nota.prazo) : null
   const largura = nota.largura ?? LARGURA_PADRAO
   const altura = nota.altura ?? ALTURA_PADRAO
-  const { ativos } = useInvestimentosAtivos()
-  const tickerAtivo = nota.ativo_id ? ativos.find(a => a.id === nota.ativo_id)?.ticker ?? null : null
-  const { objetivos } = useObjetivos()
-  const nomeObjetivo = nota.objetivo_id ? objetivos.find(o => o.id === nota.objetivo_id)?.nome ?? null : null
-
   return (
     <div
       className="relative rounded-sm shadow-2xl flex flex-col cursor-grabbing"
       style={{ background: nota.cor, width: largura, height: altura, transform: `rotate(${rot}deg)` }}>
 
-      <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full shadow-md pointer-events-none"
-        style={{ background: `radial-gradient(circle at 30% 30%, #fff, ${corPino(nota.id)})` }} />
+      <Pino id={nota.id} />
 
       <div className="flex-1 min-h-0 overflow-hidden p-3 pt-4">
         <p className="text-[14px] leading-snug whitespace-pre-wrap break-words" style={{ color: cor }}>
           {nota.texto}
         </p>
 
-        {(prazo || nota.transacao_id || nota.objetivo_id || nota.ativo_id || nota.relatorio_id) && (
-          <div className="flex flex-wrap items-center gap-1.5 mt-2">
-            {prazo && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md"
-                style={{ background: prazo.vencido ? 'rgba(220,38,38,0.85)' : 'rgba(0,0,0,0.15)', color: prazo.vencido ? '#fff' : cor }}>
-                <CalendarClock size={11} /> {prazo.texto}
-              </span>
-            )}
-            {nota.transacao_id && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(0,0,0,0.15)', color: cor }}>
-                <Link2 size={11} /> Lançamento
-              </span>
-            )}
-            {nota.objetivo_id && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(0,0,0,0.15)', color: cor }}>
-                <Target size={11} /> {nomeObjetivo ?? 'Objetivo'}
-              </span>
-            )}
-            {nota.ativo_id && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(0,0,0,0.15)', color: cor }}>
-                <TrendingUp size={11} /> {tickerAtivo ?? 'Ativo'}
-              </span>
-            )}
-            {nota.relatorio_id != null && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-medium px-1.5 py-0.5 rounded-md" style={{ background: 'rgba(0,0,0,0.15)', color: cor }}>
-                <FileSearch size={11} /> Relatório
-              </span>
-            )}
-          </div>
-        )}
+        <BadgesNota nota={nota} cor={cor} />
       </div>
 
       <div className="absolute bottom-0 right-0 w-8 h-8 pointer-events-none rounded-br-sm"

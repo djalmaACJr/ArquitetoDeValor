@@ -19,6 +19,7 @@ import AvisosCronAdmin from '../ui/AvisosCronAdmin'
 import AvisoFecharAba from '../ui/AvisoFecharAba'
 import Arrastavel from '../ui/Arrastavel'
 import GuardaModuloAgregado from '../ui/GuardaModuloAgregado'
+import NotasRapidasFlutuante from '../ui/NotasRapidasFlutuante'
 import AgendadorNotificacoes from '../ui/AgendadorNotificacoes'
 import BotaoVoz from '../ui/BotaoVoz'
 import { useEmEspacoDeAgregado } from '../../hooks/useEspacoAtivo'
@@ -251,6 +252,7 @@ export default function AppLayout() {
       </div>
       {/* Modal de decisão ao expirar por inatividade nesta aba (ver useAutoLogout) */}
       <AvisoFecharAba />
+      <NotasRapidasFlutuante />
       {recursosDoApp && <><AgendadorNotificacoes /><BotaoVoz /></>}
     </div>
   )

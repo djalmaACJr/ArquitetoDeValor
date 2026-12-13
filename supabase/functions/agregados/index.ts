@@ -24,7 +24,7 @@
 // ============================================================
 import "@supabase/functions-js/edge-runtime.d.ts";
 import {
-  json, erro, db, autenticar, extrairId, extrairAcao, corsPreFlight, comOrigem,
+  json, erro, db, autenticar, extrairId, extrairAcao, corsPreFlight, comOrigem, nomeParaEmail,
 } from "../_shared/utils.ts";
 import type { Db } from "../_shared/utils.ts";
 import { logError, logRequest, logResponse } from "../_shared/logger.ts";
@@ -259,7 +259,7 @@ async function convidar(c: Db, userId: string, body: { email?: string }) {
   if (error) { logResponse(statusDoErroRpc(error.message)); return erro(error.message, statusDoErroRpc(error.message)); }
 
   const { data: dono } = await c.from("usuarios").select("nome").eq("id", userId).single();
-  const nomeDono = dono?.nome?.trim() || "Alguém";
+  const nomeDono = nomeParaEmail(dono?.nome, "Alguém");
   const { assunto, html, texto } = montarEmailConvite(nomeDono, vinc.token);
   const enviado = await enviarEmailBrevo(email, assunto, html, texto);
 
@@ -273,7 +273,7 @@ async function reenviar(c: Db, id: string) {
   if (error) { logResponse(statusDoErroRpc(error.message)); return erro(error.message, statusDoErroRpc(error.message)); }
 
   const { data: dono } = await c.from("usuarios").select("nome").eq("id", vinc.dono_id).single();
-  const nomeDono = dono?.nome?.trim() || "Alguém";
+  const nomeDono = nomeParaEmail(dono?.nome, "Alguém");
   const { assunto, html, texto } = montarEmailConvite(nomeDono, vinc.token);
   const enviado = await enviarEmailBrevo(vinc.email_convidado, assunto, html, texto);
 

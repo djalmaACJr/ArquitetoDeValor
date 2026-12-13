@@ -28,7 +28,7 @@ export function ColunaKanban({
   onEditarColuna: () => void
   onExcluirColuna: () => void
   onSelecionarTextoNota?: (texto: string) => void
-  onRegistrarNotaAtiva?: (handle: { inserir: (texto: string) => void } | null) => void
+  onRegistrarNotaAtiva?: (handle: import('../../lib/notaAtiva').NotaAtivaHandle | null) => void
 }) {
   // A própria coluna é um item arrastável (reordena o mural) — id próprio,
   // `data.type: 'coluna'` pro handleDragEnd (MuralDetalhePage) saber com
@@ -54,6 +54,7 @@ export function ColunaKanban({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 30 : undefined,
     background: 'rgba(255,255,255,0.05)',
     border: '1px solid rgba(255,255,255,0.1)',
     boxShadow: '0 6px 16px rgba(0,0,0,0.25)',
@@ -67,12 +68,13 @@ export function ColunaKanban({
         style={{ background: coluna.cor ? `${coluna.cor}cc` : 'rgba(232,220,180,0.75)' }} />
 
       <div className="flex items-center justify-between gap-1.5 px-2.5 pt-4 pb-2.5">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <button type="button" title="Arrastar coluna" {...attributes} {...listeners}
-            className="w-6 h-6 flex-shrink-0 flex items-center justify-center rounded-md cursor-grab active:cursor-grabbing hover:bg-white/10"
-            style={{ color: '#8b92a8' }}>
+        {/* Alça de arrasto: ícone, nome e contagem. Só com o mouse. */}
+        <div title="Arrastar coluna" {...attributes}
+          onPointerDown={e => { if (e.pointerType === 'mouse') listeners?.onPointerDown(e) }}
+          className="flex flex-1 items-center gap-1.5 min-w-0 cursor-grab active:cursor-grabbing select-none">
+          <span className="w-6 h-6 flex-shrink-0 flex items-center justify-center" style={{ color: '#8b92a8' }}>
             <GripVertical size={14} />
-          </button>
+          </span>
           <p className="text-[15px] font-semibold truncate" style={{ color: '#e8eaf0' }}>{coluna.nome}</p>
           <span className="text-[12px] flex-shrink-0 px-1.5 py-0.5 rounded-full" style={{ color: '#8b92a8', background: 'rgba(255,255,255,0.07)' }}>
             {notas.length}

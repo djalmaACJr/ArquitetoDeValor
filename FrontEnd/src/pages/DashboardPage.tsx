@@ -9,7 +9,7 @@ import { useMascotePreferido } from '../hooks/useMascotePreferido'
 import { ChevronDown, ChevronUp, ChevronRight, RefreshCw, History, Bell, Check, Trash2, Pencil, X, Plus, Search, Filter, Eye } from 'lucide-react'
 import { useDashboard } from '../hooks/useDashboard'
 import { log } from '../lib/logger'
-import { mesLabel, formatBRL, formatData, proximoMes, hojeLocal, mesAtual, dataParaYMD, MESES_ABREV, CORES_CATEGORIA } from '../lib/utils'
+import { mesLabel, formatBRL, formatData, proximoMes, hojeLocal, mesAtual, dataParaYMD, MESES_ABREV, CORES_CATEGORIA, diaBR } from '../lib/utils'
 import { usePageState } from '../context/PageStateContext'
 import { useRegistrarContextoIA } from '../context/ContextoIAContext'
 import TutorialTour from '../components/ui/TutorialTour'
@@ -42,7 +42,7 @@ import DrawerLancamento from '../components/ui/DrawerLancamento'
 import BotaoNovoLancamento from '../components/ui/BotaoNovoLancamento'
 import CalendarioDashboard from '../components/ui/CalendarioDashboard'
 import ModalLembrete from '../components/ui/ModalLembrete'
-import NotasRapidasFlutuante from '../components/ui/NotasRapidasFlutuante'
+import { abrirNotas } from '../lib/notasPainel'
 import ModalConfirmarProjecao from '../components/ui/ModalConfirmarProjecao'
 import { Toast } from '../components/ui/shared'
 import { useQueryClient } from '@tanstack/react-query'
@@ -1712,7 +1712,6 @@ export default function DashboardPage() {
   const [lembreteEditando,     setLembreteEditando]     = useState<Lembrete | null>(null)
   const [dataInicialLembrete,  setDataInicialLembrete]  = useState<string | undefined>(undefined)
   const [painelTodosAberto,    setPainelTodosAberto]    = useState(false)
-  const [notaPainelAberto,     setNotaPainelAberto]     = useState(false)
   const novoLancamentoRef = useRef<HTMLDivElement>(null)
   const emEspacoDeAgregado = useEmEspacoDeAgregado()
 
@@ -1965,12 +1964,9 @@ export default function DashboardPage() {
   const assembleiasDoMes = useMemo(() => {
     const mapa = new Map<string, { ticker: string; hora: string; importante: boolean; prazo?: boolean }[]>()
     const incluir = (iso: string | null, a: typeof assembleiasFii[number], prazo: boolean) => {
-      if (!iso) return
-      const d = new Date(iso)
-      if (Number.isNaN(d.getTime())) return
-      const dia = d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })   // YYYY-MM-DD
-      if (!dia.startsWith(mes)) return
-      const hora = d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
+      const dia = diaBR(iso)
+      if (!iso || !dia?.startsWith(mes)) return
+      const hora = new Date(iso).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })
       const lista = mapa.get(dia) ?? []
       lista.push({ ticker: a.inv_ativos?.ticker ?? '', hora, importante: a.relevancia === 'IMPORTANTE', prazo })
       mapa.set(dia, lista)
@@ -2009,16 +2005,10 @@ export default function DashboardPage() {
           <BotaoNovoLancamento
             onSelect={tipo => navigate('/lancamentos', { state: { novoLancamento: true, tipoInicial: tipo } })}
             onLembrete={() => { setLembreteEditando(null); setDataInicialLembrete(undefined); setModalLembreteAberto(true) }}
-            onNota={emEspacoDeAgregado ? undefined : () => setNotaPainelAberto(true)}
+            onNota={emEspacoDeAgregado ? undefined : () => { if (novoLancamentoRef.current) abrirNotas('ambos', novoLancamentoRef.current) }}
           />
         </div>
       </div>
-
-      <NotasRapidasFlutuante
-        aberto={notaPainelAberto}
-        ancoraRef={novoLancamentoRef}
-        onFechar={() => setNotaPainelAberto(false)}
-      />
 
       {/* Filtros, atualizar e ocultar — rolam com o resto do conteúdo (não fixos) */}
       <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-3">

@@ -13,6 +13,7 @@ export default function RedefinirSenhaPage() {
   const [error,    setError]    = useState('')
   const [loading,  setLoading]  = useState(false)
   const [sucesso,  setSucesso]  = useState(false)
+  const [email,    setEmail]    = useState('')
 
   useEffect(() => {
     const html = document.documentElement
@@ -26,11 +27,12 @@ export default function RedefinirSenhaPage() {
     // getSession() pega a sessão já estabelecida; onAuthStateChange cobre
     // o caso em que o evento ainda não disparou.
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) setPronto(true)
+      if (session) { setEmail(session.user.email ?? ''); setPronto(true) }
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session)) {
+        setEmail(session?.user.email ?? '')
         setPronto(true)
       }
     })
@@ -101,6 +103,8 @@ export default function RedefinirSenhaPage() {
               <h2 className="text-base font-semibold text-white mb-1">Redefinir senha</h2>
               <p className="text-[16px] text-white/40 mb-5">Escolha uma nova senha para sua conta.</p>
               <form onSubmit={handleSubmit} className="space-y-4">
+                <input type="email" autoComplete="username" value={email} readOnly
+                  tabIndex={-1} aria-hidden="true" className="sr-only" />
                 <div>
                   <label className="block text-[16px] text-white/50 mb-1.5">Nova senha</label>
                   <CampoSenha value={nova} onChange={setNova} required autoComplete="new-password"

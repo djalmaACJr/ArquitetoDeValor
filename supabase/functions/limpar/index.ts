@@ -189,16 +189,20 @@ async function limparObjetivos(c: ReturnType<typeof db>, userId: string) {
 // DELETE em `murais` já cascateia colunas/notas via ON DELETE CASCADE.
 async function limparMurais(c: ReturnType<typeof db>, userId: string) {
   logInfo("[limpar] Iniciando limpeza de murais", { userId });
-  const { count, error } = await c
-    .from("murais")
-    .delete({ count: "exact" })
-    .eq("user_id", userId);
-  if (error) {
-    logError("[limpar] murais", JSON.stringify(error));
-    return erro(error.message);
+  try {
+    const excluidos = await excluirPorUsuario(c, "murais", userId);
+    logSuccess("[limpar] murais", { excluidos });
+    return json({ ok: true, excluidos, entidade: "murais" });
+  } catch (e) {
+    logError("[limpar] murais", JSON.stringify(e));
+    return erro((e as Error).message ?? "Erro ao limpar murais");
   }
-  logSuccess("[limpar] murais", { excluidos: count });
-  return json({ ok: true, excluidos: count ?? 0, entidade: "murais" });
+}
+
+async function excluirPorUsuario(c: ReturnType<typeof db>, tabela: "murais" | "notas_rapidas", userId: string) {
+  const { count, error } = await c.from(tabela).delete({ count: "exact" }).eq("user_id", userId);
+  if (error) throw error;
+  return count ?? 0;
 }
 
 async function limparInvestimentos(c: ReturnType<typeof db>, userId: string) {
@@ -229,15 +233,14 @@ async function limparTudo(c: ReturnType<typeof db>, userId: string) {
 
   // 00. Murais (cascateia colunas/notas) e notas rápidas — antes de tudo,
   //     já que notas de mural podem apontar para lançamento/objetivo/ativo.
-  const { count: cntMur, error: eMur } = await c
-    .from("murais").delete({ count: "exact" }).eq("user_id", userId);
-  if (eMur) { logError("[limpar] tudo — murais", JSON.stringify(eMur)); return erro(eMur.message); }
-  logs.push({ entidade: "murais", excluidos: cntMur ?? 0 });
-
-  const { count: cntNr, error: eNr } = await c
-    .from("notas_rapidas").delete({ count: "exact" }).eq("user_id", userId);
-  if (eNr) { logError("[limpar] tudo — notas_rapidas", JSON.stringify(eNr)); return erro(eNr.message); }
-  logs.push({ entidade: "notas_rapidas", excluidos: cntNr ?? 0 });
+  for (const tabela of ["murais", "notas_rapidas"] as const) {
+    try {
+      logs.push({ entidade: tabela, excluidos: await excluirPorUsuario(c, tabela, userId) });
+    } catch (e) {
+      logError(`[limpar] tudo — ${tabela}`, JSON.stringify(e));
+      return erro((e as Error).message ?? `Erro ao limpar ${tabela}`);
+    }
+  }
 
   // 0. Investimentos — antes das contas (inv_posicoes referencia contas
   //    com ON DELETE RESTRICT; sem isso o passo 3 falha)

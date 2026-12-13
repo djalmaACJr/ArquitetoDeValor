@@ -30,6 +30,19 @@ const DATA_INICIO_PROJETO = '2026-04-05'
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '12.0',
+    data:   '2026-12-12',
+    titulo: 'Murais de notas, notas soltas e novo menu lateral',
+    icone:  <StickyNote size={16} />,
+    itens: [
+      { t: '📌 Murais', d: 'quadros com colunas e notas estilo post-it: arraste notas entre colunas, mude cor e tamanho, dê prazo e ligue a nota a um lançamento, objetivo ou ativo.' },
+      { t: '🗓️ Mural Agenda', d: 'seus lembretes organizados em Atrasados, Hoje, Próximos e Concluídos, no mesmo visual de post-it — editar ali altera o lembrete de verdade.' },
+      { t: '📝 Notas nos ativos e objetivos', d: 'anote direto na página de um ativo, relatório ou objetivo; as notas vão para o mural “B3” ou “Objetivos” e aparecem na própria página.' },
+      { t: '🗒️ Notas soltas', d: 'recados rápidos fora de qualquer mural, pelo menu Murais ou pela opção “Nota” do Novo lançamento. O painel pode ser arrastado, as notas redimensionadas e tem uma calculadora que envia o resultado para a nota.' },
+      { t: '🧭 Novo menu lateral', d: 'o menu agora se divide em Orçamento, Portfólio, Ferramentas e Murais. No Perfil você escolhe o estilo: trilha de ícones, abas, seções ou a lista única de antes.' },
+    ],
+  },
+  {
     versao: '11.0',
     data:   '2026-12-10',
     titulo: 'Notificações, Imposto de Renda, Previsão de caixa, Previsto x Realizado e voz',
@@ -641,14 +654,13 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (12.0.0) */}
+        {/* Detalhe das novidades desta versão (12.1.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '📌 Murais', d: 'quadros com colunas e notas estilo post-it: arraste notas entre colunas, mude cor e tamanho, dê prazo e ligue a nota a um lançamento, objetivo ou ativo.' },
-            { t: '🗓️ Mural Agenda', d: 'seus lembretes organizados em Atrasados, Hoje, Próximos e Concluídos, no mesmo visual de post-it — editar ali altera o lembrete de verdade.' },
-            { t: '📝 Notas nos ativos e objetivos', d: 'anote direto na página de um ativo, relatório ou objetivo; as notas vão para o mural “B3” ou “Objetivos” e aparecem na própria página.' },
-            { t: '🗒️ Notas soltas', d: 'recados rápidos fora de qualquer mural, pelo menu Murais ou pela opção “Nota” do Novo lançamento. O painel pode ser arrastado, as notas redimensionadas e tem uma calculadora que envia o resultado para a nota.' },
-            { t: '🧭 Novo menu lateral', d: 'o menu agora se divide em Orçamento, Portfólio, Ferramentas e Murais. No Perfil você escolhe o estilo: trilha de ícones, abas, seções ou a lista única de antes.' },
+            { t: '🔒 Segurança reforçada', d: 'corrigimos falhas de permissão no banco e no compartilhamento. Quem recebeu só Investimentos agora vê apenas os lançamentos ligados a investimentos, não o extrato inteiro da conta.' },
+            { t: '🧱 Organize do seu jeito', d: 'arraste as colunas dentro de um mural e os cards na página Murais, inclusive a Agenda. Na página do ativo, o quadro de notas também pode ser movido.' },
+            { t: '🗒️ Notas mais fáceis', d: 'o painel de notas soltas continua aberto ao trocar de tela, a calculadora entende valores com vírgula, e o botão do objetivo na nota leva direto até ele.' },
+            { t: '🔑 Troca de senha', d: 'o navegador deixa de perguntar de qual conta é a senha ao atualizá-la.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

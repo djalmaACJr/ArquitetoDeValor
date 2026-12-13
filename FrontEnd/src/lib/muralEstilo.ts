@@ -23,3 +23,21 @@ export const FUNDO_MURAL: CSSProperties = {
   backgroundSize: '22px 22px, 28px 28px, 26px 26px, 24px 24px, 100% 100%',
   boxShadow: 'inset 0 0 60px rgba(0,0,0,0.25)',
 }
+
+/** Preto ou branco conforme o brilho (luminância perceptual) da cor de fundo do post-it. */
+export function corTexto(hex: string): string {
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? '#1a1f2e' : '#ffffff'
+}
+
+/** Número estável derivado do id — o "desalinho" do post-it não muda a cada render. */
+export function hashId(id: string): number {
+  let h = 0
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
+  return h
+}
+
+/** Rotação do post-it, de -3 a +3 graus. */
+export function anguloPostIt(id: string): number { return (hashId(id) % 7) - 3 }

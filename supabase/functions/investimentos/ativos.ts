@@ -312,8 +312,10 @@ export async function rotaAtivos(c: Db, req: Request, m: string, userId: string)
     // As FKs de posições, operações, dividendos e histórico têm ON DELETE
     // CASCADE → excluir o ativo remove tudo junto. As transações de extrato
     // de proventos permanecem (transacao_extrato_id é ON DELETE SET NULL).
-    const { error } = await c.from("inv_ativos").delete().eq("id", id);
+    const { data: apagados, error } = await c.from("inv_ativos").delete().eq("id", id).select("id");
     if (error) { logError("Excluir ativo", error); return erro(error.message); }
+    // RLS apaga zero linhas, em silêncio, quando o agregado não tem todas as contas do ativo.
+    if (!apagados?.length) return erro("Este ativo tem dados em contas não compartilhadas com você; só o dono pode excluí-lo.", 403);
     return json({ mensagem: "Ativo e dados vinculados excluídos com sucesso" });
   }
 

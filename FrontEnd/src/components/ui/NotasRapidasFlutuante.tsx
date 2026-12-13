@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Palette, Plus, StickyNote, Trash2, X } from 'lucide-react'
 import { usePainelFlutuante } from '../../hooks/usePainelFlutuante'
@@ -6,6 +6,10 @@ import { useNotasRapidas } from '../../hooks/useNotasRapidas'
 import { useEmEspacoDeAgregado } from '../../hooks/useEspacoAtivo'
 import CalculadoraFlutuante from '../murais/CalculadoraFlutuante'
 import { CORES_NOTA } from '../../lib/constants'
+import { corTexto } from '../../lib/muralEstilo'
+import { inserirNoCursor, textoSelecionado, type NotaAtivaHandle } from '../../lib/notaAtiva'
+import { arrastarPonteiro } from '../../lib/arrastarPonteiro'
+import { fecharNotas, usePedidoNotas } from '../../lib/notasPainel'
 import type { NotaRapida } from '../../types'
 
 // Faixa de altura — espelha a constraint CHECK em notas_rapidas e a
@@ -13,16 +17,6 @@ import type { NotaRapida } from '../../types'
 // (260px), diferente do board de Murais.
 const ALTURA_MIN = 70, ALTURA_MAX = 320, ALTURA_PADRAO = 110
 function clamp(v: number, min: number, max: number) { return Math.min(max, Math.max(min, v)) }
-
-// Preto ou branco conforme o brilho da cor de fundo — mesma heurística já
-// usada em NotaCard.tsx (módulo Murais) pra decidir a cor do texto.
-function corTexto(hex: string): string {
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-  return luminancia > 0.6 ? '#1a1f2e' : '#ffffff'
-}
 
 // Mesma técnica de CalculadoraFlutuante/Calculadora: `onMouseDown` com
 // `preventDefault` + `tabIndex=-1` impede o botão de roubar o foco — sem
@@ -44,13 +38,13 @@ function IconBtn({ title, onClick, children }: { title: string; onClick: () => v
 // sem modal de confirmação pra excluir.
 function ItemNota({ nota, onSalvar, onExcluir, onSelecionarTexto, onRegistrarAtivo }: {
   nota: NotaRapida
-  onSalvar: (payload: { texto?: string; cor?: string; altura?: number | null }) => Promise<unknown>
+  onSalvar: (payload: { texto?: string; cor?: string; altura?: number | null }) => Promise<{ ok: boolean }>
   onExcluir: () => void
   /** Texto selecionado nesta nota — alimenta a calculadora flutuante. */
   onSelecionarTexto?: (texto: string) => void
   /** Enquanto esta nota está em edição, registra um `inserir(texto)` que a
       calculadora flutuante usa pra devolver o cálculo pro ponto do cursor. */
-  onRegistrarAtivo?: (handle: { inserir: (texto: string) => void } | null) => void
+  onRegistrarAtivo?: (handle: NotaAtivaHandle | null) => void
 }) {
   const [editando, setEditando] = useState(false)
   const [texto, setTexto] = useState(nota.texto)
@@ -86,30 +80,17 @@ function ItemNota({ nota, onSalvar, onExcluir, onSelecionarTexto, onRegistrarAti
   // Enquanto esta nota estiver em edição, é "a nota ativa" pra calculadora
   // flutuante — mesmo mecanismo de NotaCard.tsx (módulo Murais).
   useEffect(() => {
-    if (!editando) { onRegistrarAtivo?.(null); return }
-    onRegistrarAtivo?.({
-      inserir: (texto: string) => {
-        const el = textareaRef.current
-        if (!el) { setTexto(t => t + texto); return }
-        const inicio = el.selectionStart ?? el.value.length
-        const fim = el.selectionEnd ?? inicio
-        setTexto(t => t.slice(0, inicio) + texto + t.slice(fim))
-        requestAnimationFrame(() => {
-          el.focus()
-          const pos = inicio + texto.length
-          el.setSelectionRange(pos, pos)
-        })
-      },
-    })
+    // Só quem se registrou desregistra: uma nota que monta fechada não pode
+    // tirar o alvo da que está em edição.
+    if (!editando) return
+    onRegistrarAtivo?.({ inserir: trecho => inserirNoCursor(textareaRef, setTexto, trecho) })
     return () => onRegistrarAtivo?.(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editando])
 
   function handleSelecaoTexto() {
     if (ignorarProximaSelecaoRef.current) { ignorarProximaSelecaoRef.current = false; return }
-    const el = textareaRef.current
-    if (!el) return
-    const selecionado = el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0)
+    const selecionado = textoSelecionado(textareaRef.current)
     if (selecionado) onSelecionarTexto?.(selecionado)
   }
 
@@ -118,7 +99,7 @@ function ItemNota({ nota, onSalvar, onExcluir, onSelecionarTexto, onRegistrarAti
     const t = texto.trim()
     if (!t || t === nota.texto) { setTexto(nota.texto); return }
     const res = await onSalvar({ texto: t })
-    if (!(res as { ok: boolean }).ok) setTexto(nota.texto)
+    if (!res.ok) setTexto(nota.texto)
   }
   function cancelar() { setTexto(nota.texto); setEditando(false) }
 
@@ -137,14 +118,10 @@ function ItemNota({ nota, onSalvar, onExcluir, onSelecionarTexto, onRegistrarAti
       alturaFinal = Math.round(clamp(inicioAltura + (ev.clientY - inicioY), ALTURA_MIN, ALTURA_MAX))
       setAltura(alturaFinal)
     }
-    function soltar() {
-      window.removeEventListener('pointermove', mover)
-      window.removeEventListener('pointerup', soltar)
+    arrastarPonteiro(mover, () => {
       setRedimensionando(false)
       if (alturaFinal !== nota.altura) void onSalvar({ altura: alturaFinal })
-    }
-    window.addEventListener('pointermove', mover)
-    window.addEventListener('pointerup', soltar)
+    })
   }
 
   return (
@@ -211,39 +188,33 @@ function ItemNota({ nota, onSalvar, onExcluir, onSelecionarTexto, onRegistrarAti
   )
 }
 
-interface Props {
-  aberto: boolean
-  /** Elemento ao lado do qual o painel é posicionado — quem abre o painel
-      (ex.: o wrapper do botão "Novo lançamento", no Dashboard). */
-  ancoraRef: RefObject<HTMLElement | null>
-  onFechar: () => void
-  /** 'ambos' (padrão, usado no Dashboard): caixa de adicionar + lista juntas.
-      'nova': só a caixa de adicionar, sem a lista (botão "Nova nota" do menu
-      Murais na Sidebar). 'lista': só a lista de notas existentes, sem a
-      caixa de adicionar (botão "Notas soltas" — adicionar uma nova nota
-      continua sendo papel do botão "Nova nota", ao lado). */
-  modo?: 'ambos' | 'nova' | 'lista'
-}
+const SEM_ANCORA = { current: null }
 
 // Painel de post-its soltos, sincronizados no banco (não localStorage), sem
-// mural/coluna — independente do módulo Murais. Controlado por quem o abre
-// (ex.: a opção "Nota" do menu "Novo lançamento" no Dashboard, ou "Nova
-// nota"/"Notas soltas" no menu Murais da Sidebar): sem botão próprio, fecha
-// ao clicar fora, no X ou com Escape. Arrastável pelo cabeçalho — a posição
-// inicial é só um ponto de partida ancorado no botão que abriu, não uma
-// prisão.
-export default function NotasRapidasFlutuante({ aberto, ancoraRef, onFechar, modo = 'ambos' }: Props) {
+// mural/coluna — independente do módulo Murais. Montado uma vez no AppLayout e
+// aberto por `abrirNotas` (lib/notasPainel): 'ambos' (Dashboard) = caixa de
+// adicionar + lista; 'nova' = só a caixa; 'lista' = só a lista. Fecha ao clicar
+// fora, no X ou com Escape. Arrastável pelo cabeçalho.
+export default function NotasRapidasFlutuante() {
+  const pedido = usePedidoNotas()
+  const aberto = !!pedido
+  const modo = pedido?.modo ?? 'ambos'
+  const ancoraRef = pedido?.ancora ?? SEM_ANCORA
+  // Sai do app (logout) sem deixar o painel pendurado pra próxima sessão.
+  useEffect(() => fecharNotas, [])
   const [novoTexto, setNovoTexto] = useState('')
-  const { painelRef, estiloPainel } = usePainelFlutuante(aberto, ancoraRef)
-  const { notas, criar, editar, excluir } = useNotasRapidas()
+  const { painelRef, estiloPainel } = usePainelFlutuante(aberto, ancoraRef, fecharNotas)
+  const { notas, loading, criar, editar, excluir } = useNotasRapidas(aberto)
   const emEspacoDeAgregado = useEmEspacoDeAgregado()
 
   // Alvo atual da calculadora flutuante — ou a nota em edição (registrada
   // por ItemNota) ou a própria caixa de nova nota (registrada ao focar) —
   // mesmo mecanismo de NotaCard.tsx/MuralDetalhePage, adaptado pra também
   // aceitar uma nota ainda não criada.
-  const notaAtivaRef = useRef<{ inserir: (texto: string) => void } | null>(null)
-  const [temNotaAtiva, setTemNotaAtiva] = useState(false)
+  const notaAtivaRef = useRef<NotaAtivaHandle | null>(null)
+  const [notaEmEdicao, setNotaEmEdicao] = useState(false)
+  // Fora do modo 'lista' sempre há alvo: a própria caixa de nova nota.
+  const temNotaAtiva = modo !== 'lista' || notaEmEdicao
   const [expressaoRecebida, setExpressaoRecebida] = useState<string | null>(null)
   const novoTextoRef = useRef<HTMLTextAreaElement>(null)
 
@@ -257,21 +228,7 @@ export default function NotasRapidasFlutuante({ aberto, ancoraRef, onFechar, mod
   // onMouseDown+preventDefault, ou um remount qualquer, já zerava o alvo e
   // o botão "Enviar para a nota" parava de funcionar).
   function registrarNovoTextoAtivo() {
-    notaAtivaRef.current = {
-      inserir: (texto: string) => {
-        const el = novoTextoRef.current
-        if (!el) { setNovoTexto(t => t + texto); return }
-        const inicio = el.selectionStart ?? el.value.length
-        const fim = el.selectionEnd ?? inicio
-        setNovoTexto(t => t.slice(0, inicio) + texto + t.slice(fim))
-        requestAnimationFrame(() => {
-          el.focus()
-          const pos = inicio + texto.length
-          el.setSelectionRange(pos, pos)
-        })
-      },
-    }
-    setTemNotaAtiva(true)
+    notaAtivaRef.current = { inserir: trecho => inserirNoCursor(novoTextoRef, setNovoTexto, trecho) }
   }
   // Enquanto o painel estiver aberto nesses modos, a caixa de nova nota é o
   // alvo padrão da calculadora; editar uma nota da lista assume o controle
@@ -282,9 +239,7 @@ export default function NotasRapidasFlutuante({ aberto, ancoraRef, onFechar, mod
     registrarNovoTextoAtivo()
   }, [modo])
   function handleSelecaoNovoTexto() {
-    const el = novoTextoRef.current
-    if (!el) return
-    const selecionado = el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0)
+    const selecionado = textoSelecionado(novoTextoRef.current)
     if (selecionado) setExpressaoRecebida(selecionado)
   }
 
@@ -293,7 +248,8 @@ export default function NotasRapidasFlutuante({ aberto, ancoraRef, onFechar, mod
   // ancorado de novo no botão que o abriu (nunca "lembra" de uma posição
   // arrastada da vez anterior).
   const [posArrasto, setPosArrasto] = useState<{ left: number; top: number } | null>(null)
-  useEffect(() => { if (!aberto) setPosArrasto(null) }, [aberto])
+  // Ajuste durante a renderização (padrão do React), sem efeito extra.
+  if (!aberto && posArrasto) setPosArrasto(null)
 
   function iniciarArrasto(e: React.PointerEvent) {
     e.preventDefault()
@@ -308,35 +264,8 @@ export default function NotasRapidasFlutuante({ aberto, ancoraRef, onFechar, mod
       const top  = Math.min(Math.max(ev.clientY - offsetY, 8), window.innerHeight - altura - 8)
       setPosArrasto({ left, top })
     }
-    function soltar() {
-      window.removeEventListener('pointermove', mover)
-      window.removeEventListener('pointerup', soltar)
-    }
-    window.addEventListener('pointermove', mover)
-    window.addEventListener('pointerup', soltar)
+    arrastarPonteiro(mover)
   }
-
-  useEffect(() => {
-    if (!aberto) return
-    function aoClicarFora(e: MouseEvent) {
-      const alvo = e.target as Node
-      if (painelRef.current?.contains(alvo) || ancoraRef.current?.contains(alvo)) return
-      // A calculadora embutida continua com o painel de dígitos num portal
-      // próprio (fora de `painelRef`, pra escapar do `overflow:hidden` deste
-      // painel) — sem este `data-calc-widget`, um clique numa tecla dela
-      // contava como "fora" e fechava as notas junto.
-      if (alvo instanceof Element && alvo.closest('[data-calc-widget]')) return
-      onFechar()
-    }
-    function aoTeclar(e: KeyboardEvent) { if (e.key === 'Escape') onFechar() }
-    window.addEventListener('mousedown', aoClicarFora, true)
-    window.addEventListener('keydown', aoTeclar)
-    return () => {
-      window.removeEventListener('mousedown', aoClicarFora, true)
-      window.removeEventListener('keydown', aoTeclar)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aberto])
 
   // Nunca no espaço de um agregado — mesmo critério "100% pessoal" do resto
   // do módulo (sem resolverContexto/policy de agregado no backend); quem
@@ -372,12 +301,11 @@ export default function NotasRapidasFlutuante({ aberto, ancoraRef, onFechar, mod
         <div className="flex items-center gap-1 flex-shrink-0">
           <CalculadoraFlutuante
             embutido
-            chavePosicao="arqvalor:notas-rapidas-calc-posicao"
             expressaoRecebida={expressaoRecebida}
             temNotaAtiva={temNotaAtiva}
             onEnviarParaNota={handleEnviarParaNota}
           />
-          <button type="button" title="Fechar" onPointerDown={e => e.stopPropagation()} onClick={onFechar}
+          <button type="button" title="Fechar" onPointerDown={e => e.stopPropagation()} onClick={fecharNotas}
             className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-white/10" style={{ color: '#8b92a8' }}>
             <X size={14} />
           </button>
@@ -411,7 +339,7 @@ export default function NotasRapidasFlutuante({ aberto, ancoraRef, onFechar, mod
 
       {modo !== 'nova' && (
         <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2">
-          {notas.length === 0 && (
+          {!loading && notas.length === 0 && (
             <p className="text-[12px] text-center py-4" style={{ color: '#8b92a8' }}>Nenhuma nota ainda.</p>
           )}
           {notas.map(nota => (
@@ -422,14 +350,14 @@ export default function NotasRapidasFlutuante({ aberto, ancoraRef, onFechar, mod
               onExcluir={() => void excluir(nota.id)}
               onSelecionarTexto={setExpressaoRecebida}
               onRegistrarAtivo={handle => {
-                if (handle) { notaAtivaRef.current = handle; setTemNotaAtiva(true); return }
+                setNotaEmEdicao(!!handle)
+                if (handle) { notaAtivaRef.current = handle; return }
                 // Ao terminar de editar, devolve o controle pra caixa de
                 // nova nota (se existir neste modo) em vez de zerar — senão
                 // "Enviar para a nota" parava de funcionar pra ela depois
                 // da primeira edição de uma nota da lista.
                 if (modo !== 'lista') { registrarNovoTextoAtivo(); return }
                 notaAtivaRef.current = null
-                setTemNotaAtiva(false)
               }}
             />
           ))}

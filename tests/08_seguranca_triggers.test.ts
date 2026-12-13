@@ -14,7 +14,7 @@
 
 import {
   api, apiB, tryGetTokenB, limparUserBSeDinamico,
-  limparConta, limparCategoria, limparTransacao,
+  limparConta, limparCategoria, limparTransacao, clienteComToken, getToken, getUserId,
 } from "./setup";
 
 const TS = Date.now();
@@ -106,6 +106,23 @@ describe("Segurança — Triggers do banco", () => {
   // ── SEG-TRG03: UPDATE de status/valor NÃO revalida conta_id ─
   // (fix 20260505000001: permite editar tx mesmo com conta inativa, desde
   //  que conta_id/categoria_id não estejam sendo alterados)
+  test("SEG-TRG16 — cliente não altera admin nem email do próprio perfil; preferência continua", async () => {
+    const db = clienteComToken(await getToken());
+    const uid = await getUserId();
+    const { data: antes } = await db.from("usuarios").select("email, admin, ocultar_valores").eq("id", uid).single();
+
+    if (!antes!.admin) {
+      const promove = await db.from("usuarios").update({ admin: true }).eq("id", uid);
+      expect(promove.error?.message).toMatch(/ACESSO_NEGADO/);
+    }
+    const troca = await db.from("usuarios").update({ email: `outro-${antes!.email}` }).eq("id", uid);
+    expect(troca.error?.message).toMatch(/ACESSO_NEGADO/);
+
+    const preferencia = await db.from("usuarios")
+      .update({ ocultar_valores: antes!.ocultar_valores }).eq("id", uid);
+    expect(preferencia.error).toBeNull();
+  });
+
   test("SEG-TRG03 — UPDATE de status/valor não revalida FKs", async () => {
     const { data: contaA } = await api("/contas", "POST", {
       nome: `ContaInativ-${SUF}`, tipo: "CORRENTE", saldo_inicial: 0,

@@ -2,18 +2,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMurais } from '../hooks/useMurais'
+import { useOrdemReordenavel } from '../hooks/useOrdemReordenavel'
+import { usePreferenciasOrdemQuadros } from '../hooks/usePreferenciasOrdemQuadros'
 import { DrawerMural } from '../components/murais/DrawerMural'
 import { Toast, ModalExcluir } from '../components/ui/shared'
 import LoadingMascote from '../components/ui/LoadingMascote'
+import { hashId } from '../lib/muralEstilo'
 import type { Mural } from '../types'
-
-// Hash determinístico (mesmo princípio de NotaCard.tsx) — cada mural sempre
-// mostra a mesma "foto" de colunas/post-its, sem pular a cada re-render.
-function hashId(id: string): number {
-  let h = 0
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
-  return h
-}
 
 const CORES_MINI = ['#fef08a', '#86efac', '#93c5fd', '#fca5a5', '#fdba74', '#d8b4fe', '#f9a8d4']
 
@@ -94,6 +89,17 @@ export default function MuraisPage() {
     setExcluindo(null)
   }
 
+  // Ordem dos cards (Agenda incluída) — arrastável pelo card inteiro, salva em
+  // usuarios.ordem_quadros. Mural novo entra no fim.
+  const { blob: ordemDb, salvar: salvarOrdem } = usePreferenciasOrdemQuadros()
+  const { ordem, dragHandleProps, dropTargetProps, dropTargetOutlineClass } = useOrdemReordenavel(
+    'arqvalor:murais', ['agenda', ...murais.map(m => m.id)],
+    { valorRemoto: ordemDb.murais ?? null, aoMudar: nova => salvarOrdem('murais', nova) },
+  )
+  const arrasteCard = (chave: string) => ({
+    'data-quadro-arrastavel': true, ...dragHandleProps(chave), ...dropTargetProps(chave),
+  })
+
   if (loading) return <LoadingMascote fullPage />
 
   return (
@@ -117,33 +123,36 @@ export default function MuraisPage() {
       <Toast msg={toast} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div onClick={() => navigate('/murais/agenda')}
-          className="group relative cursor-pointer rounded-xl border border-white/10 bg-white/[0.03] p-4
-            hover:border-white/25 hover:-translate-y-0.5 transition-all">
-          <div className="absolute -top-1.5 left-6 w-10 h-4 rounded-sm shadow-sm -rotate-6 pointer-events-none"
-            style={{ background: 'rgba(240,180,41,0.55)' }} />
-          <MiniMuralAgenda />
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <Bell size={14} style={{ color: '#f0b429' }} />
-                <p className="text-[16px] font-semibold truncate" style={{ color: '#e8eaf0' }}>Agenda</p>
-                <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full flex-shrink-0"
-                  style={{ color: '#8b92a8', background: 'rgba(255,255,255,0.07)' }}>
-                  Automático
-                </span>
+        {ordem.map(chave => {
+          if (chave === 'agenda') return (
+            <div key={chave} {...arrasteCard(chave)} onClick={() => navigate('/murais/agenda')}
+              className={`group relative cursor-pointer rounded-xl border border-white/10 bg-white/[0.03] p-4
+                hover:border-white/25 hover:-translate-y-0.5 transition-all ${dropTargetOutlineClass(chave)}`}>
+              <div className="absolute -top-1.5 left-6 w-10 h-4 rounded-sm shadow-sm -rotate-6 pointer-events-none"
+                style={{ background: 'rgba(240,180,41,0.55)' }} />
+              <MiniMuralAgenda />
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <Bell size={14} style={{ color: '#f0b429' }} />
+                    <p className="text-[16px] font-semibold truncate" style={{ color: '#e8eaf0' }}>Agenda</p>
+                    <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full flex-shrink-0"
+                      style={{ color: '#8b92a8', background: 'rgba(255,255,255,0.07)' }}>
+                      Automático
+                    </span>
+                  </div>
+                  <p className="text-[14px] mt-1" style={{ color: '#8b92a8' }}>
+                    Lembretes da agenda, sempre em dia
+                  </p>
+                </div>
               </div>
-              <p className="text-[14px] mt-1" style={{ color: '#8b92a8' }}>
-                Lembretes da agenda, sempre em dia
-              </p>
             </div>
-          </div>
-        </div>
-
-        {murais.map(m => (
-            <div key={m.id} onClick={() => navigate(`/murais/${m.id}`)}
-              className="group relative cursor-pointer rounded-xl border border-white/10 bg-white/[0.03] p-4
-                hover:border-white/25 hover:-translate-y-0.5 transition-all">
+          )
+          const m = murais.find(x => x.id === chave)
+          return m && (
+            <div key={m.id} {...arrasteCard(m.id)} onClick={() => navigate(`/murais/${m.id}`)}
+              className={`group relative cursor-pointer rounded-xl border border-white/10 bg-white/[0.03] p-4
+                hover:border-white/25 hover:-translate-y-0.5 transition-all ${dropTargetOutlineClass(m.id)}`}>
               {/* Fita adesiva — mesmo acento visual do board, aqui só decorativo */}
               <div className="absolute -top-1.5 left-6 w-10 h-4 rounded-sm shadow-sm -rotate-6 pointer-events-none"
                 style={{ background: 'rgba(232,220,180,0.7)' }} />
@@ -167,7 +176,8 @@ export default function MuraisPage() {
                 </div>
               </div>
             </div>
-          ))}
+          )
+        })}
       </div>
 
       {murais.length === 0 && (

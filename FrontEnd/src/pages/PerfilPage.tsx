@@ -1639,20 +1639,23 @@ export default function PerfilPage() {
           {/* Alterar senha */}
           <Secao titulo="Alterar senha" icone={<Lock size={15}/>}>
             <form onSubmit={salvarSenha} className="space-y-3">
+              {/* Diz ao gerenciador de senhas de qual conta é a senha; sem isso ele pergunta. */}
+              <input type="email" autoComplete="username" value={emailAtual ?? ''} readOnly
+                tabIndex={-1} aria-hidden="true" className="sr-only" />
               <div>
                 <label className={label}>Senha atual</label>
                 <input type="password" required value={senhaAtual} onChange={e => setSenhaAtual(e.target.value)}
-                  className={input} placeholder="••••••••"/>
+                  autoComplete="current-password" className={input} placeholder="••••••••"/>
               </div>
               <div>
                 <label className={label}>Nova senha</label>
                 <input type="password" required value={novaSenha} onChange={e => setNovaSenha(e.target.value)}
-                  className={input} placeholder="Mínimo 6 caracteres"/>
+                  autoComplete="new-password" className={input} placeholder="Mínimo 6 caracteres"/>
               </div>
               <div>
                 <label className={label}>Confirmar nova senha</label>
                 <input type="password" required value={confirmar} onChange={e => setConfirmar(e.target.value)}
-                  className={input} placeholder="••••••••"/>
+                  autoComplete="new-password" className={input} placeholder="••••••••"/>
               </div>
               <div className="flex justify-end pt-1">
                 <button type="submit" disabled={loadSenha}

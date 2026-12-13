@@ -769,7 +769,7 @@ export const TUTORIAL_INVESTIMENTOS_DETALHE: PassoTutorial[] = [
   },
   {
     titulo: 'Gráficos e histórico',
-    texto: 'Escolha o período no seletor acima. Evolução mensal, rentabilidade (mês e acumulada), dividendos e dividend yield por mês — os gráficos de proventos não aparecem para Renda Fixa, Tesouro Direto e Criptomoedas.',
+    texto: 'Escolha o período no seletor acima. Evolução mensal, rentabilidade (mês e acumulada), dividendos e dividend yield por mês — os gráficos de proventos não aparecem para Renda Fixa, Tesouro Direto e Criptomoedas.\nOs quadros podem ser reordenados pela alça no canto superior esquerdo, inclusive o de Notas, quando houver.',
     seletor: '[data-tutorial="detalhe-graficos"]',
     posicao: 'acima',
   },

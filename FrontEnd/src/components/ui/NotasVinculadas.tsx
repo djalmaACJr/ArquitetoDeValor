@@ -1,21 +1,12 @@
 import { useState } from 'react'
 import { StickyNote, Trash2 } from 'lucide-react'
 import { useNotasVinculadas, type FiltroNotasVinculadas, type EditarNotaInput } from '../../hooks/useMurais'
+import { corTexto } from '../../lib/muralEstilo'
 import type { MuralNota } from '../../types'
-
-// Preto ou branco conforme o brilho da cor de fundo — mesma heurística já
-// usada em NotaCard.tsx/NotasRapidasFlutuante.tsx.
-function corTexto(hex: string): string {
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  const luminancia = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-  return luminancia > 0.6 ? '#1a1f2e' : '#ffffff'
-}
 
 function ItemNota({ nota, onSalvar, onExcluir }: {
   nota: MuralNota
-  onSalvar: (payload: EditarNotaInput) => Promise<unknown>
+  onSalvar: (payload: EditarNotaInput) => Promise<{ ok: boolean }>
   onExcluir: () => void
 }) {
   const [editando, setEditando] = useState(false)
@@ -27,7 +18,7 @@ function ItemNota({ nota, onSalvar, onExcluir }: {
     const t = texto.trim()
     if (!t || t === nota.texto) { setTexto(nota.texto); return }
     const res = await onSalvar({ texto: t })
-    if (!(res as { ok: boolean }).ok) setTexto(nota.texto)
+    if (!res.ok) setTexto(nota.texto)
   }
   function cancelar() { setTexto(nota.texto); setEditando(false) }
 

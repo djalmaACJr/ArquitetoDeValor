@@ -509,3 +509,16 @@ export function camposParaAtualizar(
   });
   return resultado;
 }
+
+// Nome digitado pelo usuário que vai em e-mail: sem quebra de linha, sem nada
+// que o cliente de e-mail transforme em link, e curto.
+export function nomeParaEmail(nome: string | null | undefined, padrao: string): string {
+  const limpo = (nome ?? "")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/:\/\/|@|\//g, " ")
+    .replace(/\.(?=\S)/g, ". ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+  return limpo || padrao;
+}

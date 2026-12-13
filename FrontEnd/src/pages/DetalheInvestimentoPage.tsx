@@ -23,6 +23,7 @@ import DrawerMovimentacoes from '../components/ui/DrawerMovimentacoes'
 import DrawerTransferenciaAtivo from '../components/ui/DrawerTransferenciaAtivo'
 import BotaoNotaMural from '../components/ui/BotaoNotaMural'
 import NotasVinculadas from '../components/ui/NotasVinculadas'
+import { useNotasVinculadas } from '../hooks/useMurais'
 import BannerFiiMigracao from '../components/ui/BannerFiiMigracao'
 import AvisoPrazoAcao from '../components/ui/AvisoPrazoAcao'
 import { useAlertasFii } from '../hooks/useAlertasFii'
@@ -70,7 +71,7 @@ function potencialAte(precoAtual: number, alvo: number): number {
 // por TIPO de ativo (não por ativo individual): reordenar na página do MXRF11
 // também reordena a página de qualquer outro FII.
 type QuadroDetalheKey =
-  | 'resumo' | 'posicao_destaques' | 'caracteristicas'
+  | 'notas' | 'resumo' | 'posicao_destaques' | 'caracteristicas'
   | 'grafico_evolucao' | 'grafico_cotas' | 'grafico_rent_mes' | 'grafico_rent_acum'
   | 'grafico_dividendos_mes' | 'grafico_dy_mes' | 'grafico_ultimos_dividendos'
   | 'magic_number' | 'dy_yoc' | 'valuation_acoes' | 'protecao_poder_compra' | 'relatorios_fii' | 'conselho' | 'operacoes' | 'resgate_ir'
@@ -607,6 +608,9 @@ export default function DetalheInvestimentoPage() {
   // já reconcilia isso — ver comentário no hook). Cada gráfico é seu PRÓPRIO
   // quadro (não um grupo só) — podem ser reordenados/redimensionados
   // independentemente uns dos outros.
+  // Notas do ativo (mural "B3") — o quadro só existe quando há alguma; nunca no
+  // espaço de um agregado (Murais são pessoais).
+  const temNotas = useNotasVinculadas({ ativo_id: emEspacoAgregado ? undefined : ativo?.id }).notas.length > 0
   const chavesQuadros = useMemo<QuadroDetalheKey[]>(() => {
     if (!ativo) return []
     const ehRFAtivo = ativo.tipo_ativo === 'RENDA_FIXA' || ativo.tipo_ativo === 'TESOURO_DIRETO'
@@ -614,7 +618,7 @@ export default function DetalheInvestimentoPage() {
     const podeDividendosAtivo = !['RENDA_FIXA', 'TESOURO_DIRETO', 'CRIPTOMOEDAS'].includes(ativo.tipo_ativo)
     const temCaracteristicas = ehFIIAtivo ||
       (ehRFAtivo && !!(ativo.rf_subtipo || ativo.rf_indexador || ativo.rf_taxa || ativo.rf_vencimento || ativo.rf_emissor))
-    const ks: QuadroDetalheKey[] = ['resumo']
+    const ks: QuadroDetalheKey[] = temNotas ? ['notas', 'resumo'] : ['resumo']
     if (qtdAtual > 0) ks.push('posicao_destaques')
     if (temCaracteristicas) ks.push('caracteristicas')
     ks.push('grafico_evolucao', 'grafico_cotas', 'grafico_rent_mes', 'grafico_rent_acum')
@@ -638,7 +642,7 @@ export default function DetalheInvestimentoPage() {
     ks.push('conselho')
     ks.push('operacoes')
     return ks
-  }, [ativo, emEspacoAgregado, magicNumberFII, dySimuladoPvp1, dyPorMes, precoAtualEstimado, precoTeto, qtdAtual])
+  }, [ativo, emEspacoAgregado, magicNumberFII, dySimuladoPvp1, dyPorMes, precoAtualEstimado, precoTeto, qtdAtual, temNotas])
   const { blob: ordemQuadrosDb, salvar: salvarOrdemQuadrosDb } = usePreferenciasOrdemQuadros()
   const chaveOrdemQuadros = `detalhe-${ativo?.tipo_ativo ?? 'generico'}`
   const {
@@ -646,6 +650,7 @@ export default function DetalheInvestimentoPage() {
   } = useOrdemReordenavel<QuadroDetalheKey>(`arqvalor:${chaveOrdemQuadros}`, chavesQuadros, {
     valorRemoto: (ordemQuadrosDb[chaveOrdemQuadros] as QuadroDetalheKey[] | undefined) ?? null,
     aoMudar: (nova) => salvarOrdemQuadrosDb(chaveOrdemQuadros, nova),
+    noInicio: ['notas'],
   })
   // Largura de cada quadro: lista de chaves em MEIA largura (1 coluna da grid
   // lg:grid-cols-2); quem não está na lista ocupa largura total (2 colunas).
@@ -988,11 +993,6 @@ export default function DetalheInvestimentoPage() {
       {/* Alerta especial: FII em liquidação/fusão/transformação/troca de código */}
       <div className="mb-3 empty:hidden"><AvisoPrazoAcao ativoId={ativo.id} /></div>
 
-      {/* Notas anexadas a este ativo (mural "B3") — some sozinha se não
-          houver nenhuma ainda. Nunca no espaço de um agregado. */}
-      {!emEspacoAgregado && (
-        <div className="mb-3"><NotasVinculadas ativo_id={ativo.id} /></div>
-      )}
       {ativo.tipo_ativo === 'FII' && (
         <div className="mb-3"><BannerFiiMigracao alertas={alertasPorAtivo.get(ativo.id) ?? []} ehPosicaoDoUsuario={!emEspacoAgregado} /></div>
       )}
@@ -1014,6 +1014,14 @@ export default function DetalheInvestimentoPage() {
           ver Quadro), em meia largura ocupa só uma célula. */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4" data-tutorial="detalhe-graficos">
       {ordemQuadros.map((chave) => {
+        if (chave === 'notas') return (
+          <Quadro key={chave} dragHandleProps={alcaQuadro(chave)} dropTargetProps={alvoQuadro(chave)} contorno={contornoQuadro(chave)}
+            largura={quadrosMetade.includes(chave) ? 'metade' : 'total'} onToggleLargura={() => toggleLarguraQuadro(chave)}>
+            <NotasVinculadas ativo_id={ativo.id}
+              className="h-full space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-4" />
+          </Quadro>
+        )
+
         if (chave === 'resumo') return (
           <Quadro key={chave} dragHandleProps={alcaQuadro(chave)} dropTargetProps={alvoQuadro(chave)} contorno={contornoQuadro(chave)}
             largura={quadrosMetade.includes(chave) ? 'metade' : 'total'} onToggleLargura={() => toggleLarguraQuadro(chave)}>

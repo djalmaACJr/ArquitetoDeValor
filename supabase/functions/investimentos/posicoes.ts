@@ -700,13 +700,14 @@ export async function rotaTransferenciaAtivo(c: Db, req: Request, m: string, use
     if (comCaixa && criadoPor !== userId && !(await podeNoExtrato(c, userId, String(comCaixa.conta_id)))) {
       return erro("Excluir esta transferência apaga um lançamento do Extrato e exige permissão de escrita nele.", 403);
     }
-    const { error } = await c.from("inv_operacoes").delete().eq("id_par_transferencia", par).eq("user_id", userId);
-    if (error) { logError("Excluir transferência de ativo", error); return erro(error.message); }
+    // O dinheiro sai ANTES das operações: é o vínculo que autoriza um agregado (RLS).
     const idsCaixa = ops.flatMap((o) => o.transacao_caixa_id ? [String(o.transacao_caixa_id)] : []);
     if (idsCaixa.length) {
       const { error: errTx } = await c.from("transacoes").delete().in("id", idsCaixa).eq("user_id", userId);
       if (errTx) logError("Excluir dinheiro da liquidação", errTx);
     }
+    const { error } = await c.from("inv_operacoes").delete().eq("id_par_transferencia", par).eq("user_id", userId);
+    if (error) { logError("Excluir transferência de ativo", error); return erro(error.message); }
     for (const pid of new Set(ops.map((o) => String(o.posicao_id)))) await recomputarPosicao(c, pid);
     return json({ mensagem: "Transferência excluída com sucesso" });
   }

@@ -23,7 +23,12 @@ const MUTED = '#8b92a8'
 // eslint-disable-next-line react-refresh/only-export-components -- hook + AlcaArrastar (componente pequeno e acoplado) no mesmo arquivo, mesma convenção de Mascote.tsx
 export function useOrdemReordenavel<T extends string>(
   lsKey: string, chavesAtuais: T[],
-  opts?: { valorRemoto?: T[] | null; aoMudar?: (ordem: T[]) => void },
+  opts?: {
+    valorRemoto?: T[] | null
+    aoMudar?: (ordem: T[]) => void
+    // Chaves que, enquanto não têm posição salva, entram no começo (não no fim).
+    noInicio?: T[]
+  },
 ) {
   const lerLocal = (chave: string): T[] => {
     try {
@@ -62,7 +67,9 @@ export function useOrdemReordenavel<T extends string>(
   const chavesKey = chavesAtuais.join('|')
   const ordemCompleta = useMemo(() => {
     const novas = chavesAtuais.filter((k) => !ordem.includes(k))
-    return novas.length > 0 ? [...ordem, ...novas] : ordem
+    if (novas.length === 0) return ordem
+    const vaoNoInicio = (k: T) => !!opts?.noInicio?.includes(k)
+    return [...novas.filter(vaoNoInicio), ...ordem, ...novas.filter((k) => !vaoNoInicio(k))]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ordem, chavesKey])
 
@@ -126,7 +133,8 @@ export function useOrdemReordenavel<T extends string>(
       // Reordena dentro da ordem COMPLETA (não só a visível) — preserva a
       // posição de chaves fora de vista no meio do arrasto.
       const semOrigem = ordemCompleta.filter((k) => k !== origemChave)
-      const idx = semOrigem.indexOf(chave)
+      // O arrastado assume a posição do alvo (vale pra frente e pra trás).
+      const idx = ordemCompleta.indexOf(chave)
       if (idx === -1) return
       semOrigem.splice(idx, 0, origemChave)
       setOrdem(semOrigem)

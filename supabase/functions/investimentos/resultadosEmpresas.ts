@@ -132,24 +132,26 @@ async function textoEdgar(doc: DocumentoResultado): Promise<string | null> {
 
 // ── CVM ────────────────────────────────────────────────────────────────
 
-export async function sincronizarCvm(ativos: { ticker: string; nome: string | null; acoes_subtipo?: string | null }[]): Promise<{ empresas: number; gravados: number; falhas: number }> {
+// A linha gravada é compartilhada entre usuários: nada vindo do cadastro do
+// ativo (o nome é texto livre de quem pediu) pode entrar nela.
+export async function sincronizarCvm(ativos: { ticker: string; acoes_subtipo?: string | null }[]): Promise<{ empresas: number; gravados: number; falhas: number }> {
   const { tickerParaCnpj } = await mapasBase();
-  const porCnpj = new Map<string, { raiz: string; nome: string }>();
+  const porCnpj = new Map<string, string>(); // cnpj → raiz do ticker
   for (const a of ativos) {
     if (ehUnit(a.ticker, a.acoes_subtipo)) continue;
     const raiz = raizDoTicker(a.ticker), cnpj = tickerParaCnpj.get(raiz);
-    if (cnpj && !porCnpj.has(cnpj)) porCnpj.set(cnpj, { raiz, nome: a.nome?.trim() || raiz });
+    if (cnpj && !porCnpj.has(cnpj)) porCnpj.set(cnpj, raiz);
   }
   if (porCnpj.size === 0) return { empresas: 0, gravados: 0, falhas: 0 };
   const dados = await carregarDadosEmpresas(new Set(porCnpj.keys()));
   const linhas: Record<string, unknown>[] = [];
-  for (const [cnpj, info] of porCnpj) {
+  for (const [cnpj, raiz] of porCnpj) {
     const d = dados.get(cnpj);
     if (!d) continue;
-    const r = resumirDemonstracoes({ nome: info.nome, ticker: info.raiz, dfpDre: d.dfpDre, itrDre: d.itrDre, bppItr: d.bppItr, bppDfp: d.bppDfp });
+    const r = resumirDemonstracoes({ nome: raiz, ticker: raiz, dfpDre: d.dfpDre, itrDre: d.itrDre, bppItr: d.bppItr, bppDfp: d.bppDfp });
     if (!r) continue;
     linhas.push({
-      id: `CVM:${cnpj}:${r.fim}`, fonte: "CVM", ticker_ref: info.raiz, emissor_chave: cnpj, emissor_nome: info.nome,
+      id: `CVM:${cnpj}:${r.fim}`, fonte: "CVM", ticker_ref: raiz, emissor_chave: cnpj, emissor_nome: raiz,
       tipo_doc: r.tipo, data_referencia: r.fim, data_entrega: `${r.fim}T00:00:00Z`,
       url_documento: `https://dados.cvm.gov.br/dataset/cia_aberta-doc-${r.tipo.toLowerCase()}`,
       texto: `Período: ${rotuloPeriodoCvm(r)}.\n${r.texto}`, texto_status: "OK", baixado_em: new Date().toISOString(),

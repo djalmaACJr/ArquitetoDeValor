@@ -250,14 +250,14 @@ export async function rotaDividendos(c: Db, req: Request, m: string, userId: str
       .select("id, transacao_extrato_id").eq("id", id).eq("user_id", userId).maybeSingle();
     if (!div) return erro("Dividendo não encontrado", 404);
 
-    const { error } = await c.from("inv_dividendos").delete().eq("id", id);
-    if (error) { logError("Excluir dividendo", error); return erro(error.message); }
-
-    // Remove também a transação vinculada do extrato
+    // O lançamento sai ANTES do dividendo: é o vínculo que autoriza um agregado
+    // só de Investimentos a apagá-lo (RLS).
     if (div.transacao_extrato_id) {
       const { error: errTx } = await c.from("transacoes").delete().eq("id", div.transacao_extrato_id);
       if (errTx) logError("Excluir transação de dividendo", errTx);
     }
+    const { error } = await c.from("inv_dividendos").delete().eq("id", id);
+    if (error) { logError("Excluir dividendo", error); return erro(error.message); }
     return json({ mensagem: "Dividendo excluído com sucesso" });
   }
 
