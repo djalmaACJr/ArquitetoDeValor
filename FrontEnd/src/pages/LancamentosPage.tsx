@@ -966,7 +966,7 @@ export default function LancamentosPage() {
 
           {/* No celular: Filtros + Exportar + Novo lançamento ficam juntos numa linha própria (sm:contents = sem efeito no desktop) */}
           <div className="flex items-center gap-2 w-full sm:contents">
-          {/* Recolhida por padrão no Android — só a pesquisa fica visível de cara */}
+          {/* Recolhido por padrão. No celular a pesquisa também fica aqui dentro, para sobrar tela. */}
           <button
             onClick={() => setFiltrosExpandidos(v => !v)}
             aria-expanded={filtrosExpandidos}
@@ -979,8 +979,12 @@ export default function LancamentosPage() {
           >
             <Filter size={13} />
             Filtros
-            {(temFiltroAtivo || filtTipo.length > 0 || !comSaldo) && !filtrosExpandidos && (
-              <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#4da6ff' }} />
+            {/* Pesquisa escondida pelo recolhimento só existe no celular (sm:hidden). */}
+            {(temFiltroAtivo || filtTipo.length > 0 || !comSaldo || pesquisa) && !filtrosExpandidos && (
+              <span
+                className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${temFiltroAtivo || filtTipo.length > 0 || !comSaldo ? '' : 'sm:hidden'}`}
+                style={{ background: '#4da6ff' }}
+              />
             )}
             {filtrosExpandidos ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
           </button>
@@ -1102,7 +1106,7 @@ export default function LancamentosPage() {
         </div>
         )}
         {/* Pesquisa */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-2" data-tutorial="extrato-pesquisa">
+        <div className={`${filtrosExpandidos ? 'flex' : 'hidden sm:flex'} flex-col sm:flex-row sm:items-center gap-2 mb-2`} data-tutorial="extrato-pesquisa">
           <div className="flex items-center gap-2 flex-1 rounded-lg px-3 py-1.5 border min-w-0"
             style={{ background: '#131825', borderColor: pesquisa ? 'rgba(77,166,255,0.4)' : 'rgba(255,255,255,0.1)' }}>
             <Search size={13} style={{ color: '#8b92a8', flexShrink: 0 }} />

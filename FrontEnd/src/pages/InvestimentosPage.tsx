@@ -30,7 +30,7 @@ import { TUTORIAL_INVESTIMENTOS } from '../lib/tutoriaisPaginas'
 import { linhaDeRanking, type AtivoLinha } from '../lib/ativosLinha'
 import { acumularGanhoInicioPorMes, type AccGanhoInicio } from '../lib/rentabilidadeComposta'
 import { calcularIpcaAcumulado12m } from '../lib/protecaoPoderCompra'
-import { formatBRL } from '../lib/utils'
+import { formatBRL, mesLabel } from '../lib/utils'
 import {
   TIPOS_ATIVO_INV, TIPO_ATIVO_LABEL, TIPO_ATIVO_COR,
 } from '../lib/constants'
@@ -44,11 +44,6 @@ const MUTED = '#8b92a8'
 const VERDE = '#00c896'
 const VERMELHO = '#ff5c7a'
 
-const MESES_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
-function fmtMes(anoMes: string): string {
-  const [ano, m] = anoMes.split('-')
-  return `${MESES_PT[parseInt(m) - 1]}/${ano.slice(2)}`
-}
 function fmtMesCurto(anoMes: string): string {
   const [ano, m] = anoMes.split('-')
   return `${m}/${ano.slice(2)}`
@@ -316,7 +311,7 @@ function EvolucaoPatrimonio({ contaId }: { contaId: string | null }) {
       {deltaMes && (
         <div className="flex items-center justify-between gap-3 flex-wrap mb-3 px-3 py-2 rounded-lg bg-white/[0.03]">
           <span className="text-[13px]" style={{ color: MUTED }}>
-            {fmtMes(deltaMes.mesAnterior)} → {fmtMes(deltaMes.mesAtual)}:{' '}
+            {mesLabel(deltaMes.mesAnterior)} → {mesLabel(deltaMes.mesAtual)}:{' '}
             <span className="font-semibold" style={{ color: corValor(deltaMes.diff) }}>
               {deltaMes.diff >= 0 ? '+' : ''}{formatBRL(deltaMes.diff)}
             </span>
@@ -591,7 +586,7 @@ function DividendosPorMes({ dividendos }: { dividendos: { data_pagamento: string
       <h2 className="text-[15px] font-semibold text-white mb-3">Dividendos por mês</h2>
       <Bar
         data={{
-          labels: divPorMes.map(([mes]) => fmtMes(mes)),
+          labels: divPorMes.map(([mes]) => mesLabel(mes)),
           datasets: [{
             label: 'Dividendos',
             data: divPorMes.map(([, v]) => v),

@@ -10,6 +10,7 @@ import { LS_ULTIMA_ATIVIDADE } from './hooks/useAutoLogout'
 import { initEspacoAtivo } from './lib/espacoAtivo'
 import { iniciarTecladoMobile } from './lib/tecladoMobile'
 import './styles/globals.css'
+import './styles/skins.css'
 
 // Confirma pro plugin de OTA (@capgo/capacitor-updater) que o bundle atual
 // carregou com sucesso — sem isso, ele reverte pro bundle anterior por

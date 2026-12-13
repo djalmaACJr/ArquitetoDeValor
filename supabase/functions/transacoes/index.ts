@@ -4,13 +4,12 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { json, erro, db, autenticar, extrairId, extrairAcao, buscarTodasLinhas,
          verificarExistencia, validarStatus, calcularDataParcela, detectarFrequencia, corsPreFlight, hojeBR,
-         comIdempotencia, resolverContexto } from "../_shared/utils.ts";
+         comIdempotencia, resolverContexto, FREQUENCIAS } from "../_shared/utils.ts";
 import { comOrigem } from "../_shared/utils.ts";
 import { logDebug, logError, logInfo, logRequest, logResponse, logSuccess } from "../_shared/logger.ts";
 
 const TIPOS_TX   = ["RECEITA","DESPESA"];
 const ESCOPOS    = ["SOMENTE_ESTE","ESTE_E_SEGUINTES","TODOS"];
-const FREQUENCIAS = ["DIARIA","SEMANAL","MENSAL","ANUAL"];
 
 Deno.serve((req: Request) => comOrigem(req, async () => {
   if (req.method === "OPTIONS") return corsPreFlight();

@@ -98,7 +98,3 @@ export function setEspacoAtivo(vinculo: VinculoAgregado | null): void {
 export function contextoUserIdAtivo(): string | null {
   return estado.vinculo?.dono_id ?? null
 }
-
-export function permissaoDoModulo(modulo: ModuloPermissao['modulo']): ModuloPermissao | null {
-  return estado.vinculo?.permissoes.find(p => p.modulo === modulo) ?? null
-}

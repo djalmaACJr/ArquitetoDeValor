@@ -7,7 +7,7 @@ import {
 } from 'chart.js'
 import { Download, RefreshCw, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { fetchLancamentos, mesAdjacente, type Lancamento } from '../hooks/useLancamentos'
-import { formatBRL, mesLabel } from '../lib/utils'
+import { formatBRL, mesLabel, mesAtual } from '../lib/utils'
 import MascoteDica from '../components/ui/MascoteDica'
 import MascoteTutorial from '../components/ui/MascoteTutorial'
 import LoadingMascote from '../components/ui/LoadingMascote'
@@ -31,11 +31,6 @@ interface DadosMes {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────
-function mesAtual(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-
 function fvAnnuity(pmt: number, taxa: number, n: number): number {
   if (Math.abs(taxa) < 0.000001) return pmt * n
   return pmt * ((Math.pow(1 + taxa, n) - 1) / taxa)

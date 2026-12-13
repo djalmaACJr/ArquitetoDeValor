@@ -34,7 +34,7 @@ import {
 import { comOrigem } from "../_shared/utils.ts";
 import { logError, logRequest, logResponse } from "../_shared/logger.ts";
 import { encriptar, decriptar, mascarar, type BlobCriptografado } from "../_shared/cripto.ts";
-import { PROVEDORES_BUSCA_WEB } from "../_shared/ia.ts";
+import { PROVEDORES_BUSCA_WEB, MODELO_PADRAO, GEMINI_MODELOS } from "../_shared/ia.ts";
 
 interface IAConfigPersistida {
   id:       string;
@@ -313,24 +313,6 @@ async function remover(cliente: ReturnType<typeof db>, userId: string, id: strin
 // Mantém este código separado do chat_mascote para não acoplar — o objetivo
 // aqui é APENAS validar "a chave funciona?", não conversar.
 
-const MODELOS: Record<ProvedorId, string> = {
-  claude:     "claude-haiku-4-5-20251001",
-  gpt:        "gpt-4o-mini",
-  gemini:     "gemini-2.5-flash",
-  deepseek:   "deepseek-chat",
-  openrouter: "meta-llama/llama-3.3-70b-instruct:free",
-  mistral:    "mistral-small-latest",
-  cohere:     "command-r-08-2024",
-};
-
-// Fallback de modelos para o Gemini (o Google muda muito os nomes).
-const GEMINI_MODELOS = [
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
-  "gemini-flash-latest",
-  "gemini-1.5-flash-latest",
-];
-
 // URLs e nomes "amigáveis" para os provedores OpenAI-compatíveis.
 const OPENAI_COMPAT: Partial<Record<ProvedorId, { url: string; label: string }>> = {
   gpt:        { url: "https://api.openai.com/v1/chat/completions",    label: "OpenAI" },
@@ -342,7 +324,7 @@ const OPENAI_COMPAT: Partial<Record<ProvedorId, { url: string; label: string }>>
 
 async function pingProvedor(provedor: ProvedorId, apiKey: string, modeloEscolhido?: string | null): Promise<{ ok: boolean; mensagem: string }> {
   const msgPing = "Responda apenas 'ok'.";
-  const modelo  = (modeloEscolhido && modeloEscolhido.trim()) || MODELOS[provedor];
+  const modelo  = (modeloEscolhido && modeloEscolhido.trim()) || MODELO_PADRAO[provedor];
 
   try {
     if (provedor === "claude") {

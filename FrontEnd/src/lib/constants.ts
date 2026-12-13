@@ -60,13 +60,6 @@ export const TIPO_OBJETIVO_LABEL: Record<TipoObjetivo, string> = {
   CRESCIMENTO: 'Evolução Anual',
 }
 
-export const TIPO_OBJETIVO_EMOJI: Record<TipoObjetivo, string> = {
-  SONHO:       '💰',
-  OBJETIVO:    '🎯',
-  PROJETO:     '📦',
-  CRESCIMENTO: '📈',
-}
-
 // ── Murais (notas estilo post-it) ─────────────────────────────
 // Paleta fixa de post-it — mesmo formato hex usado em categorias/objetivos.
 // '#fef08a' (amarelo) é o default do banco (murais_notas.cor).
@@ -288,13 +281,6 @@ export const ACOES_SUBTIPO_LABEL: Record<AcoesSubtipo, string> = {
   PN:   'Preferencial (PN)',
   UNIT: 'Unit',
   BDR:  'BDR',
-}
-
-export const ACOES_SUBTIPO_DESCRICAO: Record<AcoesSubtipo, string> = {
-  ON:   'Ação ordinária — dá direito a voto nas assembleias.',
-  PN:   'Ação preferencial — prioridade no recebimento de dividendos, em geral sem voto.',
-  UNIT: 'Pacote de ações (ON + PN) negociado como uma única unidade.',
-  BDR:  'Brazilian Depositary Receipt — recibo de ação estrangeira negociada na B3.',
 }
 
 // Tradução do setor econômico cru da brapi (campo `sector`, em inglês) para

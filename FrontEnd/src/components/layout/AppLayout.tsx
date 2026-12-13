@@ -22,7 +22,7 @@ import GuardaModuloAgregado from '../ui/GuardaModuloAgregado'
 import NotasRapidasFlutuante from '../ui/NotasRapidasFlutuante'
 import AgendadorNotificacoes from '../ui/AgendadorNotificacoes'
 import BotaoVoz from '../ui/BotaoVoz'
-import { useEmEspacoDeAgregado } from '../../hooks/useEspacoAtivo'
+import { useContextoUserId, useEmEspacoDeAgregado } from '../../hooks/useEspacoAtivo'
 import { prefetchLancamentosVizinhos } from '../../hooks/useLancamentos'
 import { useMascotePreferido } from '../../hooks/useMascotePreferido'
 import { useAutoLogout } from '../../hooks/useAutoLogout'
@@ -36,6 +36,9 @@ export default function AppLayout() {
   const qc = useQueryClient()
   const { session } = useAuth()
   const uid = session?.user?.id ?? null
+  // Dono do espaço ativo (ou o próprio): a requisição leva o cabeçalho dele,
+  // então o cache precisa usar a mesma chave.
+  const uidEspaco = useContextoUserId()
   useEffect(() => { if (uid) void sincronizarNotificacoes(uid).catch(() => {}) }, [uid])
   const mainRef = useRef<HTMLElement>(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -67,10 +70,9 @@ export default function AppLayout() {
   // Pré-aquece o cache dos meses vizinhos ao mês atual logo após o login,
   // antes mesmo do usuário navegar para a tela de Lançamentos.
   useEffect(() => {
-    if (!uid) return
-    const mes = mesAtual()
-    prefetchLancamentosVizinhos(qc, uid, mes)
-  }, [qc, uid])
+    if (!uidEspaco) return
+    prefetchLancamentosVizinhos(qc, uidEspaco, mesAtual())
+  }, [qc, uidEspaco])
 
   // ── Restauração de scroll do <main> ao voltar ───────────────────────
   // O <main> persiste entre rotas; ao abrir o detalhe e voltar, a página

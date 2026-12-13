@@ -15,7 +15,7 @@ import ConvidarAgregadoForm from '../components/ui/ConvidarAgregadoForm'
 import { useTheme } from '../hooks/useTheme'
 import { useSidebarEstilo, ESTILOS_SIDEBAR } from '../hooks/useSidebarEstilo'
 import { useMascotePreferido } from '../hooks/useMascotePreferido'
-import Mascote, { type MascoteNome, type MascotePose } from '../components/ui/Mascote'
+import Mascote, { srcMascote, type MascoteNome, type MascotePose } from '../components/ui/Mascote'
 import { useIAPreferencia } from '../hooks/useIAPreferencia'
 import { PROVEDORES, PROVEDOR_PADRAO, SUPORTA_BUSCA_WEB, modeloSugerido, rotuloModelo } from '../lib/iaProvedores'
 import { useNavigate, Link } from 'react-router-dom'
@@ -456,7 +456,7 @@ function SecaoTema() {
               key={f.id}
               type="button"
               onClick={() => setFamilia(f.id)}
-              className="text-left rounded-xl overflow-hidden border-2 transition-all hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-av-green/40"
+              className="flex flex-col text-left rounded-xl overflow-hidden border-2 transition-all hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-av-green/40"
               style={{
                 borderColor: ativo ? '#00c896' : 'rgba(255,255,255,0.10)',
                 background:  cor.bg,
@@ -468,7 +468,7 @@ function SecaoTema() {
               <div className="flex items-center gap-2 px-3 pt-3">
                 {f.mascote ? (
                   <img
-                    src={`/mascotes/${f.mascote}-hero.png`}
+                    src={srcMascote(f.mascote, 'feliz')}
                     alt=""
                     width={40}
                     height={40}
@@ -513,10 +513,14 @@ function SecaoTema() {
               >
                 {f.descricao}
               </p>
-              {/* Barra de sotaque colorido (cor identidade da família) */}
+              {/* Cenário do ambiente; o Clássico só tem a barra de sotaque */}
               <div
-                className="h-1 w-full"
-                style={{ background: cor.accent }}
+                aria-hidden="true"
+                className={f.cena ? 'h-7 w-full mt-auto' : 'h-1 w-full mt-auto'}
+                style={{
+                  background: cor.accent,
+                  ...(f.cena ? { mask: `url(${f.cena}) left bottom / auto 100% repeat-x`, WebkitMask: `url(${f.cena}) left bottom / auto 100% repeat-x` } : {}),
+                }}
               />
             </button>
           )

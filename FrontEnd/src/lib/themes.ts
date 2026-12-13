@@ -31,6 +31,8 @@ export interface Familia {
   label:      string
   descricao:  string
   mascote?:   MascoteNome
+  /** Friso do ambiente (public/skins), o mesmo usado em styles/skins.css. */
+  cena?:      string
   cores: {
     dia:   CorPreview
     noite: CorPreview
@@ -50,41 +52,45 @@ export const FAMILIAS: Familia[] = [
   {
     id: 'sabio',
     label: 'Conselheiro',
-    descricao: 'Marrom claro e caramelo — sabedoria e visão de longo prazo.',
+    descricao: 'A biblioteca do estudioso: estante, luminária e madeira.',
     mascote: 'sabio',
+    cena: '/skins/biblioteca.svg',
     cores: {
-      dia:   { bg: '#fdf6e8', accent: '#aa7846', text: '#5a3e22' },
-      noite: { bg: '#4d3a26', accent: '#d4a86e', text: '#f7eada' },
+      dia:   { bg: '#fdf9f2', accent: '#8a6331', text: '#2e261b' },
+      noite: { bg: '#2b241b', accent: '#d2a86c', text: '#eee6d8' },
     },
   },
   {
     id: 'arquiteta',
     label: 'Arquiteta',
-    descricao: 'Rosa-bebê pastel — leveza com precisão e cálculo.',
+    descricao: 'O estúdio de projetos: prancheta quadriculada e planta baixa.',
     mascote: 'arquiteta',
+    cena: '/skins/prancheta.svg',
     cores: {
-      dia:   { bg: '#ffffff', accent: '#e878a8', text: '#5a1f3a' },
-      noite: { bg: '#3d2235', accent: '#f8a8c8', text: '#ffe0ee' },
+      dia:   { bg: '#fdf8fa', accent: '#9d4a73', text: '#2f202a' },
+      noite: { bg: '#2f212c', accent: '#dc93b5', text: '#efe4ea' },
     },
   },
   {
     id: 'gato',
     label: 'Mago Gato',
-    descricao: 'Roxo profundo com brilho esmeralda — a magia dos juros compostos.',
+    descricao: 'A torre do mago: telhados, lua crescente e céu estrelado.',
     mascote: 'gato',
+    cena: '/skins/torre.svg',
     cores: {
-      dia:   { bg: '#ffffff', accent: '#6b21a8', text: '#1a0526' },
-      noite: { bg: '#1f0e3e', accent: '#b48cff', text: '#f4eafa' },
+      dia:   { bg: '#faf9ff', accent: '#5a489f', text: '#23203b' },
+      noite: { bg: '#222039', accent: '#a897ea', text: '#e8e6f5' },
     },
   },
   {
     id: 'raposa',
     label: 'Raposa',
-    descricao: 'Money green — astúcia estratégica de mercado.',
+    descricao: 'A sala de estratégia: tabuleiro de xadrez e traços de cédula.',
     mascote: 'raposa',
+    cena: '/skins/estrategia.svg',
     cores: {
-      dia:   { bg: '#ffffff', accent: '#28823c', text: '#0d2818' },
-      noite: { bg: '#0f2b18', accent: '#50c86e', text: '#dcf5dc' },
+      dia:   { bg: '#f8fcf9', accent: '#2b704c', text: '#1b2b21' },
+      noite: { bg: '#1a2c22', accent: '#79c696', text: '#e2eee6' },
     },
   },
 ]

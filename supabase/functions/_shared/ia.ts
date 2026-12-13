@@ -55,7 +55,7 @@ function anotarFonte(c: ChamadaIA, url?: string, titulo?: string) {
 }
 
 /** Modelo padrão por provedor — usado quando o usuário não escolheu um. */
-const MODELO_PADRAO: Record<string, string> = {
+export const MODELO_PADRAO: Record<string, string> = {
   claude:     "claude-haiku-4-5-20251001",
   gpt:        "gpt-4o-mini",
   gemini:     "gemini-2.5-flash",
@@ -368,7 +368,7 @@ async function chamarCohere(c: ChamadaIA): Promise<string> {
 }
 
 // Modelos preferenciais do Gemini, do mais novo ao mais antigo.
-const GEMINI_MODELOS = [
+export const GEMINI_MODELOS = [
   "gemini-2.5-flash",
   "gemini-2.0-flash",
   "gemini-flash-latest",

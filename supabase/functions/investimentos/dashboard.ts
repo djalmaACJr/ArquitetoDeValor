@@ -631,7 +631,11 @@ export async function ranking(c: Db, params: URLSearchParams, userId: string) {
   if (histTudo.error) logError("Ranking historico completo", histTudo.error);
   if (divTudo.error) logError("Ranking proventos completos", divTudo.error);
   const mesesPorAtivo = new Map<string, typeof histTudo.data>();
-  for (const h of histTudo.data) mesesPorAtivo.set(h.ativo_id, [...(mesesPorAtivo.get(h.ativo_id) ?? []), h]);
+  for (const h of histTudo.data) {
+    const lista = mesesPorAtivo.get(h.ativo_id);
+    if (lista) lista.push(h);
+    else mesesPorAtivo.set(h.ativo_id, [h]);
+  }
   const provPorAtivo = new Map<string, Map<string, number>>();
   for (const d of divTudo.data) {
     const m = provPorAtivo.get(d.ativo_id) ?? new Map<string, number>();

@@ -189,7 +189,7 @@ Deno.serve(async (req) => {
 | `extrairId(req, recurso)` | UUID após `/<recurso>/` |
 | `extrairAcao(req, recurso)` | Path segment após o id (`/<recurso>/:id/<acao>`) |
 | `verificarExistencia(c, tabela, id, msg, userId?)` | Check 404 antes da operação |
-| `validarCor`, `validarStatus`, `validarFrequencia` | Validações de domínio |
+| `validarCor`, `validarStatus`, `FREQUENCIAS` | Validações de domínio |
 | `calcularDataParcela(base, freq, offset)` | Calcula data N períodos à frente |
 | `camposParaAtualizar(body, campos)` | Filtra body para `update()` parcial |
 | `registrarExecucaoCron(jobNome, status, resumo, erro, duracaoMs)` | Grava 1 linha em `cron_execucoes` via `dbAdmin()`. Nunca lança (só loga se a própria gravação falhar) |

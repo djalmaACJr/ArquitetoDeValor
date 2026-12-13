@@ -12,12 +12,11 @@
 //   PUT    /email-entrada/mensagens/:id {acao: 'aprovar'|'bloquear'|'visto'}
 //   DELETE /email-entrada/mensagens/:id
 // ============================================================
-import { json, erro } from "../_shared/utils.ts";
+import { json, erro, ehUuid } from "../_shared/utils.ts";
 import { logError } from "../_shared/logger.ts";
 import type { Db } from "./shared.ts";
 
 const DOMINIO = (Deno.env.get("ENTRADA_EMAIL_DOMINIO") ?? "entrada.arquitetodevalor.com.br").toLowerCase();
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PADRAO = /^[a-z0-9._%+-]*@[a-z0-9.-]+\.[a-z]{2,}$/;
 const RETENCAO_MIN = 7, RETENCAO_MAX = 365;
 
@@ -94,20 +93,20 @@ export async function rotaEmailEntrada(c: Db, req: Request, m: string, userId: s
     return json({ dados: data }, 201);
   }
 
-  if (m === "DELETE" && sub === "remetentes" && UUID.test(id)) {
+  if (m === "DELETE" && sub === "remetentes" && ehUuid(id)) {
     const { error } = await c.from("inv_email_remetentes").delete().eq("id", id).eq("user_id", userId);
     if (error) return erro(error.message);
     return json({ mensagem: "Remetente removido" });
   }
 
-  if (m === "GET" && sub === "mensagens" && UUID.test(id) && partes[i + 3] === "corpo") {
+  if (m === "GET" && sub === "mensagens" && ehUuid(id) && partes[i + 3] === "corpo") {
     const { data, error } = await c.from("inv_email_mensagens").select("corpo").eq("id", id).eq("user_id", userId).maybeSingle();
     if (error) return erro(error.message);
     if (!data) return erro("Mensagem não encontrada", 404);
     return json({ dados: { corpo: (data as { corpo: string | null }).corpo } });
   }
 
-  if (m === "PUT" && sub === "mensagens" && UUID.test(id)) {
+  if (m === "PUT" && sub === "mensagens" && ehUuid(id)) {
     const body = await req.json().catch(() => ({}));
     const agora = new Date().toISOString();
     if (body.acao === "visto") {
@@ -129,7 +128,7 @@ export async function rotaEmailEntrada(c: Db, req: Request, m: string, userId: s
     return e2 ? erro(e2.message) : json({ mensagem: aprovar ? "Remetente aprovado" : "Remetente bloqueado" });
   }
 
-  if (m === "DELETE" && sub === "mensagens" && UUID.test(id)) {
+  if (m === "DELETE" && sub === "mensagens" && ehUuid(id)) {
     const { error } = await c.from("inv_email_mensagens").delete().eq("id", id).eq("user_id", userId);
     if (error) return erro(error.message);
     return json({ mensagem: "Mensagem excluída" });

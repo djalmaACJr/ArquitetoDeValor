@@ -6,12 +6,10 @@ import "@supabase/functions-js/edge-runtime.d.ts";
 import {
   json, erro, db, autenticar, extrairId,
   validarStatus, calcularDataParcela, detectarFrequencia, corsPreFlight, hojeBR, comIdempotencia,
-  resolverContexto,
-} from "../_shared/utils.ts";
+  resolverContexto, FREQUENCIAS } from "../_shared/utils.ts";
 import { comOrigem } from "../_shared/utils.ts";
 import { logError, logSuccess, logRequest, logResponse } from "../_shared/logger.ts";
 
-const FREQUENCIAS = ["DIARIA","SEMANAL","MENSAL","ANUAL"];
 const ESCOPOS     = ["SOMENTE_ESTE","ESTE_E_SEGUINTES","TODOS"];
 
 interface Transacao {

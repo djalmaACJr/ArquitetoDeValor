@@ -156,8 +156,10 @@ export default function QuadroPosicoesLucro({ ativos, origem, dragHandleProps, d
   bordaClasse: string
 }) {
   const [modal, setModal] = useState<Aba | null>(null)
-  const { lucro, prejuizo } = useMemo(() => dividirPorResultado(ativos), [ativos])
-  const total = ativos.length
+  // Só o que ainda está em carteira: posição pode seguir ATIVA com saldo zero.
+  const emCarteira = useMemo(() => ativos.filter((a) => a.quantidade > 0), [ativos])
+  const { lucro, prejuizo } = useMemo(() => dividirPorResultado(emCarteira), [emCarteira])
+  const total = emCarteira.length
   const pctLucro = total > 0 ? Math.round((lucro.length / total) * 100) : 0
   const larguraLucro = total > 0 ? (lucro.length / total) * 100 : 0
   const larguraPrejuizo = total > 0 ? (prejuizo.length / total) * 100 : 0

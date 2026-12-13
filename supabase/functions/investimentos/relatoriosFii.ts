@@ -17,7 +17,7 @@
 //
 // A análise gasta a chave de IA DO USUÁRIO — por isso o modo automático é
 // opt-in e a rota manual nunca usa a config de outro usuário.
-import { json, erro, dbAdmin, autenticarCron } from "../_shared/utils.ts";
+import { json, erro, dbAdmin, autenticarCron, ehUuid } from "../_shared/utils.ts";
 import { logError, logRequest, logSuccess } from "../_shared/logger.ts";
 import { chamarProvedorIA, lerConfigIAAtiva, ErroIA, type ConfigIAAtiva } from "../_shared/ia.ts";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.3.0";
@@ -423,7 +423,6 @@ export async function rotaRelatoriosFii(c: Db, req: Request, m: string, userId: 
   const url = new URL(req.url);
   const partes = url.pathname.split("/").filter(Boolean);
   const sub = partes[partes.indexOf("relatorios-fii") + 1] ?? "";
-  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   if (m === "GET" && sub === "") {
     const ativoId = url.searchParams.get("ativo_id");
@@ -713,7 +712,7 @@ export async function rotaRelatoriosFii(c: Db, req: Request, m: string, userId: 
   // contexto do dono. Gasta a chave de IA de quem pede, por isso é sempre sob demanda.
   if (m === "POST" && sub === "analise-pessoal") {
     const body = await req.json().catch(() => ({}));
-    if (!body.analise_id || !UUID.test(String(body.analise_id))) return erro("analise_id obrigatório");
+    if (!body.analise_id || !ehUuid(String(body.analise_id))) return erro("analise_id obrigatório");
     const { data: base } = await c.from("inv_analises_relatorio")
       .select("id, ativo_id, veredito, resumo, pontos_fortes, pontos_atencao, inconsistencias, mudancas")
       .eq("id", String(body.analise_id)).eq("user_id", userId).maybeSingle();
@@ -740,7 +739,7 @@ export async function rotaRelatoriosFii(c: Db, req: Request, m: string, userId: 
     return json({ dados: data }, 201);
   }
 
-  if (m === "PUT" && UUID.test(sub)) {
+  if (m === "PUT" && ehUuid(sub)) {
     const body = await req.json().catch(() => ({}));
     const { data, error } = await c.from("inv_analises_relatorio")
       .update({ visto_em: body.visto === false ? null : new Date().toISOString() })
@@ -750,7 +749,7 @@ export async function rotaRelatoriosFii(c: Db, req: Request, m: string, userId: 
     return json({ dados: data });
   }
 
-  if (m === "DELETE" && UUID.test(sub)) {
+  if (m === "DELETE" && ehUuid(sub)) {
     const { error } = await c.from("inv_analises_relatorio").delete().eq("id", sub).eq("user_id", userId);
     if (error) return erro(error.message);
     return json({ mensagem: "Análise excluída" });

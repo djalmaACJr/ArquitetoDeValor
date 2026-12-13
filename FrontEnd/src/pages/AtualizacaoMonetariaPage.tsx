@@ -11,12 +11,8 @@ import { useIndicesEconomicos } from '../hooks/useIndicesEconomicos'
 import { useRegistrarContextoIA } from '../context/ContextoIAContext'
 import { formatBRL, hojeLocal, proximoMes } from '../lib/utils'
 import { atualizarValor, agruparPorAno, competenciaDe, mediaMensalUltimos12 } from '../lib/atualizacaoMonetaria'
+import { MUTED, VERDE, AMBAR, pct } from '../lib/formatCalculadora'
 
-const MUTED = '#8b92a8'
-const VERDE = '#00c896'
-const AMBAR = '#f0b429'
-
-const pct = (v: number, casas = 2) => `${v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })}%`
 const mesAno = (c: string) => `${c.slice(5, 7)}/${c.slice(0, 4)}`
 
 

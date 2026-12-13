@@ -230,14 +230,14 @@ export default function MuralDetalhePage() {
       <Toast msg={toast} />
 
       {colunasOrdenadas.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center flex-1 rounded-2xl" style={FUNDO_MURAL}>
+        <div className="flex flex-col items-center justify-center py-16 text-center flex-1 rounded-2xl" style={FUNDO_MURAL} data-mural="quadro">
           <p className="text-[15px]" style={{ color: '#e8d9c3' }}>
             Nenhuma coluna ainda. Crie a primeira (ex.: "A fazer", "Em andamento", "Feito").
           </p>
         </div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={detectarAlvo} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setNotaArrastada(null)}>
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-2xl p-4" style={FUNDO_MURAL}>
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-2xl p-4" style={FUNDO_MURAL} data-mural="quadro">
             <div className="flex flex-wrap items-start gap-4 pb-2">
               <SortableContext items={colunasOrdenadas.map(c => c.id)} strategy={rectSortingStrategy}>
                 {colunasOrdenadas.map(coluna => (

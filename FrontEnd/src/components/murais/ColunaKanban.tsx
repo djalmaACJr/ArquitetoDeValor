@@ -61,10 +61,10 @@ export function ColunaKanban({
   }
 
   return (
-    <div ref={setNodeRef} style={style} className="relative flex flex-col w-[280px] max-h-[75vh] flex-shrink-0 rounded-xl">
+    <div ref={setNodeRef} style={style} data-mural="coluna" className="relative flex flex-col w-[280px] max-h-[75vh] flex-shrink-0 rounded-xl">
 
       {/* Fita adesiva — "prende" a coluna no mural, cor do acento quando tem */}
-      <div className="absolute -top-2 left-7 w-14 h-5 rounded-sm shadow-sm -rotate-6 pointer-events-none"
+      <div data-mural="fita" className="absolute -top-2 left-7 w-14 h-5 rounded-sm shadow-sm -rotate-6 pointer-events-none"
         style={{ background: coluna.cor ? `${coluna.cor}cc` : 'rgba(232,220,180,0.75)' }} />
 
       <div className="flex items-center justify-between gap-1.5 px-2.5 pt-4 pb-2.5">
