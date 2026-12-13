@@ -143,14 +143,6 @@ export interface FiltroSalvo {
   criado_em: string
 }
 
-// ── Auth ──────────────────────────────────────────────────
-export interface Usuario {
-  id:        string
-  email:     string
-  nome:      string
-  criado_em: string
-}
-
 // ── Importação de Fatura de Cartão ───────────────────────
 export type StatusFaturaImport = 'EM_ANALISE' | 'CONFIRMADA' | 'CANCELADA'
 export type DecisaoFaturaImport = 'PENDENTE' | 'CRIAR' | 'ATUALIZAR' | 'IGNORAR'

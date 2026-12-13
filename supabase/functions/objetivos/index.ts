@@ -5,8 +5,7 @@ import "@supabase/functions-js/edge-runtime.d.ts";
 import {
   json, erro, db, autenticar, extrairId,
   verificarExistencia, validarCor, camposParaAtualizar, corsPreFlight, hojeBR,
-  resolverContexto,
-} from "../_shared/utils.ts";
+  resolverContexto, FREQUENCIAS } from "../_shared/utils.ts";
 import { comOrigem } from "../_shared/utils.ts";
 import {
   logError, logRequest, logResponse, logSuccess,
@@ -14,7 +13,6 @@ import {
 
 const TIPOS_OBJETIVO  = ["SONHO", "OBJETIVO", "PROJETO", "CRESCIMENTO"];
 const STATUS_OBJETIVO = ["EM_PROGRESSO", "ATINGIDO", "CANCELADO"];
-const FREQUENCIAS     = ["DIARIA", "SEMANAL", "MENSAL", "ANUAL"];
 
 Deno.serve((req: Request) => comOrigem(req, async () => {
   if (req.method === "OPTIONS") return corsPreFlight();

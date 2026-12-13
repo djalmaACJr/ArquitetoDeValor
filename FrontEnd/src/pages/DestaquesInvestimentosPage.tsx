@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { useLocation, Link } from 'react-router-dom'
-import { TrendingUp, TrendingDown, Percent, Trophy, Calendar, Layers, Zap, ChevronDown, ChevronUp, Loader2, ArrowUp, Coins, PiggyBank } from 'lucide-react'
+import { TrendingUp, TrendingDown, Percent, Trophy, Calendar, Layers, Zap, ChevronDown, ChevronUp, Loader2, ArrowUp, Coins, PiggyBank, Filter } from 'lucide-react'
 import { Bar } from 'react-chartjs-2'
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip, Legend,
@@ -525,6 +525,9 @@ export default function DestaquesInvestimentosPage() {
   // ativo" e o gráfico de Rentabilidade, todos alimentados por este mesmo
   // filtro do topo.
   const [categoria, setCategoria] = useState<TipoAtivoInvestimento[]>([])
+  // No celular os filtros ficam recolhidos, para sobrar tela.
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false)
+  const temFiltro = periodo !== 'TUDO' || categoria.length > 0 || !!contaId
   const categoriaSet = useMemo(() => new Set(categoria), [categoria])
   const { contas } = useContas()
   const contasInvest = contas.filter((c) => c.tipo === 'INVESTIMENTO' && c.ativa)
@@ -701,11 +704,19 @@ export default function DestaquesInvestimentosPage() {
                   (o que jogava a rolagem de volta pro topo). */}
               {atualizando && <Loader2 size={15} className="animate-spin" style={{ color: MUTED }} />}
             </h1>
-            <p className="text-[14px] mt-0.5" style={{ color: MUTED }}>
+            <p className="hidden sm:block text-[14px] mt-0.5" style={{ color: MUTED }}>
               Ranking completo por período e categoria
             </p>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <button type="button" onClick={() => setFiltrosAbertos((v) => !v)} aria-expanded={filtrosAbertos}
+            className="sm:hidden flex items-center gap-1.5 px-2.5 h-9 rounded-lg border border-white/10 text-[15px] font-medium"
+            style={{ color: temFiltro ? '#4da6ff' : MUTED }}>
+            <Filter size={13} />
+            Filtros
+            {temFiltro && !filtrosAbertos && <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#4da6ff' }} />}
+            {filtrosAbertos ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          </button>
+          <div className={`${filtrosAbertos ? 'flex w-full' : 'hidden'} sm:flex sm:w-auto items-center gap-2 flex-wrap`}>
             <div className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2">
               <Calendar size={13} style={{ color: MUTED }} />
               <SelectDark value={periodo} onChange={(e) => setPeriodo(e.target.value as PeriodoRanking)}

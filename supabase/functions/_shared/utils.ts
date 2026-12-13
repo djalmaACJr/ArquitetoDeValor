@@ -372,8 +372,11 @@ export function extrairId(req: Request, recurso: string): string | null {
   const idx = partes.indexOf(recurso);
   if (idx === -1 || idx + 1 >= partes.length) return null;
   const candidato = partes[idx + 1];
-  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  return UUID_REGEX.test(candidato) ? candidato : null;
+  return ehUuid(candidato) ? candidato : null;
+}
+
+export function ehUuid(valor: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(valor);
 }
 
 // ── Extrai ação do path ───────────────────────────────────────
@@ -477,12 +480,8 @@ export function validarStatus(status: unknown): string | null {
   return null;
 }
 
-// ── Valida frequência de recorrência ──────────────────────────
-export function validarFrequencia(frequencia: unknown): string | null {
-  if (!["DIARIA", "SEMANAL", "MENSAL", "ANUAL"].includes(frequencia as string))
-    return "frequencia inválida: use DIARIA | SEMANAL | MENSAL | ANUAL";
-  return null;
-}
+// ── Frequências de recorrência ────────────────────────────────
+export const FREQUENCIAS = ["DIARIA", "SEMANAL", "MENSAL", "ANUAL"];
 
 // ── Calcula data de parcela com base na frequência e offset ───
 export { detectarFrequencia } from "./frequencia.ts";

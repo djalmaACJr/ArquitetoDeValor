@@ -10,7 +10,7 @@ import DrawerLancamento from '../components/ui/DrawerLancamento'
 import { fetchLancamentos, mesAdjacente, type Lancamento } from '../hooks/useLancamentos'
 import { useCategorias } from '../hooks/useCategorias'
 import { apiMutate } from '../lib/api'
-import { formatBRL, mesLabel, hojeLocal } from '../lib/utils'
+import { formatBRL, mesLabel, hojeLocal, mesAtual } from '../lib/utils'
 import BotaoExpandirTodas from '../components/relatorios/BotaoExpandirTodas'
 import LoadingMascote from '../components/ui/LoadingMascote'
 import MascoteDica from '../components/ui/MascoteDica'
@@ -44,11 +44,6 @@ interface Recorrencia {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────
-function mesAtual(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-
 /**
  * Normaliza descrição de lançamento para agrupar recorrências, descartando
  * pequenas variações típicas de extratos importados.

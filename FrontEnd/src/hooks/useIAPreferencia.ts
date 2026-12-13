@@ -14,7 +14,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from './useAuth'
 import { apiFetch, apiMutate } from '../lib/api'
 import { provedorPorId } from '../lib/iaProvedores'
-import type { IAProvedor } from '../lib/iaProvedores'
 
 export interface IAConfig {
   id:       string
@@ -29,13 +28,6 @@ export interface IAConfig {
 interface IAConfigsCol {
   ativa:   string | null
   configs: IAConfig[]
-}
-
-export interface EstadoIA {
-  ativa:        IAConfig | null
-  provedorAtivo: IAProvedor | null
-  configs:      IAConfig[]
-  carregando:   boolean
 }
 
 export function useIAPreferencia() {

@@ -118,8 +118,9 @@ export default function TutorialTour({ pageKey, passos, onStep }: Props) {
   const atualizarRect = useCallback(() => {
     if (!passo || passo.flutuante) { setRect(null); return }
     const el = document.querySelector<HTMLElement>(passo.seletor)
-    if (!el) { setRect(null); return }
-    const r = el.getBoundingClientRect()
+    const r = el?.getBoundingClientRect()
+    // Alvo ausente ou escondido (sem tamanho): o balão fica no centro.
+    if (!r || (!r.width && !r.height)) { setRect(null); return }
     setRect({ x: r.left, y: r.top, w: r.width, h: r.height })
   }, [passo])
 

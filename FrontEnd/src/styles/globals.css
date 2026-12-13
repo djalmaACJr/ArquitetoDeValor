@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Alegreya:wght@400;500;600;700&family=Grenze:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600;700&family=Zilla+Slab:wght@400;500;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -84,132 +84,156 @@ html:not(.dark):not([data-theme]) {
   --tint-2:         rgba(0, 0, 0, 0.045);
 }
 
-/* === LAYOUT: Conselheiro Noite — marrom claro + caramelo ====== */
+/* === LAYOUT: Conselheiro Noite === */
 html.dark[data-theme="sabio"] {
-  --bg-page:        #3a2a1c;
-  --bg-card:        #4d3a26;
-  --bg-input:       #2d2014;
-  --bg-elevated:    #5c4830;
-  --text-primary:   #f7eada;
-  --text-secondary: #dcbf90;
-  --text-muted:     #b09775;
-  --text-faint:     #7a6448;
-  --border-subtle:  rgba(212, 168, 110, 0.32);
-  --border-faint:   rgba(212, 168, 110, 0.14);
-  --tint-1:         rgba(212, 168, 110, 0.07);
-  --tint-2:         rgba(212, 168, 110, 0.16);
+  --bg-page: #1f1a14;
+  --bg-card: #2b241b;
+  --bg-input: #241e16;
+  --bg-elevated: #362d22;
+  --text-primary: #eee6d8;
+  --text-secondary: #ccbfa9;
+  --text-muted: #a0917a;
+  --text-faint: #6c604e;
+  --border-subtle: rgba(210, 168, 108, 0.18);
+  --border-faint: rgba(210, 168, 108, 0.09);
+  --tint-1: rgba(210, 168, 108, 0.04);
+  --tint-2: rgba(210, 168, 108, 0.09);
+  --skin-acento: #d2a86c;
+  --skin-acento-rgb: 210, 168, 108;
+  --skin-sobre-acento: #1f1a14;
 }
 
-/* === LAYOUT: Conselheiro Dia — bege com marrom claro ========== */
+/* === LAYOUT: Conselheiro Dia === */
 html:not(.dark)[data-theme="sabio"] {
-  --bg-page:        #f5e8d0;
-  --bg-card:        #fdf6e8;
-  --bg-input:       #ede1c8;
-  --bg-elevated:    #fdf6e8;
-  --text-primary:   #5a3e22;
-  --text-secondary: #8a6238;
-  --text-muted:     #a8825a;
-  --text-faint:     #c5a575;
-  --border-subtle:  rgba(170, 120, 70, 0.28);
-  --border-faint:   rgba(170, 120, 70, 0.12);
-  --tint-1:         rgba(170, 120, 70, 0.05);
-  --tint-2:         rgba(170, 120, 70, 0.10);
+  --bg-page: #f2eadc;
+  --bg-card: #fdf9f2;
+  --bg-input: #ebe1cf;
+  --bg-elevated: #fdf9f2;
+  --text-primary: #2e261b;
+  --text-secondary: #514431;
+  --text-muted: #7b6a50;
+  --text-faint: #b5a48a;
+  --border-subtle: rgba(138, 99, 49, 0.24);
+  --border-faint: rgba(138, 99, 49, 0.12);
+  --tint-1: rgba(138, 99, 49, 0.05);
+  --tint-2: rgba(138, 99, 49, 0.1);
+  --skin-acento: #8a6331;
+  --skin-acento-rgb: 138, 99, 49;
+  --skin-sobre-acento: #ffffff;
 }
 
-/* === LAYOUT: Arquiteta Noite — rosa profundo + bebê vivo ====== */
+/* === LAYOUT: Arquiteta Noite === */
 html.dark[data-theme="arquiteta"] {
-  --bg-page:        #2a1520;
-  --bg-card:        #3d2235;
-  --bg-input:       #1f0e18;
-  --bg-elevated:    #4d2c44;
-  --text-primary:   #ffe0ee;
-  --text-secondary: #f3b8d2;
-  --text-muted:     #c0869f;
-  --text-faint:     #7d5a6a;
-  --border-subtle:  rgba(248, 168, 200, 0.34);
-  --border-faint:   rgba(248, 168, 200, 0.14);
-  --tint-1:         rgba(248, 168, 200, 0.07);
-  --tint-2:         rgba(248, 168, 200, 0.16);
+  --bg-page: #21171f;
+  --bg-card: #2f212c;
+  --bg-input: #271b25;
+  --bg-elevated: #3b2a37;
+  --text-primary: #efe4ea;
+  --text-secondary: #cdbac4;
+  --text-muted: #a28b97;
+  --text-faint: #6d5a65;
+  --border-subtle: rgba(220, 147, 181, 0.18);
+  --border-faint: rgba(220, 147, 181, 0.09);
+  --tint-1: rgba(220, 147, 181, 0.04);
+  --tint-2: rgba(220, 147, 181, 0.09);
+  --skin-acento: #dc93b5;
+  --skin-acento-rgb: 220, 147, 181;
+  --skin-sobre-acento: #21171f;
 }
 
-/* === LAYOUT: Arquiteta Dia — rosa bebê pastel ================= */
+/* === LAYOUT: Arquiteta Dia === */
 html:not(.dark)[data-theme="arquiteta"] {
-  --bg-page:        #fdeef5;
-  --bg-card:        #ffffff;
-  --bg-input:       #fbe2ec;
-  --bg-elevated:    #ffffff;
-  --text-primary:   #5a1f3a;
-  --text-secondary: #843a5e;
-  --text-muted:     #b06080;
-  --text-faint:     #dba5be;
-  --border-subtle:  rgba(232, 120, 168, 0.28);
-  --border-faint:   rgba(232, 120, 168, 0.10);
-  --tint-1:         rgba(232, 120, 168, 0.05);
-  --tint-2:         rgba(232, 120, 168, 0.10);
+  --bg-page: #f5e7ee;
+  --bg-card: #fdf8fa;
+  --bg-input: #efdde7;
+  --bg-elevated: #fdf8fa;
+  --text-primary: #2f202a;
+  --text-secondary: #553d4b;
+  --text-muted: #816374;
+  --text-faint: #b9a0ae;
+  --border-subtle: rgba(157, 74, 115, 0.24);
+  --border-faint: rgba(157, 74, 115, 0.12);
+  --tint-1: rgba(157, 74, 115, 0.05);
+  --tint-2: rgba(157, 74, 115, 0.1);
+  --skin-acento: #9d4a73;
+  --skin-acento-rgb: 157, 74, 115;
+  --skin-sobre-acento: #ffffff;
 }
 
-/* === LAYOUT: Mago Gato Noite — roxo profundo + esmeralda ====== */
+/* === LAYOUT: Mago Gato Noite === */
 html.dark[data-theme="gato"] {
-  --bg-page:        #0a0414;
-  --bg-card:        #1f0e3e;
-  --bg-input:       #060211;
-  --bg-elevated:    #2c1554;
-  --text-primary:   #f4eafa;
-  --text-secondary: #c5a8e0;
-  --text-muted:     #8b6fb8;
-  --text-faint:     #4f3870;
-  --border-subtle:  rgba(180, 140, 255, 0.35);
-  --border-faint:   rgba(180, 140, 255, 0.14);
-  --tint-1:         rgba(180, 140, 255, 0.06);
-  --tint-2:         rgba(80, 213, 156, 0.14);
+  --bg-page: #17162b;
+  --bg-card: #222039;
+  --bg-input: #1c1a31;
+  --bg-elevated: #2d2a4a;
+  --text-primary: #e8e6f5;
+  --text-secondary: #c0bcda;
+  --text-muted: #908bb3;
+  --text-faint: #5e5980;
+  --border-subtle: rgba(168, 151, 234, 0.18);
+  --border-faint: rgba(168, 151, 234, 0.09);
+  --tint-1: rgba(168, 151, 234, 0.04);
+  --tint-2: rgba(168, 151, 234, 0.09);
+  --skin-acento: #a897ea;
+  --skin-acento-rgb: 168, 151, 234;
+  --skin-sobre-acento: #17162b;
 }
 
-/* === LAYOUT: Mago Gato Dia — lavanda pálido =================== */
+/* === LAYOUT: Mago Gato Dia === */
 html:not(.dark)[data-theme="gato"] {
-  --bg-page:        #f0eaf5;
-  --bg-card:        #ffffff;
-  --bg-input:       #f7f1fb;
-  --bg-elevated:    #ffffff;
-  --text-primary:   #1a0526;
-  --text-secondary: #44115d;
-  --text-muted:     #6b21a8;
-  --text-faint:     #b58cd0;
-  --border-subtle:  rgba(107, 33, 168, 0.30);
-  --border-faint:   rgba(107, 33, 168, 0.12);
-  --tint-1:         rgba(107, 33, 168, 0.05);
-  --tint-2:         rgba(80, 180, 120, 0.10);
+  --bg-page: #eae8f7;
+  --bg-card: #faf9ff;
+  --bg-input: #e1def3;
+  --bg-elevated: #faf9ff;
+  --text-primary: #23203b;
+  --text-secondary: #423d66;
+  --text-muted: #6a6492;
+  --text-faint: #a7a2c6;
+  --border-subtle: rgba(90, 72, 159, 0.24);
+  --border-faint: rgba(90, 72, 159, 0.12);
+  --tint-1: rgba(90, 72, 159, 0.05);
+  --tint-2: rgba(90, 72, 159, 0.1);
+  --skin-acento: #5a489f;
+  --skin-acento-rgb: 90, 72, 159;
+  --skin-sobre-acento: #ffffff;
 }
 
-/* === LAYOUT: Raposa Noite — money green profundo ============== */
+/* === LAYOUT: Raposa Noite === */
 html.dark[data-theme="raposa"] {
-  --bg-page:        #061a0c;
-  --bg-card:        #0f2b18;
-  --bg-input:       #03110a;
-  --bg-elevated:    #173d24;
-  --text-primary:   #dcf5dc;
-  --text-secondary: #aedaae;
-  --text-muted:     #6da06d;
-  --text-faint:     #3d6b3d;
-  --border-subtle:  rgba(80, 200, 110, 0.32);
-  --border-faint:   rgba(80, 200, 110, 0.14);
-  --tint-1:         rgba(80, 200, 110, 0.06);
-  --tint-2:         rgba(80, 200, 110, 0.14);
+  --bg-page: #112019;
+  --bg-card: #1a2c22;
+  --bg-input: #15251d;
+  --bg-elevated: #23392c;
+  --text-primary: #e2eee6;
+  --text-secondary: #b6cbbd;
+  --text-muted: #839d8c;
+  --text-faint: #526a5b;
+  --border-subtle: rgba(121, 198, 150, 0.18);
+  --border-faint: rgba(121, 198, 150, 0.09);
+  --tint-1: rgba(121, 198, 150, 0.04);
+  --tint-2: rgba(121, 198, 150, 0.09);
+  --skin-acento: #79c696;
+  --skin-acento-rgb: 121, 198, 150;
+  --skin-sobre-acento: #112019;
 }
 
-/* === LAYOUT: Raposa Dia — money green claro =================== */
+/* === LAYOUT: Raposa Dia === */
 html:not(.dark)[data-theme="raposa"] {
-  --bg-page:        #ebf5ec;
-  --bg-card:        #ffffff;
-  --bg-input:       #dfecdf;
-  --bg-elevated:    #ffffff;
-  --text-primary:   #0d2818;
-  --text-secondary: #1f4d2e;
-  --text-muted:     #3d7a4d;
-  --text-faint:     #95b8a0;
-  --border-subtle:  rgba(40, 130, 60, 0.28);
-  --border-faint:   rgba(40, 130, 60, 0.10);
-  --tint-1:         rgba(40, 130, 60, 0.05);
-  --tint-2:         rgba(40, 130, 60, 0.10);
+  --bg-page: #e4f0e8;
+  --bg-card: #f8fcf9;
+  --bg-input: #d8e9de;
+  --bg-elevated: #f8fcf9;
+  --text-primary: #1b2b21;
+  --text-secondary: #36493c;
+  --text-muted: #57725f;
+  --text-faint: #96ae9e;
+  --border-subtle: rgba(43, 112, 76, 0.24);
+  --border-faint: rgba(43, 112, 76, 0.12);
+  --tint-1: rgba(43, 112, 76, 0.05);
+  --tint-2: rgba(43, 112, 76, 0.1);
+  --skin-acento: #2b704c;
+  --skin-acento-rgb: 43, 112, 76;
+  --skin-sobre-acento: #ffffff;
 }
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }

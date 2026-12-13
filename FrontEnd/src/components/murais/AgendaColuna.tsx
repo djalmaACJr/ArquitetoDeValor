@@ -11,9 +11,9 @@ export function AgendaColuna({ nome, cor, icone, total, carregando, children }: 
   children: ReactNode
 }) {
   return (
-    <div className="relative flex flex-col w-[280px] max-h-[75vh] flex-shrink-0 rounded-xl"
+    <div data-mural="coluna" className="relative flex flex-col w-[280px] max-h-[75vh] flex-shrink-0 rounded-xl"
       style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)' }}>
-      <div className="absolute -top-2 left-7 w-14 h-5 rounded-sm shadow-sm -rotate-6 pointer-events-none"
+      <div data-mural="fita" className="absolute -top-2 left-7 w-14 h-5 rounded-sm shadow-sm -rotate-6 pointer-events-none"
         style={{ background: `${cor}cc` }} />
       <div className="flex items-center gap-1.5 px-2.5 pt-4 pb-2.5">
         {icone}

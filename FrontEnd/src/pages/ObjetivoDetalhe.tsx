@@ -19,7 +19,7 @@ import NotasVinculadas from '../components/ui/NotasVinculadas'
 import { apiFetch } from '../lib/api'
 import { useContextoUserId, useEmEspacoDeAgregado, usePermissaoModulo } from '../hooks/useEspacoAtivo'
 import { qk } from '../lib/queryKeys'
-import { formatBRL, formatData } from '../lib/utils'
+import { formatBRL, formatData, mesLabel } from '../lib/utils'
 import { avaliarTendencia } from '../lib/objetivosTendencia'
 import type { Objetivo, Transacao } from '../types'
 import type { EditarObjetivoInput } from '../hooks/useObjetivos'
@@ -27,13 +27,6 @@ import type { EditarObjetivoInput } from '../hooks/useObjetivos'
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement, Filler, BarElement)
 
 // ── Helpers ───────────────────────────────────────────────────
-
-const MESES_PT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
-
-function fmtMes(anoMes: string): string {
-  const [ano, m] = anoMes.split('-')
-  return `${MESES_PT[parseInt(m) - 1]}/${ano.slice(2)}`
-}
 
 function extrairAtivo(descricao: string): string {
   return descricao.trim().split(/[\s\-/]/)[0].toUpperCase().slice(0, 12) || descricao.slice(0, 12)
@@ -333,7 +326,7 @@ function EvolucaoSaldoSonho({
         Clique num mês para comparar com o anterior
       </p>
       <Bar
-        data={{ labels: meses.map(fmtMes), datasets: datasets as ChartDataset<'bar', number[]>[] }}
+        data={{ labels: meses.map(m => mesLabel(m)), datasets: datasets as ChartDataset<'bar', number[]>[] }}
         options={{
           responsive: true,
           onClick: (_, elements) => {
@@ -374,14 +367,14 @@ function EvolucaoSaldoSonho({
         {/* Cabeçalho: mês selecionado + variação total */}
         <div className="flex items-center justify-between mb-2 pb-2 border-b border-white/8">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[14px] font-semibold text-white/90">{fmtMes(mesSel)}</span>
+            <span className="text-[14px] font-semibold text-white/90">{mesLabel(mesSel)}</span>
             {temPrev
               ? pctTot !== null && (
                 <span className="text-[12px] font-medium px-2 py-0.5 rounded" style={{
                   background: deltaTot >= 0 ? '#00c89622' : '#f8717122',
                   color:      deltaTot >= 0 ? '#00c896'   : '#f87171',
                 }}>
-                  {deltaTot >= 0 ? '+' : ''}{formatBRL(deltaTot)} ({pctTot >= 0 ? '+' : ''}{pctTot.toFixed(1)}%) vs {fmtMes(meses[idxPrev])}
+                  {deltaTot >= 0 ? '+' : ''}{formatBRL(deltaTot)} ({pctTot >= 0 ? '+' : ''}{pctTot.toFixed(1)}%) vs {mesLabel(meses[idxPrev])}
                 </span>
               )
               : <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-white/40">1º mês</span>
@@ -396,8 +389,8 @@ function EvolucaoSaldoSonho({
           <span />
           <span>Conta</span>
           {temPrev
-            ? <><span className="text-right">{fmtMes(meses[idxPrev])}</span><span className="text-right">{fmtMes(mesSel)}</span></>
-            : <span className="text-right col-span-2">{fmtMes(mesSel)}</span>
+            ? <><span className="text-right">{mesLabel(meses[idxPrev])}</span><span className="text-right">{mesLabel(mesSel)}</span></>
+            : <span className="text-right col-span-2">{mesLabel(mesSel)}</span>
           }
           <span className="text-right">{temPrev ? 'Variação' : ''}</span>
         </div>
@@ -670,7 +663,7 @@ function EvolucaoMensalObjetivo({
       <h2 className="text-[15px] font-semibold text-white/70 mb-4">Evolução Mensal</h2>
       <Bar
         data={{
-          labels: labels.map(fmtMes),
+          labels: labels.map(m => mesLabel(m)),
           datasets: [
             {
               type: 'bar' as const,
@@ -831,7 +824,7 @@ function ResumoPorMes({ transacoes, valorMeta }: { transacoes: Transacao[]; valo
                   ? <ChevronDown size={14} className="flex-shrink-0" style={{ color: '#8b92a8' }} />
                   : <ChevronRight size={14} className="flex-shrink-0" style={{ color: '#8b92a8' }} />
                 }
-                <span className="w-16 flex-shrink-0 text-[14px] font-medium text-white/80">{fmtMes(mes)}</span>
+                <span className="w-16 flex-shrink-0 text-[14px] font-medium text-white/80">{mesLabel(mes)}</span>
 
                 {/* Barra empilhada: a largura total = pct da meta; dentro dela,
                     cada categoria ocupa uma fatia proporcional ao seu valor.

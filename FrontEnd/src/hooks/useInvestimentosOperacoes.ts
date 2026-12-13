@@ -68,11 +68,10 @@ export function useInvestimentosOperacoes(filtros: FiltrosOperacoes = {}, opts: 
   // A operação agora altera a posição → invalida posições, dashboard, ranking
   // e histórico além das próprias operações.
   const invalidar = async () => {
-    await qc.invalidateQueries({ queryKey: qk.invOperacoesPref(uid) })
-    await qc.invalidateQueries({ queryKey: qk.invPosicoesPref(uid) })
-    await qc.invalidateQueries({ queryKey: qk.invDashboardPref(uid) })
-    await qc.invalidateQueries({ queryKey: qk.invRankingPref(uid) })
-    await qc.invalidateQueries({ queryKey: qk.invHistoricoPref(uid) })
+    await Promise.all([
+      qk.invOperacoesPref(uid), qk.invPosicoesPref(uid), qk.invDashboardPref(uid),
+      qk.invRankingPref(uid), qk.invHistoricoPref(uid),
+    ].map((queryKey) => qc.invalidateQueries({ queryKey })))
     atualizarSnapshotMes()
   }
 
@@ -85,9 +84,8 @@ export function useInvestimentosOperacoes(filtros: FiltrosOperacoes = {}, opts: 
     if (emEspacoAgregado) return
     void apiMutate('/investimentos/snapshot-auto', 'POST', {}).then(async (r) => {
       if (!r.ok) return
-      await qc.invalidateQueries({ queryKey: qk.invHistoricoPref(uid) })
-      await qc.invalidateQueries({ queryKey: qk.invDashboardPref(uid) })
-      await qc.invalidateQueries({ queryKey: qk.invRankingPref(uid) })
+      await Promise.all([qk.invHistoricoPref(uid), qk.invDashboardPref(uid), qk.invRankingPref(uid)]
+        .map((queryKey) => qc.invalidateQueries({ queryKey })))
     })
   }
 

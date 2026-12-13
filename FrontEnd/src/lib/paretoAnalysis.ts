@@ -98,15 +98,3 @@ export function calcularParetto(
     percentualCategorias20: (quantidadeAlem80 / quantidadeCategorias) * 100,
   }
 }
-
-/**
- * Calcula cores para os items do Paretto (gradiente de impacto)
- */
-export function getCorParetto(percentual: number, tipo: 'RECEITA' | 'DESPESA'): string {
-  const corBase = tipo === 'RECEITA' ? '#00c896' : '#f87171'
-
-  if (percentual >= 20) return corBase // Cor forte (20%+)
-  if (percentual >= 10) return corBase + 'cc' // 80% opacity
-  if (percentual >= 5) return corBase + '99' // 60% opacity
-  return corBase + '66' // 40% opacity
-}

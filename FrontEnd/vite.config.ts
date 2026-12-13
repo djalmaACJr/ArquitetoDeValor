@@ -31,7 +31,6 @@ export default defineConfig({
             if (id.includes('exceljs')) return 'exceljs';
             if (id.includes('@supabase')) return 'supabase';
             if (id.includes('chart.js')) return 'charts';
-            return 'vendor';
           }
         },
       },

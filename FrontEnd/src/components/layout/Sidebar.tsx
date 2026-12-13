@@ -625,7 +625,7 @@ interface BlocoMenu {
 
 // Atalhos pra notas soltas no menu Murais (e no flyout dele). Nunca no espaço
 // de um agregado — módulo 100% pessoal.
-function AcoesNotasMurais({ noFlyout, onFecharMenuMobile }: { noFlyout?: boolean; onFecharMenuMobile?: () => void }) {
+function AcoesNotasMurais({ noFlyout, soIcone, onFecharMenuMobile }: { noFlyout?: boolean; soIcone?: boolean; onFecharMenuMobile?: () => void }) {
   const emEspacoDeAgregado = useEmEspacoDeAgregado()
   if (emEspacoDeAgregado) return null
 
@@ -636,7 +636,9 @@ function AcoesNotasMurais({ noFlyout, onFecharMenuMobile }: { noFlyout?: boolean
     onFecharMenuMobile?.()
   }
 
-  const classe = noFlyout
+  const classe = soIcone
+    ? 'w-full flex items-center justify-center px-2 py-[7px] rounded-lg mb-[1px] transition-colors hover:bg-blue-400/8'
+    : noFlyout
     ? 'w-full flex items-center gap-2 px-3 py-1.5 text-[16px] transition-colors text-white/70 hover:bg-blue-400/10 hover:text-white'
     : 'w-full flex items-center gap-2 px-2 py-[7px] rounded-lg text-[17px] mb-[1px] transition-colors text-white/60 hover:bg-blue-400/8 hover:text-white/90'
   const atalhos: { modo: ModoNotas; label: string }[] = [{ modo: 'nova', label: 'Nova nota' }, { modo: 'lista', label: 'Notas soltas' }]
@@ -645,11 +647,43 @@ function AcoesNotasMurais({ noFlyout, onFecharMenuMobile }: { noFlyout?: boolean
     <>
       {noFlyout && <div className="h-px bg-blue-400/15 mx-2 my-1" />}
       {atalhos.map(a => (
-        <button key={a.modo} type="button" onClick={e => abrir(a.modo, e.currentTarget)} className={classe}>
+        <button key={a.modo} type="button" onClick={e => abrir(a.modo, e.currentTarget)} className={classe}
+          title={soIcone ? a.label : undefined} aria-label={soIcone ? a.label : undefined}>
           <StickyNote size={15} style={{ color: '#f0cf5a' }} />
-          <span className="flex-1 text-left">{a.label}</span>
+          {!soIcone && <span className="flex-1 text-left">{a.label}</span>}
         </button>
       ))}
+    </>
+  )
+}
+
+// Itens de um módulo como coluna de ícones — barra recolhida nos estilos 'abas'
+// e 'secoes' (o nome de cada item fica no title).
+function IconesModulo({ modulo, blocos }: { modulo: ModuloApp; blocos: BlocoColapsado[] }) {
+  return (
+    <>
+      {blocos.map((bloco, i) => (
+        <Fragment key={i}>
+          {i > 0 && <div className="h-px bg-blue-400/15 my-1.5" />}
+          {bloco.items.map(item => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end ?? item.to === '/'}
+              title={item.label}
+              aria-label={item.label}
+              className={({ isActive }) =>
+                `flex items-center justify-center px-2 py-[7px] rounded-lg text-[17px] mb-[1px] transition-colors ${
+                  isActive ? 'bg-av-green/15 text-av-green' : 'text-white/60 hover:bg-blue-400/8 hover:text-white/90'
+                }`
+              }
+            >
+              {item.icon}
+            </NavLink>
+          ))}
+        </Fragment>
+      ))}
+      {modulo === 'murais' && <AcoesNotasMurais soIcone />}
     </>
   )
 }
@@ -976,12 +1010,58 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
           </div>
           {colapsado && <div className="flex-1" />}
         </>
+      ) : colapsado && estilo === 'abas' ? (
+        // Recolhida, abas: os módulos empilhados no topo alternam a coluna de
+        // ícones abaixo.
+        <div className="flex flex-col flex-1 min-h-0">
+          {modulosVisiveis.length > 1 && (
+            <div className="flex flex-col gap-1 p-0.5 rounded-xl bg-black/20 border border-blue-400/10 flex-shrink-0">
+              {modulosVisiveis.map(m => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setModuloEscolhido(m.id)}
+                  title={m.label}
+                  aria-label={m.label}
+                  aria-pressed={moduloAtivo === m.id}
+                  className={`w-full h-8 rounded-lg flex items-center justify-center transition-colors ${
+                    moduloAtivo === m.id ? 'bg-av-green/15 text-av-green' : 'text-white/50 hover:text-white/80 hover:bg-white/5'
+                  }`}
+                >
+                  {m.icon}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden mt-3">
+            <IconesModulo modulo={moduloAtivo} blocos={blocosColapsados[moduloAtivo]} />
+          </div>
+        </div>
+      ) : colapsado && estilo === 'secoes' ? (
+        // Recolhida, seções: tudo numa coluna rolável; o ícone do módulo
+        // recolhe/expande o seu bloco, como o cabeçalho na barra aberta.
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+          {modulosVisiveis.map(m => (
+            <div key={m.id} className="mb-2">
+              <button
+                type="button"
+                onClick={() => toggleSecao(m.id)}
+                title={m.label}
+                aria-label={m.label}
+                aria-expanded={secoesAbertas[m.id]}
+                className="w-full flex items-center justify-center gap-0.5 py-1 mb-1 border-b border-blue-400/20 text-blue-400/70 hover:text-blue-300 transition-colors"
+              >
+                {m.icon}
+                <ChevronDown size={10} className={`transition-transform ${secoesAbertas[m.id] ? '' : '-rotate-90'}`}/>
+              </button>
+              {secoesAbertas[m.id] && <IconesModulo modulo={m.id} blocos={blocosColapsados[m.id]} />}
+            </div>
+          ))}
+        </div>
       ) : colapsado ? (
-        // Recolhida (60px): sem espaço pra trilha/abas/seções — só a trilha
-        // de módulos, e cada ícone revela os itens num flyout ao passar o
-        // mouse/focar (ModuloRailColapsado), igual nos 3 estilos com
-        // separação por módulo — a barra em si não muda de tamanho, só o
-        // flyout aparece por cima do conteúdo.
+        // Recolhida, trilha: um ícone por módulo, que revela os itens num
+        // flyout ao passar o mouse/focar (ModuloRailColapsado) — a barra não
+        // muda de tamanho, só o flyout aparece por cima do conteúdo.
         <>
           <ModuloRailColapsado modulos={modulosVisiveis} moduloAtual={moduloRotaAtual} blocosPorModulo={blocosColapsados} />
           <div className="flex-1" />

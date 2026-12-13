@@ -36,3 +36,4 @@ FrontEnd/robo-investidor10/.env
 # dados reais e scripts com credenciais — nunca versionar
 Backups/
 cap_crescimento.mjs
+__pycache__/

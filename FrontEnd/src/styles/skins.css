@@ -1,0 +1,291 @@
+/* ──────────────────────────────────────────────────────────────────────────
+ * SKINS DOS MENTORES — o ambiente de cada um (as CORES ficam em globals.css).
+ *
+ *   sabio     → biblioteca do estudioso   (public/skins/biblioteca.svg)
+ *   arquiteta → estúdio de projetos       (public/skins/prancheta.svg)
+ *   gato      → torre do mago             (public/skins/torre.svg)
+ *   raposa    → sala de estratégia        (public/skins/estrategia.svg)
+ *
+ * Direção: discreta. O ambiente aparece no desenho e no formato, em traços
+ * apagados da cor de sotaque — nunca em cor forte atrás do conteúdo.
+ * O Clássico não entra em nenhum seletor deste arquivo.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+html[data-theme="sabio"] {
+  --skin-fonte: 'Alegreya', Georgia, serif;
+  --skin-altura-x: 0.48;
+  --skin-cena:  url('/skins/biblioteca.svg');
+  /* papel pautado */
+  --skin-fundo: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(var(--skin-acento-rgb), 0.05) 31px 32px);
+  --skin-fundo-tam: auto;
+  --skin-menu:  repeating-linear-gradient(90deg, transparent 0 57px, rgba(var(--skin-acento-rgb), 0.07) 57px 58px);
+  --skin-raio: 6px;
+  --skin-sombra: inset 0 0 0 3px var(--bg-card), inset 0 0 0 4px rgba(var(--skin-acento-rgb), 0.10);
+  --skin-cartao: none;
+}
+
+html[data-theme="arquiteta"] {
+  --skin-fonte: 'Josefin Sans', 'Space Grotesk', sans-serif;
+  --skin-altura-x: 0.42;
+  --skin-cena:  url('/skins/prancheta.svg');
+  /* quadrícula de prancheta */
+  --skin-fundo:
+    linear-gradient(to right,  rgba(var(--skin-acento-rgb), 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--skin-acento-rgb), 0.055) 1px, transparent 1px);
+  --skin-fundo-tam: 32px 32px;
+  /* régua na borda do menu */
+  --skin-menu: repeating-linear-gradient(to bottom, rgba(var(--skin-acento-rgb), 0.30) 0 1px, transparent 1px 10px) right top / 5px 100% no-repeat;
+  --skin-raio: 2px;
+  --skin-sombra: 3px 3px 0 rgba(var(--skin-acento-rgb), 0.07);
+  /* marcas de corte nos cantos */
+  --skin-cartao:
+    linear-gradient(rgba(var(--skin-acento-rgb), 0.45), rgba(var(--skin-acento-rgb), 0.45)) left  5px top    5px / 9px 1px no-repeat,
+    linear-gradient(rgba(var(--skin-acento-rgb), 0.45), rgba(var(--skin-acento-rgb), 0.45)) left  5px top    5px / 1px 9px no-repeat,
+    linear-gradient(rgba(var(--skin-acento-rgb), 0.45), rgba(var(--skin-acento-rgb), 0.45)) right 5px bottom 5px / 9px 1px no-repeat,
+    linear-gradient(rgba(var(--skin-acento-rgb), 0.45), rgba(var(--skin-acento-rgb), 0.45)) right 5px bottom 5px / 1px 9px no-repeat;
+}
+
+html[data-theme="gato"] {
+  --skin-fonte: 'Grenze', Georgia, serif;
+  --skin-altura-x: 0.48;
+  --skin-cena:  url('/skins/torre.svg');
+  /* poucas estrelas */
+  --skin-fundo:
+    radial-gradient(1px 1px at 41px 53px,   rgba(var(--skin-acento-rgb), 0.45), transparent 100%),
+    radial-gradient(1px 1px at 137px 19px,  rgba(var(--skin-acento-rgb), 0.30), transparent 100%);
+  --skin-fundo-tam: 173px 191px, 211px 157px;
+  --skin-menu:  radial-gradient(1px 1px at 23px 31px, rgba(var(--skin-acento-rgb), 0.35), transparent 100%) 0 0 / 97px 113px;
+  --skin-raio: 16px 16px 6px 6px;
+  --skin-sombra: inset 0 1px 0 rgba(var(--skin-acento-rgb), 0.22);
+  --skin-cartao: none;
+}
+
+html[data-theme="raposa"] {
+  --skin-fonte: 'Zilla Slab', Georgia, serif;
+  --skin-altura-x: 0.47;
+  --skin-cena:  url('/skins/estrategia.svg');
+  /* traço de cédula */
+  --skin-fundo: repeating-radial-gradient(circle at 100% 0, transparent 0 17px, rgba(var(--skin-acento-rgb), 0.045) 17px 18px);
+  --skin-fundo-tam: auto;
+  --skin-menu:  repeating-radial-gradient(circle at 100% 100%, transparent 0 13px, rgba(var(--skin-acento-rgb), 0.06) 13px 14px);
+  --skin-raio: 9px 3px 9px 3px;
+  --skin-sombra: inset 0 0 0 3px var(--bg-card), inset 0 0 0 4px rgba(var(--skin-acento-rgb), 0.10);
+  --skin-cartao: none;
+}
+
+/* ═══ Estrutura comum às quatro ═════════════════════════════════════════ */
+
+/* Fundo do ambiente: fica no contêiner fixo (não rola junto do conteúdo).
+   !important porque o AppLayout usa o atalho `background` inline. */
+html[data-theme]:not([data-theme="classico"]) .app-shell {
+  background-image: var(--skin-fundo) !important;
+  background-size: var(--skin-fundo-tam) !important;
+}
+/* Sem isto o wrapper de cada página (bg-gray-900 etc.) tampa o fundo. */
+html[data-theme]:not([data-theme="classico"]) .app-main > :is(.bg-gray-900, .bg-gray-50, .bg-av-dark, .dark\:bg-gray-900) {
+  background-color: transparent !important;
+}
+
+/* Friso: o desenho do ambiente no topo de toda página, só como contorno. */
+html[data-theme]:not([data-theme="classico"]) .app-main::before {
+  content: '';
+  display: block;
+  height: 52px;
+  background: var(--skin-acento);
+  -webkit-mask: var(--skin-cena) left bottom / auto 100% repeat-x;
+  mask: var(--skin-cena) left bottom / auto 100% repeat-x;
+  opacity: 0.48;
+  pointer-events: none;
+  transition: none;
+}
+/* O quadro de um mural ocupa a altura toda: com o friso, a página rolaria à toa. */
+html[data-theme]:not([data-theme="classico"]) .app-main:has([data-mural="quadro"])::before { display: none; }
+
+/* Menu lateral e barra do celular. */
+html[data-theme]:not([data-theme="classico"]) .app-shell :is(nav, header).bg-av-dark {
+  background: var(--skin-menu), var(--bg-card) !important;
+}
+
+/* Cartões (só contêineres: botões, links e campos ficam como são). */
+html[data-theme]:not([data-theme="classico"]) .app-main
+  :is(.rounded-xl, .rounded-2xl):is(.border, .bg-\[\#1a1f2e\]):not(button, a, input, select, textarea, label) {
+  border-width: 1px;
+  border-radius: var(--skin-raio) !important;
+  box-shadow: var(--skin-sombra);
+}
+html[data-theme="arquiteta"] .app-main
+  :is(.rounded-xl, .rounded-2xl):is(.border, .bg-\[\#1a1f2e\]):not(button, a, input, select, textarea, label) {
+  background-image: var(--skin-cartao);
+}
+/* Cartões translúcidos viram opacos: a textura do fundo atrapalharia a leitura. */
+html[data-theme]:not([data-theme="classico"]) .app-main
+  :is(.rounded-xl, .rounded-2xl).border:is([class^="bg-white/"], [class*=" bg-white/"]):not(button, a, label) {
+  background-color: var(--bg-card) !important;
+}
+/* Só a borda neutra muda de cor: a de alerta ou destaque continua como é. */
+html[data-theme]:not([data-theme="classico"]) .app-main
+  :is(.rounded-xl, .rounded-2xl)[class*="border-white"]:not(button, a, input, select, textarea, label, [style*="border"]) {
+  border-color: var(--border-subtle) !important;
+}
+/* Mago: o arco não serve em faixas baixas (uma linha só). */
+html[data-theme="gato"] .app-main :is(.py-2, .py-3):is(.rounded-xl, .rounded-2xl) {
+  border-radius: 10px 10px 6px 6px !important;
+}
+
+/* Todo o texto com a letra do ambiente. No `body` (e não só em `.app-shell`)
+   para alcançar janelas e painéis abertos fora dele. `font-size-adjust` aproxima a
+   altura das minúsculas da Space Grotesk (essas fontes são menores no mesmo
+   tamanho; o valor é por fonte, para não alargar o texto) e os números ficam alinhados, para as colunas de valores. */
+html[data-theme]:not([data-theme="classico"]) body:has(.app-shell) {
+  font-family: var(--skin-fonte);
+  font-size-adjust: var(--skin-altura-x);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+/* Controles de formulário não herdam essas duas propriedades sozinhos. */
+html[data-theme]:not([data-theme="classico"]) body:has(.app-shell) :is(button, input, select, textarea) {
+  font-size-adjust: inherit;
+  font-variant-numeric: inherit;
+}
+html[data-theme]:not([data-theme="classico"]) .font-mono { font-size-adjust: none; }
+
+/* Títulos. */
+html[data-theme]:not([data-theme="classico"]) .app-shell :is(h1, h2, h3) {
+  font-family: var(--skin-fonte) !important;
+  letter-spacing: 0;
+}
+html[data-theme="arquiteta"] .app-shell :is(h1, h2) { letter-spacing: 0.02em; }
+
+/* ═══ Sotaque: o verde e o azul vivos do Clássico viram a cor do mentor ═════
+   (os valores em verde/vermelho de receita e despesa continuam como são). */
+html[data-theme]:not([data-theme="classico"]) .bg-av-green {
+  background-color: var(--skin-acento) !important;
+  color: var(--skin-sobre-acento) !important;
+}
+html[data-theme]:not([data-theme="classico"]) :is(.bg-av-green\/15, .bg-av-green\/10) {
+  background-color: rgba(var(--skin-acento-rgb), 0.14) !important;
+}
+html[data-theme]:not([data-theme="classico"]) .app-shell :is(button, a):is([class^="bg-av-green/"], [class*=" bg-av-green/"]):not(.bg-av-green) {
+  color: var(--skin-acento) !important;
+  border-color: rgba(var(--skin-acento-rgb), 0.35) !important;
+}
+html[data-theme]:not([data-theme="classico"]) .app-shell nav :is(.text-av-green, .bg-av-green\/15) {
+  color: var(--skin-acento) !important;
+}
+html[data-theme]:not([data-theme="classico"]) :is(.text-av-blue, [class^="text-blue-300"], [class*=" text-blue-300"], [class^="text-blue-400"], [class*=" text-blue-400"]) {
+  color: var(--text-muted) !important;
+}
+html[data-theme]:not([data-theme="classico"]) .app-shell :is([class^="bg-blue-400/"], [class*=" bg-blue-400/"]) {
+  background-color: var(--tint-2) !important;
+}
+html[data-theme]:not([data-theme="classico"]) .app-shell :is([class^="border-blue-400/"], [class*=" border-blue-400/"]) {
+  border-color: var(--border-subtle) !important;
+}
+
+@media (max-width: 767px) {
+  html[data-theme]:not([data-theme="classico"]) .app-main::before { height: 32px; }
+}
+
+/* ═══ Murais ════════════════════════════════════════════════════════════════
+ * data-mural: quadro (board), coluna, fita (o que "prende" coluna/cartão),
+ * mini e mini-coluna (miniatura na lista). A cor de fitas e post-its é
+ * escolha do usuário: as skins mudam só o formato. */
+
+/* ── Quadro: a superfície de cada ambiente ─────────────────────────────── */
+html[data-theme="sabio"] [data-mural="quadro"] {
+  /* cortiça clara, moldura fina */
+  --mural-textura:
+    radial-gradient(1px 1px at 7px 9px,  rgba(var(--skin-acento-rgb), 0.28), transparent 100%) 0 0 / 19px 23px,
+    radial-gradient(1px 1px at 3px 15px, rgba(var(--skin-acento-rgb), 0.18), transparent 100%) 0 0 / 13px 17px;
+  border: 4px solid rgba(var(--skin-acento-rgb), 0.35);
+  border-radius: 6px !important;
+}
+html[data-theme="arquiteta"] [data-mural="quadro"] {
+  --mural-textura:
+    var(--skin-cartao),
+    linear-gradient(to right,  rgba(var(--skin-acento-rgb), 0.08) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(to bottom, rgba(var(--skin-acento-rgb), 0.08) 1px, transparent 1px) 0 0 / 24px 24px;
+  border: 1px solid rgba(var(--skin-acento-rgb), 0.35);
+  border-radius: 2px !important;
+}
+html[data-theme="gato"] [data-mural="quadro"] {
+  /* janela em arco */
+  --mural-textura:
+    radial-gradient(1px 1px at 41px 53px, rgba(var(--skin-acento-rgb), 0.45), transparent 100%) 0 0 / 113px 131px,
+    radial-gradient(1px 1px at 17px 19px, rgba(var(--skin-acento-rgb), 0.28), transparent 100%) 0 0 / 67px 79px;
+  border: 1px solid rgba(var(--skin-acento-rgb), 0.35);
+  border-radius: 40px 40px 8px 8px !important;
+  padding-top: 24px !important;
+}
+html[data-theme="raposa"] [data-mural="quadro"] {
+  /* tabuleiro quase imperceptível */
+  --mural-textura:
+    conic-gradient(rgba(var(--skin-acento-rgb), 0.045) 25%, transparent 0 50%, rgba(var(--skin-acento-rgb), 0.045) 0 75%, transparent 0) 0 0 / 112px 112px;
+  border: 3px double rgba(var(--skin-acento-rgb), 0.45);
+  border-radius: 10px 3px 10px 3px !important;
+}
+/* !important: o FUNDO_MURAL é um estilo inline. */
+html[data-theme]:not([data-theme="classico"]) [data-mural="quadro"] {
+  background: var(--mural-textura), var(--bg-input) !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+}
+html[data-theme]:not([data-theme="classico"]) [data-mural="quadro"] > * { flex-shrink: 0; }
+/* O desenho do ambiente no rodapé do quadro. */
+html[data-theme]:not([data-theme="classico"]) [data-mural="quadro"]::after {
+  content: '';
+  position: sticky;
+  bottom: -1rem;
+  flex-shrink: 0;
+  height: 80px;
+  margin: auto -1rem -1rem;
+  background: var(--skin-acento);
+  -webkit-mask: var(--skin-cena) left bottom / auto 100% repeat-x;
+  mask: var(--skin-cena) left bottom / auto 100% repeat-x;
+  opacity: 0.24;
+  pointer-events: none;
+}
+
+/* ── Colunas: o acabamento dos cartões do ambiente ─────────────────────── */
+html[data-theme]:not([data-theme="classico"]) [data-mural="coluna"] {
+  background-color: var(--bg-card) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--skin-raio) !important;
+  box-shadow: var(--skin-sombra), 0 4px 10px rgba(0, 0, 0, 0.07) !important;
+}
+html[data-theme="arquiteta"] [data-mural="coluna"] { background-image: var(--skin-cartao) !important; }
+
+/* ── Fitas: placa, fita de desenho, selo, marcador ─────────────────────── */
+html[data-theme]:not([data-theme="classico"]) [data-mural="fita"] { filter: saturate(0.55); }
+html[data-theme="sabio"] [data-mural="fita"] {
+  rotate: 6deg;              /* anula a inclinação: placa é parafusada reta */
+  border-radius: 2px;
+  height: 0.9rem;
+  background-image:
+    radial-gradient(circle at 6px 50%,              rgba(0, 0, 0, 0.45) 0 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 6px) 50%, rgba(0, 0, 0, 0.45) 0 1.5px, transparent 2px) !important; /* a cor da fita é inline */
+}
+html[data-theme="arquiteta"] [data-mural="fita"] { border-radius: 0; box-shadow: none; }
+html[data-theme="gato"] [data-mural="fita"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  top: -0.5rem;
+  border-radius: 50%;
+}
+html[data-theme="raposa"] [data-mural="fita"] {
+  rotate: 6deg;
+  width: 0.9rem;
+  height: 1.5rem;
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+}
+/* O marcador da Raposa desce sobre a coluna: abre espaço para o título. */
+html[data-theme="raposa"] [data-mural="coluna"] > [data-mural="fita"] + div { padding-left: 3.4rem; }
+
+/* ── Miniaturas na lista de murais ─────────────────────────────────────── */
+html[data-theme]:not([data-theme="classico"]) [data-mural="mini"] { height: 3rem; }
+html[data-theme]:not([data-theme="classico"]) [data-mural="mini-coluna"] { filter: saturate(0.6); }
+html[data-theme="arquiteta"] [data-mural="mini-coluna"] { border-radius: 0; border-style: dashed; }
+html[data-theme="gato"] [data-mural="mini-coluna"] { border-radius: 999px 999px 3px 3px; }
+html[data-theme="raposa"] [data-mural="mini-coluna"] { border-radius: 8px 2px 8px 2px; }

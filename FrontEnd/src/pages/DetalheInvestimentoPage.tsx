@@ -30,10 +30,11 @@ import { useAlertasFii } from '../hooks/useAlertasFii'
 import ProtecaoPoderCompra from '../components/ui/ProtecaoPoderCompra'
 import { calcularIpcaAcumulado12m, montarEntradaProtecaoPoderCompra } from '../lib/protecaoPoderCompra'
 import { precoTetoBazin } from '../lib/precoTeto'
+import { precoMedioAposOperacoes } from '../lib/precoMedio'
 import LoadingMascote from '../components/ui/LoadingMascote'
 import TutorialTour from '../components/ui/TutorialTour'
 import { TUTORIAL_INVESTIMENTOS_DETALHE } from '../lib/tutoriaisPaginas'
-import { formatBRL, formatData, formatUSD as fmtUSD } from '../lib/utils'
+import { formatBRL, formatData, formatUSD as fmtUSD, mesLabel, hojeLocal } from '../lib/utils'
 import { yieldAnualizadoPct } from '../lib/yieldCarteira'
 import {
   TIPO_ATIVO_LABEL, TIPO_ATIVO_COR, TIPO_OPERACAO_LABEL,
@@ -57,8 +58,6 @@ import type { CategoriaFII } from '../lib/constants'
 ChartJS.register(Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement, Filler, BarElement)
 
 const MUTED = '#8b92a8'
-const MESES_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
-
 // Quanto falta subir (ou já passou) do preço atual até um valor-alvo (Preço
 // Teto ou Valor Justo), em %. Positivo = ainda tem espaço pra subir até lá
 // (potencial de valorização); negativo = o preço já ultrapassou o alvo
@@ -81,11 +80,6 @@ const QUADROS_GRAFICO: QuadroDetalheKey[] = [
   'grafico_evolucao', 'grafico_cotas', 'grafico_rent_mes', 'grafico_rent_acum',
   'grafico_dividendos_mes', 'grafico_dy_mes', 'grafico_ultimos_dividendos',
 ]
-
-function fmtMes(anoMes: string): string {
-  const [ano, m] = anoMes.split('-')
-  return `${MESES_PT[parseInt(m) - 1]}/${ano.slice(2)}`
-}
 
 
 function corValor(v: number): string {
@@ -681,6 +675,15 @@ export default function DetalheInvestimentoPage() {
     }
   }, [operacoes, posicoes])
 
+  // Coluna "PM após" do quadro "Operações recentes" (sem sentido em renda fixa).
+  const mostrarPrecoMedio = ativo?.tipo_ativo !== 'RENDA_FIXA'
+  const precoMedioApos = useMemo(() => {
+    const posIds = new Set(posicoes.map((p) => p.id))
+    return precoMedioAposOperacoes(operacoes.filter((o) => posIds.has(o.posicao_id)), hojeLocal())
+  }, [operacoes, posicoes])
+  // Reserva a largura do botão/tag à direita, pra as colunas alinharem.
+  const larguraAcaoOperacao = compras.some((o) => o.id_par_transferencia) ? 'sm:w-24' : 'sm:w-6'
+
   // Inputs do quadro "Proteção do Poder de Compra" — FONTE ÚNICA (mesma
   // função usada pelo grid de FIIs, ver montarEntradaProtecaoPoderCompra),
   // pra nunca haver dois jeitos de calcular a mesma coisa divergindo entre
@@ -1101,7 +1104,7 @@ export default function DetalheInvestimentoPage() {
                 <div className={CORPO_QUADRO}>
                 <Line
                   data={{
-                    labels: evolucao.map(([mes]) => fmtMes(mes)),
+                    labels: evolucao.map(([mes]) => mesLabel(mes)),
                     datasets: [{
                       label: 'Valor de mercado',
                       data: evolucao.map(([, v]) => v),
@@ -1134,7 +1137,7 @@ export default function DetalheInvestimentoPage() {
                 <div className={CORPO_QUADRO}>
                 <Line
                   data={{
-                    labels: evolucaoCotas.map(([mes]) => fmtMes(mes)),
+                    labels: evolucaoCotas.map(([mes]) => mesLabel(mes)),
                     datasets: [{
                       label: 'Cotas',
                       data: evolucaoCotas.map(([, v]) => v),
@@ -1181,7 +1184,7 @@ export default function DetalheInvestimentoPage() {
                 <div className={CORPO_QUADRO}>
                 <Bar
                   data={{
-                    labels: rentPorMesJanela.map(([mes]) => fmtMes(mes)),
+                    labels: rentPorMesJanela.map(([mes]) => mesLabel(mes)),
                     datasets: [{
                       label: rentComDividendos ? 'Variação + dividendos %' : 'Variação %',
                       data: rentPorMesJanela.map(([, v]) => Number(v.toFixed(2))),
@@ -1213,7 +1216,7 @@ export default function DetalheInvestimentoPage() {
                 <div className={CORPO_QUADRO}>
                 <Line
                   data={{
-                    labels: rentAcumulada.map(([mes]) => fmtMes(mes)),
+                    labels: rentAcumulada.map(([mes]) => mesLabel(mes)),
                     datasets: [{
                       label: 'Acumulado %',
                       data: rentAcumulada.map(([, v]) => Number(v.toFixed(2))),
@@ -1245,7 +1248,7 @@ export default function DetalheInvestimentoPage() {
                 <div className={CORPO_QUADRO}>
                 <Bar
                   data={{
-                    labels: divPorMes.map(([mes]) => fmtMes(mes)),
+                    labels: divPorMes.map(([mes]) => mesLabel(mes)),
                     datasets: [{
                       label: 'Dividendos',
                       data: divPorMes.map(([, v]) => v),
@@ -1273,7 +1276,7 @@ export default function DetalheInvestimentoPage() {
               <div className={CORPO_QUADRO}>
               <Bar
                 data={{
-                  labels: dyPorMes.map(([mes]) => fmtMes(mes)),
+                  labels: dyPorMes.map(([mes]) => mesLabel(mes)),
                   datasets: [{
                     label: 'DY %',
                     data: dyPorMes.map(([, v]) => Number(v.toFixed(2))),
@@ -1796,6 +1799,13 @@ export default function DetalheInvestimentoPage() {
                       </div>
                     )}
                   </div>
+                  {mostrarPrecoMedio && (
+                    <div className="flex items-center justify-end gap-2 text-[10.5px] uppercase tracking-wide" style={{ color: MUTED }}>
+                      <span className="hidden sm:block w-[88px] text-right" title="Preço médio do ativo logo após a operação">PM após</span>
+                      <span className="sm:w-[96px] text-right">Total</span>
+                      <span className={larguraAcaoOperacao} />
+                    </div>
+                  )}
                   {comprasPaginadas.map((o) => {
                     // Entrada (compra/aplicação) em verde, saída (venda/resgate) em
                     // vermelho — mesmo par de cores usado no resto da página.
@@ -1813,9 +1823,15 @@ export default function DetalheInvestimentoPage() {
                           </span>
                         </p>
                         <span className="flex items-center gap-2 shrink-0">
-                          <span className="font-semibold" style={{ color: corOperacao }}>
+                          {mostrarPrecoMedio && (
+                            <span className="hidden sm:block w-[88px] text-right text-white/80">
+                              {precoMedioApos.get(o.id) != null ? fmtNativo(precoMedioApos.get(o.id)!) : '—'}
+                            </span>
+                          )}
+                          <span className="sm:w-[96px] text-right font-semibold" style={{ color: corOperacao }}>
                             {saida ? '-' : '+'}{fmtNativo(o.valor_total)}
                           </span>
+                          <span className={`${larguraAcaoOperacao} flex justify-end`}>
                           {/* Perna de uma transferência de ativo (ex.: troca de ticker):
                               não pode ser editada isolada — o backend rejeita com 409
                               ("exclua a transferência e refaça"), e sem este guard o
@@ -1838,7 +1854,7 @@ export default function DetalheInvestimentoPage() {
                                 TRANSFERÊNCIA
                               </span>
                             )
-                          ) : podeEscrever && o.data_operacao <= new Date().toISOString().split('T')[0] && (
+                          ) : podeEscrever && o.data_operacao <= hojeLocal() && (
                             <button onClick={() => { setEditarOperacaoId(o.id); setGerenciar(true) }}
                               title="Editar operação" aria-label="Editar operação"
                               className="w-6 h-6 rounded-md border border-white/10 flex items-center justify-center hover:border-white/25"
@@ -1846,6 +1862,7 @@ export default function DetalheInvestimentoPage() {
                               <Pencil size={12} />
                             </button>
                           )}
+                          </span>
                         </span>
                       </div>
                     )

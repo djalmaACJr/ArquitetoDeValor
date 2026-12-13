@@ -21,11 +21,11 @@ import { formatBRL, hojeLocal } from '../lib/utils'
 import { diasDeMeses, aliquotaIR, pctCdiTributadoEquivalente, mesesParaAnosMeses, diasParaAnosMeses } from '../lib/irRendaFixa'
 import { PRODUTOS_PADRAO, converterPrazo, type BaseRendimento, type ProdutoId, type UnidadePrazo } from '../lib/simuladorRendaFixa'
 import { TUTORIAL_INVESTIMENTOS_SIMULADOR } from '../lib/tutoriaisPaginas'
+import { MUTED, VERDE, num, pct } from '../lib/formatCalculadora'
+import { Card, Destaque } from '../components/ui/CardsCalculadora'
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Tooltip, Legend)
 
-const MUTED = '#8b92a8'
-const VERDE = '#00c896'
 const CORES = ['#00c896', '#4da6ff', '#f0b429', '#a78bfa', '#f87171']
 
 const UNIDADE_TAXA: Record<BaseRendimento, string> = {
@@ -43,23 +43,6 @@ function dataEm(inicio: string, mes: number, dias: number): string {
     alvo = new Date(y, m - 1, d + dias)
   }
   return `${String(alvo.getDate()).padStart(2, '0')}/${String(alvo.getMonth() + 1).padStart(2, '0')}/${alvo.getFullYear()}`
-}
-
-const num = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) ? n : 0 }
-const pct = (v: number) => `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
-
-function Card({ children, className = '', ...rest }: { children: React.ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={`rounded-xl border border-white/10 bg-[#1a1f2e] p-4 ${className}`} {...rest}>{children}</div>
-}
-
-function Destaque({ titulo, valor, cor = '#e8eaf0', sub }: { titulo: string; valor: string; cor?: string; sub?: string }) {
-  return (
-    <div className="rounded-lg bg-[#252d42] px-3 py-2.5">
-      <p className="text-[12px] uppercase tracking-wide" style={{ color: MUTED }}>{titulo}</p>
-      <p className="text-[20px] font-bold" style={{ color: cor }}>{valor}</p>
-      {sub && <p className="text-[12px]" style={{ color: MUTED }}>{sub}</p>}
-    </div>
-  )
 }
 
 export default function SimuladorRendaFixaPage() {

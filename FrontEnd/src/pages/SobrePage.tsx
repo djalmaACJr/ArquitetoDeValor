@@ -30,6 +30,18 @@ const DATA_INICIO_PROJETO = '2026-04-05'
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '12.1',
+    data:   '2026-12-13',
+    titulo: 'Correções de segurança e ajustes nos Murais',
+    icone:  <ShieldCheck size={16} />,
+    itens: [
+      { t: '🔒 Segurança reforçada', d: 'corrigimos falhas de permissão no banco e no compartilhamento. Quem recebeu só Investimentos agora vê apenas os lançamentos ligados a investimentos, não o extrato inteiro da conta.' },
+      { t: '🧱 Organize do seu jeito', d: 'arraste as colunas dentro de um mural e os cards na página Murais, inclusive a Agenda. Na página do ativo, o quadro de notas também pode ser movido.' },
+      { t: '🗒️ Notas mais fáceis', d: 'o painel de notas soltas continua aberto ao trocar de tela, a calculadora entende valores com vírgula, e o botão do objetivo na nota leva direto até ele.' },
+      { t: '🔑 Troca de senha', d: 'o navegador deixa de perguntar de qual conta é a senha ao atualizá-la.' },
+    ],
+  },
+  {
     versao: '12.0',
     data:   '2026-12-12',
     titulo: 'Murais de notas, notas soltas e novo menu lateral',
@@ -654,13 +666,14 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (12.1.0) */}
+        {/* Detalhe das novidades desta versão (13.0.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🔒 Segurança reforçada', d: 'corrigimos falhas de permissão no banco e no compartilhamento. Quem recebeu só Investimentos agora vê apenas os lançamentos ligados a investimentos, não o extrato inteiro da conta.' },
-            { t: '🧱 Organize do seu jeito', d: 'arraste as colunas dentro de um mural e os cards na página Murais, inclusive a Agenda. Na página do ativo, o quadro de notas também pode ser movido.' },
-            { t: '🗒️ Notas mais fáceis', d: 'o painel de notas soltas continua aberto ao trocar de tela, a calculadora entende valores com vírgula, e o botão do objetivo na nota leva direto até ele.' },
-            { t: '🔑 Troca de senha', d: 'o navegador deixa de perguntar de qual conta é a senha ao atualizá-la.' },
+            { t: '🎨 Um ambiente para cada mentor', d: 'no tema de cada mentor mudam as cores, a letra, o fundo, o menu, os cartões e os murais — biblioteca, prancheta de projeto, torre e mesa de estratégia. O Clássico continua igual.' },
+            { t: '📱 Mais espaço no celular', d: 'no Extrato, a pesquisa agora fica dentro de “Filtros”; em Destaques, os filtros também se recolhem.' },
+            { t: '📊 Preço médio a cada operação', d: 'a página do ativo mostra o preço médio logo após cada compra ou venda (em telas largas), e o quadro de posições com lucro considera só o que ainda está em carteira.' },
+            { t: '⚡ Abre mais rápido', d: 'o app baixa cerca de um terço a menos para abrir, e salvar uma operação de investimento atualiza as telas mais depressa.' },
+            { t: '🧭 Ajustes', d: 'o menu recolhido respeita o estilo escolhido e a conta compartilhada não mistura lançamentos ao recarregar o app.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

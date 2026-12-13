@@ -340,7 +340,7 @@ export const TUTORIAL_EXTRATO: PassoTutorial[] = [
   },
   {
     titulo: 'Pesquisa',
-    texto: 'Busca por descrição, categoria ou conta em tempo real. Com texto ou filtros ativos, escolha o escopo: só este mês, meses anteriores ou próximos — a busca varre automaticamente vários meses.',
+    texto: 'Busca por descrição, categoria ou conta em tempo real. Com texto ou filtros ativos, escolha o escopo: só este mês, meses anteriores ou próximos — a busca varre automaticamente vários meses. No celular, a pesquisa aparece ao tocar em Filtros.',
     seletor: '[data-tutorial="extrato-pesquisa"]',
   },
   {
@@ -787,7 +787,7 @@ export const TUTORIAL_INVESTIMENTOS_DETALHE: PassoTutorial[] = [
   },
   {
     titulo: 'Operações recentes',
-    texto: 'Totais por tipo de operação no período selecionado, seguidos da lista das últimas movimentações registradas.',
+    texto: 'Totais por tipo de operação no período selecionado, seguidos da lista das últimas movimentações registradas. Em telas largas, a coluna "PM após" mostra o preço médio logo depois de cada uma.',
     seletor: '[data-tutorial="detalhe-operacoes"]',
     posicao: 'acima',
   },

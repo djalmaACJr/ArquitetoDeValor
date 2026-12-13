@@ -17,7 +17,7 @@
 //
 // O texto do PDF é conteúdo NÃO confiável (prompt injection): a IA só devolve um JSON de
 // texto que é gravado e exibido — nunca decide nem executa nada.
-import { json, erro, dbAdmin } from "../_shared/utils.ts";
+import { json, erro, dbAdmin, ehUuid } from "../_shared/utils.ts";
 import { logError, logRequest } from "../_shared/logger.ts";
 import { chamarProvedorIA, lerConfigIAAtiva, ErroIA, type ConfigIAAtiva } from "../_shared/ia.ts";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.3.0";
@@ -301,7 +301,6 @@ export async function rotaAssembleiasFii(c: Db, req: Request, m: string, userId:
   const url = new URL(req.url);
   const partes = url.pathname.split("/").filter(Boolean);
   const sub = partes[partes.indexOf("assembleias-fii") + 1] ?? "";
-  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   if (m === "GET" && sub === "") {
     const ativoId = url.searchParams.get("ativo_id");
@@ -321,7 +320,7 @@ export async function rotaAssembleiasFii(c: Db, req: Request, m: string, userId:
   if (m === "POST" && sub === "analisar") {
     const body = await req.json().catch(() => ({}));
     logRequest("POST", "/investimentos/assembleias-fii/analisar", body);
-    if (!body.ativo_id || !UUID.test(String(body.ativo_id))) return erro("ativo_id obrigatório");
+    if (!body.ativo_id || !ehUuid(String(body.ativo_id))) return erro("ativo_id obrigatório");
     const { data: ativo } = await c.from("inv_ativos").select("id, user_id, ticker, nome, tipo_ativo")
       .eq("id", String(body.ativo_id)).eq("user_id", userId).maybeSingle();
     if (!ativo) return erro("Ativo não encontrado", 404);
@@ -343,7 +342,7 @@ export async function rotaAssembleiasFii(c: Db, req: Request, m: string, userId:
     return json({ dados: { analisadas } }, 201);
   }
 
-  if (m === "PUT" && UUID.test(sub)) {
+  if (m === "PUT" && ehUuid(sub)) {
     const body = await req.json().catch(() => ({}));
     const { data, error } = await c.from("inv_analises_assembleia")
       .update({ visto_em: body.visto === false ? null : new Date().toISOString() })
@@ -353,7 +352,7 @@ export async function rotaAssembleiasFii(c: Db, req: Request, m: string, userId:
     return json({ dados: data });
   }
 
-  if (m === "DELETE" && UUID.test(sub)) {
+  if (m === "DELETE" && ehUuid(sub)) {
     const { error } = await c.from("inv_analises_assembleia").delete().eq("id", sub).eq("user_id", userId);
     if (error) return erro(error.message);
     return json({ mensagem: "Análise excluída" });

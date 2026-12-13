@@ -149,7 +149,7 @@ export default function MuralAgendaPage() {
 
       <Toast msg={toast} />
 
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-2xl p-4" style={FUNDO_MURAL}>
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-2xl p-4" style={FUNDO_MURAL} data-mural="quadro">
         <div className="flex flex-wrap items-start gap-4 pb-2">
           {COLUNAS.map(col => (
             <AgendaColuna key={col.id} nome={col.nome} cor={col.cor} total={porColuna[col.id].length} carregando={loading}>

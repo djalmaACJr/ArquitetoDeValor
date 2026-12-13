@@ -57,7 +57,7 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
 
     // PUT /faturas/:id/itens/:itemId (decisão do item)
     if (m === "PUT"    &&  id && acao === "itens") {
-      const itemId = extrairItemId(req);
+      const itemId = extrairId(req, "itens");
       if (!itemId) return erro("itemId inválido", 400);
       return await editarItem(c, id, itemId, await req.json(), userId);
     }
@@ -93,17 +93,6 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
     return erro("Erro interno", 500);
   }
 }));
-
-
-// ── Helpers de path ────────────────────────────────────────────
-function extrairItemId(req: Request): string | null {
-  const partes = new URL(req.url).pathname.split("/").filter(Boolean);
-  const idx = partes.indexOf("itens");
-  if (idx === -1 || idx + 1 >= partes.length) return null;
-  const candidato = partes[idx + 1];
-  const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  return UUID_REGEX.test(candidato) ? candidato : null;
-}
 
 
 // ── Listagem ───────────────────────────────────────────────────

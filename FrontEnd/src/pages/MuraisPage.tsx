@@ -19,11 +19,11 @@ const CORES_MINI = ['#fef08a', '#86efac', '#93c5fd', '#fca5a5', '#fdba74', '#d8b
 function MiniMural({ id }: { id: string }) {
   const h = hashId(id)
   return (
-    <div className="flex items-end gap-1 h-9 mb-3">
+    <div data-mural="mini" className="flex items-end gap-1 h-9 mb-3">
       {[0, 1, 2].map(c => {
         const notas = 1 + ((h >> (c * 4)) % 2)
         return (
-          <div key={c} className="flex-1 h-full rounded-md border border-white/5 bg-white/[0.04] flex flex-col items-center justify-end gap-[3px] p-[3px]">
+          <div key={c} data-mural="mini-coluna" className="flex-1 h-full rounded-md border border-white/5 bg-white/[0.04] flex flex-col items-center justify-end gap-[3px] p-[3px]">
             {Array.from({ length: notas }, (_, n) => (
               <div key={n} className="w-full rounded-[2px] flex-shrink-0"
                 style={{
@@ -44,9 +44,9 @@ function MiniMural({ id }: { id: string }) {
 function MiniMuralAgenda() {
   const cores = ['#fca5a5', '#fdba74', '#93c5fd', '#86efac']
   return (
-    <div className="flex items-end gap-1 h-9 mb-3">
+    <div data-mural="mini" className="flex items-end gap-1 h-9 mb-3">
       {cores.map((cor, i) => (
-        <div key={i} className="flex-1 h-full rounded-md border border-white/5 bg-white/[0.04] flex items-end justify-center p-[3px]">
+        <div key={i} data-mural="mini-coluna" className="flex-1 h-full rounded-md border border-white/5 bg-white/[0.04] flex items-end justify-center p-[3px]">
           <div className="w-full rounded-[2px]" style={{ height: i % 2 === 0 ? 9 : 15, background: cor }} />
         </div>
       ))}
@@ -128,7 +128,7 @@ export default function MuraisPage() {
             <div key={chave} {...arrasteCard(chave)} onClick={() => navigate('/murais/agenda')}
               className={`group relative cursor-pointer rounded-xl border border-white/10 bg-white/[0.03] p-4
                 hover:border-white/25 hover:-translate-y-0.5 transition-all ${dropTargetOutlineClass(chave)}`}>
-              <div className="absolute -top-1.5 left-6 w-10 h-4 rounded-sm shadow-sm -rotate-6 pointer-events-none"
+              <div data-mural="fita" className="absolute -top-1.5 left-6 w-10 h-4 rounded-sm shadow-sm -rotate-6 pointer-events-none"
                 style={{ background: 'rgba(240,180,41,0.55)' }} />
               <MiniMuralAgenda />
               <div className="flex items-start justify-between gap-2">
@@ -154,7 +154,7 @@ export default function MuraisPage() {
               className={`group relative cursor-pointer rounded-xl border border-white/10 bg-white/[0.03] p-4
                 hover:border-white/25 hover:-translate-y-0.5 transition-all ${dropTargetOutlineClass(m.id)}`}>
               {/* Fita adesiva — mesmo acento visual do board, aqui só decorativo */}
-              <div className="absolute -top-1.5 left-6 w-10 h-4 rounded-sm shadow-sm -rotate-6 pointer-events-none"
+              <div data-mural="fita" className="absolute -top-1.5 left-6 w-10 h-4 rounded-sm shadow-sm -rotate-6 pointer-events-none"
                 style={{ background: 'rgba(232,220,180,0.7)' }} />
               <MiniMural id={m.id} />
               <div className="flex items-start justify-between gap-2">

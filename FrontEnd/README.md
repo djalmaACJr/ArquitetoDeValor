@@ -185,7 +185,7 @@ Inventário completo em [`CLAUDE.md`](../CLAUDE.md) › "📁 Estrutura relevant
 - Upload de PDF (Nubank/C6/Inter/Itaú/MercadoPago/genérico) → parse → sessão de revisão com matching automático → confirmação em massa
 
 ### Mascotes + IA
-- Onboarding escolhendo mascote/apelido/tema; chat com IA (múltiplos provedores) com contexto opcional da página; tutorial guiado por página
+- Onboarding escolhendo mascote/apelido/tema; chat com IA (múltiplos provedores) com contexto opcional da página; tutorial guiado por página; cada mentor tem uma skin própria (`src/styles/skins.css`)
 
 > Detalhe completo de todos os módulos acima em [`CLAUDE.md`](../CLAUDE.md) e [`BUSINESS_RULES.md`](../BUSINESS_RULES.md).
 
