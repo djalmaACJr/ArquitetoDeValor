@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Calculator, Delete } from 'lucide-react'
 import { useBotaoArrastavel } from '../../hooks/useBotaoArrastavel'
 import { usePainelFlutuante } from '../../hooks/usePainelFlutuante'
+import { paraExpressao } from '../../lib/expressaoNota'
 
 function avaliar(expr: string): number | null {
   const sanitizada = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/[^0-9+\-*/.() ]/g, '')
@@ -13,15 +14,6 @@ function avaliar(expr: string): number | null {
   } catch {
     return null
   }
-}
-
-// Texto selecionado numa nota só vira expressão se parecer uma conta (ao
-// menos um dígito, e só dígitos/operadores/parênteses) — selecionar uma
-// palavra qualquer não deve abrir a calculadora com ela dentro.
-function paraExpressao(texto: string): string | null {
-  const antesDoIgual = texto.split('=')[0].trim()
-  if (!/\d/.test(antesDoIgual) || !/^[\d\s.,+\-*/×÷()]+$/.test(antesDoIgual)) return null
-  return antesDoIgual.replace(/,/g, '.')
 }
 
 function formatar(n: number): string {
@@ -54,11 +46,6 @@ interface Props {
   temNotaAtiva: boolean
   /** Move o cálculo + resultado pra nota em edição. */
   onEnviarParaNota: (texto: string) => void
-  /** Chave de posição no localStorage — widgets diferentes (board de Murais,
-      painel de notas rápidas) não devem compartilhar a mesma posição
-      arrastada, senão um arrasto feito num deles nasce fora da área visível
-      no outro. Default mantém o comportamento já em uso no board. */
-  chavePosicao?: string
   /** true no painel de notas rápidas: em vez do botão redondo arrastável que
       flutua livre pela tela inteira (comportamento no board de Murais), o
       botão aqui é pequeno e fica no fluxo normal do layout — pensado pra ser
@@ -72,7 +59,7 @@ interface Props {
 // post-it/nota. "(" e ")" entram na própria expressão da calculadora (não no
 // texto da nota diretamente) — só o botão de enviar leva o resultado pra
 // nota, e só a seleção de texto numa nota alimenta a calculadora de volta.
-export default function CalculadoraFlutuante({ expressaoRecebida, temNotaAtiva, onEnviarParaNota, chavePosicao = 'arqvalor:murais-calc-posicao', embutido = false }: Props) {
+export default function CalculadoraFlutuante({ expressaoRecebida, temNotaAtiva, onEnviarParaNota, embutido = false }: Props) {
   const [aberto, setAberto] = useState(false)
   const [expr, setExpr] = useState('')
   // Posição de inserção dentro de `expr` — tudo que edita a expressão (botão,
@@ -81,7 +68,7 @@ export default function CalculadoraFlutuante({ expressaoRecebida, temNotaAtiva, 
   const [cursor, setCursor] = useState(0)
   const [resultado, setResultado] = useState<number | null>(null)
   const [acabouIgual, setAcabouIgual] = useState(false)
-  const arraste = useBotaoArrastavel(chavePosicao, 48)
+  const arraste = useBotaoArrastavel('arqvalor:murais-calc-posicao', 48)
   // A nota continua com o foco de verdade enquanto a calculadora é usada (de
   // propósito — nenhum clique aqui tira o foco, senão a edição da nota
   // fecharia/salvaria no meio do uso). Isso cria uma ambiguidade: o teclado
@@ -203,14 +190,17 @@ export default function CalculadoraFlutuante({ expressaoRecebida, temNotaAtiva, 
         case 'Escape': e.preventDefault(); setAberto(false); return
       }
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    // Captura: roda antes do painel que hospeda a calculadora, para o
+    // preventDefault do Escape chegar até ele.
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aberto, acabouIgual, resultado, expr, cursor])
 
   function enviar() {
     const r = resultado ?? avaliar(expr)
-    const texto = expr && r !== null ? `${expr} = ${formatar(r)}` : expr
+    const conta = expr.replace(/\./g, ',')
+    const texto = expr && r !== null ? `${conta} = ${formatar(r)}` : conta
     if (!texto) return
     onEnviarParaNota(texto)
     pressClear()

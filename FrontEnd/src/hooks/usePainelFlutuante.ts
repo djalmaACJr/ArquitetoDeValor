@@ -9,14 +9,14 @@
 // `document.activeElement` sozinho incapaz de dizer se o teclado físico
 // deveria ir para o widget ou para o campo que continua focado.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import type { AncoraPainel } from '../lib/notasPainel'
 
 export interface PainelFlutuante {
   botaoRef: RefObject<HTMLButtonElement | null>
   painelRef: RefObject<HTMLDivElement | null>
-  posPainel: { left: number; top: number } | null
   /** true quando o último mousedown aconteceu dentro do botão ou do painel. */
   temControleRef: RefObject<boolean>
-  /** `posPainel` já resolvido num style, com fallback oculto antes da 1ª medição. */
+  /** Posição do painel já num style, oculto até a 1ª medição. */
   estiloPainel: CSSProperties
 }
 
@@ -25,7 +25,9 @@ export function usePainelFlutuante(
   /** Elemento a usar como referência de posição no lugar do próprio
       `botaoRef` — para um painel aberto por um controle externo (ex.: item
       de um menu) que não é, ele mesmo, o botão flutuante do widget. */
-  ancoraExterna?: RefObject<HTMLElement | null>,
+  ancoraExterna?: RefObject<AncoraPainel | null>,
+  /** Se informado, o painel fecha com clique fora ou Escape. */
+  onFechar?: () => void,
 ): PainelFlutuante {
   const botaoRef  = useRef<HTMLButtonElement>(null)
   const painelRef = useRef<HTMLDivElement>(null)
@@ -43,6 +45,29 @@ export function usePainelFlutuante(
     return () => window.removeEventListener('mousedown', aoClicar, true)
   }, [ancoraExterna])
 
+  useEffect(() => {
+    if (!aberto || !onFechar) return
+    const fechar = onFechar
+    function aoClicarFora(e: MouseEvent) {
+      const alvo = e.target as Node
+      if (painelRef.current?.contains(alvo) || botaoRef.current?.contains(alvo) || ancoraExterna?.current?.contains(alvo)) return
+      // A calculadora embutida desenha o teclado num portal próprio, fora do painel.
+      if (alvo instanceof Element && alvo.closest('[data-calc-widget]')) return
+      // Salva o que estiver sendo editado no painel: desmontar não dispara onBlur.
+      const foco = document.activeElement
+      if (foco instanceof HTMLElement && painelRef.current?.contains(foco)) foco.blur()
+      fechar()
+    }
+    // Escape já tratado (cancelar edição, fechar a calculadora) não fecha o painel.
+    function aoTeclar(e: KeyboardEvent) { if (e.key === 'Escape' && !e.defaultPrevented) fechar() }
+    window.addEventListener('mousedown', aoClicarFora, true)
+    window.addEventListener('keydown', aoTeclar)
+    return () => {
+      window.removeEventListener('mousedown', aoClicarFora, true)
+      window.removeEventListener('keydown', aoTeclar)
+    }
+  }, [aberto, ancoraExterna, onFechar])
+
   // `useLayoutEffect` corrige a posição antes do navegador pintar o quadro,
   // então não dá pra ver o painel "nascer" no lugar errado e só depois mudar.
   // Ao fechar, não zera `posPainel` (evitaria setState incondicional no topo
@@ -53,24 +78,39 @@ export function usePainelFlutuante(
     const btn = ancoraExterna?.current ?? botaoRef.current
     const painel = painelRef.current
     if (!btn || !painel) return
-    const b = btn.getBoundingClientRect()
-    const p = painel.getBoundingClientRect()
-    const margem = 8
-    const top = window.innerHeight - b.bottom >= p.height + margem
-      ? b.bottom + 8
-      : b.top - p.height - 8
-    const left = window.innerWidth - b.right >= p.width
-      ? b.left
-      : b.right - p.width
-    setPosPainel({
-      left: Math.min(Math.max(left, margem), window.innerWidth - p.width - margem),
-      top: Math.min(Math.max(top, margem), window.innerHeight - p.height - margem),
-    })
+    const posicionar = () => {
+      const b = btn.getBoundingClientRect()
+      const p = painel.getBoundingClientRect()
+      const margem = 8
+      const top = window.innerHeight - b.bottom >= p.height + margem
+        ? b.bottom + 8
+        : b.top - p.height - 8
+      const left = window.innerWidth - b.right >= p.width
+        ? b.left
+        : b.right - p.width
+      setPosPainel({
+        left: Math.min(Math.max(left, margem), window.innerWidth - p.width - margem),
+        top: Math.min(Math.max(top, margem), window.innerHeight - p.height - margem),
+      })
+    }
+    posicionar()
+    // O painel cresce depois de aberto (ex.: notas chegando da API). Só até a
+    // primeira interação: daí em diante, mexer nele de lugar atrapalharia.
+    const observador = new ResizeObserver(posicionar)
+    observador.observe(painel)
+    const parar = () => observador.disconnect()
+    window.addEventListener('pointerdown', parar, true)
+    window.addEventListener('keydown', parar, true)
+    return () => {
+      parar()
+      window.removeEventListener('pointerdown', parar, true)
+      window.removeEventListener('keydown', parar, true)
+    }
   }, [aberto, ancoraExterna])
 
   const estiloPainel: CSSProperties = posPainel
     ? { position: 'fixed', left: posPainel.left, top: posPainel.top }
     : { position: 'fixed', left: 0, top: 0, visibility: 'hidden' }
 
-  return { botaoRef, painelRef, posPainel, temControleRef, estiloPainel }
+  return { botaoRef, painelRef, temControleRef, estiloPainel }
 }

@@ -204,6 +204,30 @@ async function excluirMural(c: Db, id: string, userId: string) {
   return json({ mensagem: "Mural excluído com sucesso" });
 }
 
+// Insere no fim da lista (coluna no mural, nota na coluna). MAX(ordem)+1 pode
+// colidir com outra criação simultânea (UNIQUE pai+ordem) — nesse caso (23505)
+// relê o máximo e tenta de novo.
+async function inserirNoFim(
+  c: Db,
+  tabela: "murais_colunas" | "murais_notas",
+  campoPai: "mural_id" | "coluna_id",
+  paiId: string,
+  linha: Record<string, unknown>,
+) {
+  let data: Record<string, unknown> | null = null;
+  let error: { code?: string; message: string } | null = null;
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    const { data: ultima } = await c
+      .from(tabela).select("ordem").eq(campoPai, paiId)
+      .order("ordem", { ascending: false }).limit(1).maybeSingle();
+    const ordem = ((ultima as { ordem: number } | null)?.ordem ?? -1) + 1;
+
+    ({ data, error } = await c.from(tabela).insert({ ...linha, [campoPai]: paiId, ordem }).select().single());
+    if (error?.code !== "23505") break;
+  }
+  return { data, error };
+}
+
 // ── POST /murais/:id/colunas ──────────────────────────────────
 
 async function criarColuna(c: Db, muralId: string, body: Record<string, unknown>, userId: string) {
@@ -218,25 +242,11 @@ async function criarColuna(c: Db, muralId: string, body: Record<string, unknown>
   const corErr = validarCor(body.cor);
   if (corErr) return corErr;
 
-  // MAX(ordem)+1 pode colidir com outra criação simultânea (UNIQUE
-  // mural_id+ordem) — nesse caso (23505) relê o máximo e tenta de novo.
-  let data: Record<string, unknown> | null = null;
-  let error: { code?: string; message: string } | null = null;
-  for (let tentativa = 0; tentativa < 3; tentativa++) {
-    const { data: ultima } = await c
-      .from("murais_colunas").select("ordem").eq("mural_id", muralId)
-      .order("ordem", { ascending: false }).limit(1).maybeSingle();
-    const ordem = ((ultima as { ordem: number } | null)?.ordem ?? -1) + 1;
-
-    ({ data, error } = await c.from("murais_colunas").insert({
-      user_id:  userId,
-      mural_id: muralId,
-      nome,
-      cor:      body.cor ?? null,
-      ordem,
-    }).select().single());
-    if (error?.code !== "23505") break;
-  }
+  const { data, error } = await inserirNoFim(c, "murais_colunas", "mural_id", muralId, {
+    user_id: userId,
+    nome,
+    cor:     body.cor ?? null,
+  });
 
   if (error || !data) { logError("Criar coluna", error); return erro(error?.message ?? "Erro ao criar coluna"); }
 
@@ -376,32 +386,18 @@ async function criarNota(c: Db, colunaId: string, body: Record<string, unknown>,
   const erroVinculos = await validarPosseVinculos(c, userId, body);
   if (erroVinculos) return erroVinculos;
 
-  // MAX(ordem)+1 pode colidir com outra criação simultânea (UNIQUE
-  // coluna_id+ordem) — nesse caso (23505) relê o máximo e tenta de novo.
-  let data: Record<string, unknown> | null = null;
-  let error: { code?: string; message: string } | null = null;
-  for (let tentativa = 0; tentativa < 3; tentativa++) {
-    const { data: ultima } = await c
-      .from("murais_notas").select("ordem").eq("coluna_id", colunaId)
-      .order("ordem", { ascending: false }).limit(1).maybeSingle();
-    const ordem = ((ultima as { ordem: number } | null)?.ordem ?? -1) + 1;
-
-    ({ data, error } = await c.from("murais_notas").insert({
-      user_id:      userId,
-      coluna_id:    colunaId,
-      texto,
-      cor:          body.cor ?? "#fef08a",
-      prazo:        body.prazo ?? null,
-      ordem,
-      transacao_id: body.transacao_id ?? null,
-      objetivo_id:  body.objetivo_id ?? null,
-      ativo_id:     body.ativo_id ?? null,
-      relatorio_id: body.relatorio_id ?? null,
-      largura:      body.largura ?? null,
-      altura:       body.altura ?? null,
-    }).select().single());
-    if (error?.code !== "23505") break;
-  }
+  const { data, error } = await inserirNoFim(c, "murais_notas", "coluna_id", colunaId, {
+    user_id:      userId,
+    texto,
+    cor:          body.cor ?? "#fef08a",
+    prazo:        body.prazo ?? null,
+    transacao_id: body.transacao_id ?? null,
+    objetivo_id:  body.objetivo_id ?? null,
+    ativo_id:     body.ativo_id ?? null,
+    relatorio_id: body.relatorio_id ?? null,
+    largura:      body.largura ?? null,
+    altura:       body.altura ?? null,
+  });
 
   if (error || !data) { logError("Criar nota", error); return erro(error?.message ?? "Erro ao criar nota"); }
 

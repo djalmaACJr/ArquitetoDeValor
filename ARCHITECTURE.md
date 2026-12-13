@@ -459,7 +459,7 @@ Nunca reescreve a policy de dono existente (Postgres faz `OR` entre permissivas 
 |---|---|---|
 | `contas` | SELECT | `fn_agregado_tem_acesso(user_id, 'EXTRATO', id) OR ..., 'INVESTIMENTOS', id) OR ..., 'OBJETIVOS', id)` |
 | `categorias` | SELECT | `fn_agregado_tem_acesso(user_id, 'EXTRATO') OR ..., 'OBJETIVOS')` — sem escopo de conta (categoria não é por conta) |
-| `transacoes` | SELECT / INSERT / UPDATE / DELETE | `fn_agregado_tem_acesso(user_id, 'EXTRATO', conta_id, <escrita só em I/U/D>)`; INSERT também exige `criado_por = auth.uid()` |
+| `transacoes` | SELECT / INSERT / UPDATE / DELETE | `fn_agregado_tem_acesso(user_id, 'EXTRATO', conta_id, <escrita só em I/U/D>)`, ou o mesmo com `'INVESTIMENTOS'` para linhas ligadas a provento/operação do dono (`fn_transacao_de_investimento`) ou criadas pelo próprio agregado; INSERT aceita os dois módulos e exige `criado_por = auth.uid()` |
 | `objetivos` / `objetivos_progresso` | SELECT (+ I/U/D onde aplicável) | `fn_agregado_pode_ver_objetivo(user_id, tipo, conta_id, contas_sonho, contas_projeto, <escrita>)` |
 | `inv_posicoes`, `inv_operacoes`, `inv_dividendos`, `inv_historico_mensal` | SELECT (+ I/U/D) | `fn_agregado_tem_acesso(user_id, 'INVESTIMENTOS', conta_id, <escrita>)` |
 | `inv_ativos`, `inv_questionarios`, `inv_avaliacoes` | SELECT (+ I/U onde aplicável) | Via `EXISTS` join em `inv_posicoes` (ativo não tem `conta_id` próprio — `fn_agregado_pode_ver_ativo`) |
@@ -496,6 +496,10 @@ Convite a um e-mail **sem cadastro** carrega o token em `raw_user_meta_data` do 
 - Avisos de login (`AppLayout`, canto inferior direito; no celular os de dono são enxutos — 2 linhas, sem rodapé — pra não cobrir/interceptar toques): `AvisoConviteRecebido` (convidado: Aceitar/Recusar), `AvisoAgregadoAceitou` e `AvisoAgregadoSaiu` (dono; "visto até" em `localStorage` por uid, janela inicial de 7 dias — sem coluna no banco, vale por navegador), `AvisoRevogacaoAgregado` (agregado; ignora saídas voluntárias; "visto até" em `usuarios.agregados_avisos_vistos_em`).
 - `CompartilhamentoPage`: agregados agrupados por status em quadros recolhíveis (Ativos/Aguardando aceite abertos, Revogados/saíram e Recusados recolhidos), contador, nome (não e-mail), datas de convite/aceite/revogação; ao enviar um convite o cartão abre já nas permissões (permissões podem ser definidas antes do aceite — valem só com `status = 'ACEITO'`); "Adicionar todos" nas contas; "Deixar de acessar" em "Espaços que tenho acesso".
 - `components/ui/ConvidarAgregadoForm.tsx`: formulário de convite compartilhado entre `CompartilhamentoPage` e o quadro "Convidar um agregado" do Perfil (ao lado de "Convidar amigos", com link "Definir permissões").
+
+#### Correções de segurança (v12.1)
+
+`20261213000001`: remove `vw_resumo_mensal`/`vw_despesas_por_categoria` (ignoravam a RLS); `trg_usuarios_proteger`; `trg_user_id_imutavel`; restringe `pol_transacoes_agregado_*`; DELETE de `inv_ativos` por agregado só com todas as contas do ativo liberadas (`fn_agregado_ativo_todo_liberado`); limpa o nome do emissor nos resumos CVM. `20261213000002`: `trg_inv_dividendos_vinculo`/`trg_inv_operacoes_vinculo` e `fn_atualizar_progresso_objetivo` passa a `SECURITY DEFINER` (o progresso da meta não depende do que quem salva enxerga). `20261213000003`: remove um índice duplicado.
 
 #### Migrations de agregados
 `20260930000001` fundação · `20261001000001..4` Fase 1 (leitura do Extrato, `fn_saldo_total_antes_de`, nome do dono, aceitar por id) · `20261002000001..5` Fase 2 (escrita no Extrato, nome entre dono/agregado — **policy removida depois**, permissões nos vínculos, transferência all-or-nothing) · `20261003000001..2` Fase 3 (Objetivos) · `20261004000001..3` Fase 4 (Investimentos) · `20261005000001` fix `fn_excluir_dados_usuario` · `20261006000001..7` Fase 5 (throttling, expurgo, aviso de revogação, cooldown, saldo-base do mês, OBJETIVO/CRESCIMENTO nunca visíveis) · `20261006000009` saldos respeitam o escopo de conta · `20261006000010` saldo sem timeout (`DEFINER` + CTE) · `20261006000011` `fn_nomes_dos_meus_agregados` · `20261006000012` sair por conta própria · `20261006000013` fecha o vazamento de `usuarios`.
@@ -723,8 +727,6 @@ trg_atualizar_progresso_objetivo      BEFORE I/U     objetivos
 |---|---|
 | `vw_saldo_contas` | Lista de contas + `movimentacao` + `saldo_atual` + `cartoes_virtuais` + `ultima_movimentacao` (consumido por `GET /contas`). Recriada diversas vezes: `limite_credito` (`20260522000001`), `cartoes_virtuais` (`20260525000002`), cartão ignora transações `PROJECAO` no saldo (`20260526000001`), filtro `data <= CURRENT_DATE` (`20260602000001`), coluna `ultima_movimentacao` (`20260625000001`) |
 | `vw_transacoes_com_saldo` | Transações + nomes/ícones de categoria/conta + `saldo_acumulado` (window function por conta) — usada quando `GET /transacoes?saldo=true` |
-| `vw_resumo_mensal` | Entradas, saídas e resultado por mês (dashboard) |
-| `vw_despesas_por_categoria` | Total e percentual por categoria pai por mês (dashboard/relatórios) |
 | `vw_objetivos_detalhes` | Objetivos + nome de conta/categoria + `dias_restantes` + `crescimento_mensal_necessario` |
 | `vw_inv_ultimo_mercado` | Último snapshot de `inv_historico_mensal` por (usuário, ativo, conta) |
 

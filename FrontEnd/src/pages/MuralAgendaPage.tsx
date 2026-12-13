@@ -7,7 +7,8 @@ import { useAssembleiasFii } from '../hooks/useAssembleiasFii'
 import { usePrazosAcao } from '../hooks/usePrazosAcao'
 import ModalLembrete from '../components/ui/ModalLembrete'
 import { ModalExcluir, Toast } from '../components/ui/shared'
-import { hojeLocal } from '../lib/utils'
+import { hojeLocal, diaBR } from '../lib/utils'
+import { AgendaColuna, PostItAgenda } from '../components/murais/AgendaColuna'
 import { FUNDO_MURAL } from '../lib/muralEstilo'
 import type { Lembrete } from '../types'
 
@@ -42,20 +43,6 @@ function classificar(l: Lembrete, hoje: string): ColunaId {
 function ehAvisoProvento(l: Lembrete): boolean {
   return l.descricao.includes('(busca automática):')
 }
-
-function dataFormatada(data: string): string {
-  const [ano, mes, dia] = data.split('-')
-  return `${dia}/${mes}/${ano}`
-}
-
-// Mesmo "desalinho" determinístico dos post-its manuais (NotaCard) — cada
-// lembrete sempre pende pro mesmo lado, não pula a cada re-render.
-function hash(id: string): number {
-  let h = 0
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0
-  return h
-}
-function angulo(id: string): number { return (hash(id) % 7) - 3 }
 
 // Eventos do mercado (B3) relevantes pra carteira do usuário — Data COM dos
 // proventos projetados, assembleias convocadas e prazos de ação (ex.: opção
@@ -94,9 +81,12 @@ export default function MuralAgendaPage() {
   }
   const eventosB3: EventoB3[] = [...porAtivo.values()]
   for (const a of assembleias) {
-    const data = a.data_evento?.slice(0, 10)
-    if (!data || data < hoje) continue
-    eventosB3.push({ id: `asm-${a.id}`, data, ticker: a.inv_ativos?.ticker ?? '', titulo: 'Assembleia' })
+    const ticker = a.inv_ativos?.ticker ?? ''
+    // Mesmas datas do calendário do Dashboard: a assembleia e o prazo do voto.
+    for (const [prefixo, iso, titulo] of [['asm', a.data_evento, 'Assembleia'], ['voto', a.prazo_voto_em, 'Prazo de voto']] as const) {
+      const data = diaBR(iso)
+      if (data && data >= hoje) eventosB3.push({ id: `${prefixo}-${a.id}`, data, ticker, titulo })
+    }
   }
   for (const p of prazos) {
     if (p.prazo < hoje) continue
@@ -162,142 +152,51 @@ export default function MuralAgendaPage() {
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-2xl p-4" style={FUNDO_MURAL}>
         <div className="flex flex-wrap items-start gap-4 pb-2">
           {COLUNAS.map(col => (
-            <div key={col.id} className="relative flex flex-col w-[280px] max-h-[75vh] flex-shrink-0 rounded-xl"
-              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)' }}>
-
-              <div className="absolute -top-2 left-7 w-14 h-5 rounded-sm shadow-sm -rotate-6 pointer-events-none"
-                style={{ background: `${col.cor}cc` }} />
-
-              <div className="flex items-center gap-1.5 px-2.5 pt-4 pb-2.5">
-                <p className="text-[15px] font-semibold truncate" style={{ color: '#e8eaf0' }}>{col.nome}</p>
-                <span className="text-[12px] flex-shrink-0 px-1.5 py-0.5 rounded-full" style={{ color: '#8b92a8', background: 'rgba(255,255,255,0.07)' }}>
-                  {porColuna[col.id].length}
-                </span>
-              </div>
-
-              <div className="flex-1 min-h-[80px] p-2.5 space-y-3 overflow-y-auto">
-                {!loading && porColuna[col.id].length === 0 && (
-                  <p className="text-[13px] px-1" style={{ color: '#6b7280' }}>Nada aqui.</p>
-                )}
-                {porColuna[col.id].map(l => (
-                  <div key={l.id}
-                    className="group relative rounded-sm shadow-lg select-none flex flex-col p-3 pt-4"
-                    style={{ background: col.cor, transform: `rotate(${angulo(l.id)}deg)` }}>
-
-                    <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full shadow-md pointer-events-none"
-                      style={{ background: 'radial-gradient(circle at 30% 30%, #fff, #ef4444)' }} />
-
-                    <p className="text-[14px] leading-snug whitespace-pre-wrap break-words" style={{ color: '#1a1f2e' }}>
-                      {l.descricao}
-                    </p>
-                    <span className="inline-flex items-center gap-1 text-[12px] font-medium mt-2 w-fit px-1.5 py-0.5 rounded-md"
-                      style={{ background: 'rgba(0,0,0,0.15)', color: '#1a1f2e' }}>
-                      {dataFormatada(l.data)}
-                    </span>
-
-                    <div className="flex items-center gap-0.5 mt-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                      <button type="button" title={l.status === 'CONCLUIDO' ? 'Marcar como pendente' : 'Marcar como concluído'}
-                        onClick={() => void editar(l.id, { status: l.status === 'CONCLUIDO' ? 'PENDENTE' : 'CONCLUIDO' })}
-                        className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10" style={{ color: '#1a1f2e' }}>
+            <AgendaColuna key={col.id} nome={col.nome} cor={col.cor} total={porColuna[col.id].length} carregando={loading}>
+              {porColuna[col.id].map(l => (
+                <PostItAgenda key={l.id} id={l.id} cor={col.cor} pino="#ef4444" data={l.data}>
+                  <p className="text-[14px] leading-snug whitespace-pre-wrap break-words">{l.descricao}</p>
+                  <div className="order-2 flex items-center gap-0.5 mt-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                      <button type="button" title={l.status === 'CONCLUIDO' ? 'Marcar como pendente' : 'Marcar como concluído'} onClick={() => void editar(l.id, { status: l.status === 'CONCLUIDO' ? 'PENDENTE' : 'CONCLUIDO' })}
+                        className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10">
                         <Check size={13} />
                       </button>
-                      <button type="button" title="Editar lembrete"
-                        onClick={() => { setLembreteEditando(l); setModalAberto(true) }}
-                        className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10" style={{ color: '#1a1f2e' }}>
+                      <button type="button" title="Editar lembrete" onClick={() => { setLembreteEditando(l); setModalAberto(true) }}
+                        className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10">
                         <Pencil size={13} />
                       </button>
                       <button type="button" title="Excluir lembrete" onClick={() => setLembreteExcluindo(l)}
-                        className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10 ml-auto" style={{ color: '#1a1f2e' }}>
+                        className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10 ml-auto">
                         <Trash2 size={13} />
                       </button>
-                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
+                </PostItAgenda>
+              ))}
+            </AgendaColuna>
           ))}
 
-          <div className="relative flex flex-col w-[280px] max-h-[75vh] flex-shrink-0 rounded-xl"
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)' }}>
+          <AgendaColuna nome="Avisos de proventos" cor="#d8b4fe" total={avisosProventos.length}
+            icone={<Coins size={13} style={{ color: '#d8b4fe' }} />}>
+            {avisosProventos.map(l => (
+              <PostItAgenda key={l.id} id={l.id} cor="#d8b4fe" pino="#a855f7" data={l.data}>
+                <p className="text-[13px] leading-snug whitespace-pre-wrap break-words">{l.descricao}</p>
+                <button type="button" title="Excluir aviso" onClick={() => setLembreteExcluindo(l)}
+                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Trash2 size={13} />
+                </button>
+              </PostItAgenda>
+            ))}
+          </AgendaColuna>
 
-            <div className="absolute -top-2 left-7 w-14 h-5 rounded-sm shadow-sm -rotate-6 pointer-events-none"
-              style={{ background: '#d8b4fecc' }} />
-
-            <div className="flex items-center gap-1.5 px-2.5 pt-4 pb-2.5">
-              <Coins size={13} style={{ color: '#d8b4fe' }} />
-              <p className="text-[15px] font-semibold truncate" style={{ color: '#e8eaf0' }}>Avisos de proventos</p>
-              <span className="text-[12px] flex-shrink-0 px-1.5 py-0.5 rounded-full" style={{ color: '#8b92a8', background: 'rgba(255,255,255,0.07)' }}>
-                {avisosProventos.length}
-              </span>
-            </div>
-
-            <div className="flex-1 min-h-[80px] p-2.5 space-y-3 overflow-y-auto">
-              {avisosProventos.length === 0 && (
-                <p className="text-[13px] px-1" style={{ color: '#6b7280' }}>Nada aqui.</p>
-              )}
-              {avisosProventos.map(l => (
-                <div key={l.id} className="group relative rounded-sm shadow-lg select-none flex flex-col p-3 pt-4"
-                  style={{ background: '#d8b4fe', transform: `rotate(${angulo(l.id)}deg)` }}>
-
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full shadow-md pointer-events-none"
-                    style={{ background: 'radial-gradient(circle at 30% 30%, #fff, #a855f7)' }} />
-
-                  <p className="text-[13px] leading-snug whitespace-pre-wrap break-words" style={{ color: '#1a1f2e' }}>
-                    {l.descricao}
-                  </p>
-                  <span className="inline-flex items-center gap-1 text-[12px] font-medium mt-2 w-fit px-1.5 py-0.5 rounded-md"
-                    style={{ background: 'rgba(0,0,0,0.15)', color: '#1a1f2e' }}>
-                    {dataFormatada(l.data)}
-                  </span>
-
-                  <button type="button" title="Excluir aviso" onClick={() => setLembreteExcluindo(l)}
-                    className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10 opacity-0 group-hover:opacity-100 transition-opacity"
-                    style={{ color: '#1a1f2e' }}>
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative flex flex-col w-[280px] max-h-[75vh] flex-shrink-0 rounded-xl"
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 6px 16px rgba(0,0,0,0.25)' }}>
-
-            <div className="absolute -top-2 left-7 w-14 h-5 rounded-sm shadow-sm -rotate-6 pointer-events-none"
-              style={{ background: '#93c5fdcc' }} />
-
-            <div className="flex items-center gap-1.5 px-2.5 pt-4 pb-2.5">
-              <Building2 size={13} style={{ color: '#93c5fd' }} />
-              <p className="text-[15px] font-semibold truncate" style={{ color: '#e8eaf0' }}>Eventos B3</p>
-              <span className="text-[12px] flex-shrink-0 px-1.5 py-0.5 rounded-full" style={{ color: '#8b92a8', background: 'rgba(255,255,255,0.07)' }}>
-                {eventosB3.length}
-              </span>
-            </div>
-
-            <div className="flex-1 min-h-[80px] p-2.5 space-y-3 overflow-y-auto">
-              {!loadingB3 && eventosB3.length === 0 && (
-                <p className="text-[13px] px-1" style={{ color: '#6b7280' }}>Nada aqui.</p>
-              )}
-              {eventosB3.map(ev => (
-                <div key={ev.id}
-                  className="relative rounded-sm shadow-lg select-none flex flex-col p-3 pt-4"
-                  style={{ background: '#93c5fd', transform: `rotate(${angulo(ev.id)}deg)` }}>
-
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full shadow-md pointer-events-none"
-                    style={{ background: 'radial-gradient(circle at 30% 30%, #fff, #3b82f6)' }} />
-
-                  {ev.ticker && (
-                    <p className="text-[12px] font-bold uppercase tracking-wide" style={{ color: '#1a1f2e' }}>{ev.ticker}</p>
-                  )}
-                  <p className="text-[14px] leading-snug" style={{ color: '#1a1f2e' }}>{ev.titulo}</p>
-                  <span className="inline-flex items-center gap-1 text-[12px] font-medium mt-2 w-fit px-1.5 py-0.5 rounded-md"
-                    style={{ background: 'rgba(0,0,0,0.15)', color: '#1a1f2e' }}>
-                    {dataFormatada(ev.data)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+          <AgendaColuna nome="Eventos B3" cor="#93c5fd" total={eventosB3.length} carregando={loadingB3}
+            icone={<Building2 size={13} style={{ color: '#93c5fd' }} />}>
+            {eventosB3.map(ev => (
+              <PostItAgenda key={ev.id} id={ev.id} cor="#93c5fd" pino="#3b82f6" data={ev.data}>
+                {ev.ticker && <p className="text-[12px] font-bold uppercase tracking-wide">{ev.ticker}</p>}
+                <p className="text-[14px] leading-snug">{ev.titulo}</p>
+              </PostItAgenda>
+            ))}
+          </AgendaColuna>
         </div>
       </div>
 

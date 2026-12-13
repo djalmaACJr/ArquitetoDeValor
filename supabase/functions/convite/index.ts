@@ -10,7 +10,7 @@
 //   resp: { dados: { enviado: true } }
 // ============================================================
 
-import { autenticar, corsPreFlight, db, erro, json, comOrigem } from "../_shared/utils.ts";
+import { autenticar, corsPreFlight, db, erro, json, comOrigem, nomeParaEmail } from "../_shared/utils.ts";
 
 const BREVO_API_KEY      = Deno.env.get("BREVO_API_KEY");
 const BREVO_SENDER_EMAIL = Deno.env.get("BREVO_SENDER_EMAIL") ?? "convites@arquitetodevalor.com.br";
@@ -62,7 +62,7 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
 
   const cliente = db(req);
   const { data: usuario } = await cliente.from("usuarios").select("nome").eq("id", userId).single();
-  const nomeConvidanteRaw = usuario?.nome?.trim() || "Um amigo";
+  const nomeConvidanteRaw = nomeParaEmail(usuario?.nome, "Um amigo");
   const nomeConvidante = escapeHtml(nomeConvidanteRaw);
 
   const linkCadastro = `${APP_URL}/cadastro`;

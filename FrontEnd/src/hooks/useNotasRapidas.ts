@@ -21,7 +21,8 @@ async function fetchNotasRapidas(): Promise<NotaRapida[]> {
   return res.dados ?? []
 }
 
-export function useNotasRapidas() {
+/** `ativo`: só busca as notas quando o painel está aberto. */
+export function useNotasRapidas(ativo = true) {
   const qc  = useQueryClient()
   const uid = useContextoUserId()
 
@@ -30,7 +31,7 @@ export function useNotasRapidas() {
     queryFn:  fetchNotasRapidas,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
-    enabled: !!uid,
+    enabled: !!uid && ativo,
   })
 
   const invalidar = () => qc.invalidateQueries({ queryKey: qk.notasRapidas(uid) })

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragStartEvent, type DragEndEvent } from '@dnd-kit/core'
+import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragStartEvent, type DragEndEvent, closestCenter, rectIntersection, type CollisionDetection } from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import { useMuralDetalhe } from '../hooks/useMurais'
@@ -12,12 +12,27 @@ import CalculadoraFlutuante from '../components/murais/CalculadoraFlutuante'
 import { Toast, ModalExcluir } from '../components/ui/shared'
 import LoadingMascote from '../components/ui/LoadingMascote'
 import { FUNDO_MURAL } from '../lib/muralEstilo'
+import type { NotaAtivaHandle } from '../lib/notaAtiva'
 import type { MuralColuna, MuralDetalhe, MuralNota } from '../types'
 import type { EditarNotaInput } from '../hooks/useMurais'
 
 function colunaDaNota(mural: MuralDetalhe, notaId: string) {
   return mural.colunas.find(c => c.notas.some(n => n.id === notaId))
 }
+
+/** Começo do texto, em uma linha, para identificar a nota na confirmação. */
+function resumoNota(texto: string): string {
+  const linha = texto.replace(/\s+/g, ' ').trim()
+  return linha.length > 40 ? `${linha.slice(0, 40).trimEnd()}…` : linha
+}
+
+// Arrastando uma coluna, só outras colunas são alvo. Sem o filtro, o alvo
+// detectado era uma nota ou a área de notas (inclusive a da própria coluna
+// arrastada), e a coluna voltava pro lugar.
+const detectarAlvo: CollisionDetection = args =>
+  args.active.data.current?.type === 'coluna'
+    ? closestCenter({ ...args, droppableContainers: args.droppableContainers.filter(c => c.data.current?.type === 'coluna') })
+    : rectIntersection(args)
 
 export default function MuralDetalhePage() {
   const { id } = useParams<{ id: string }>()
@@ -51,7 +66,7 @@ export default function MuralDetalhePage() {
   // Calculadora flutuante: a nota em edição se registra aqui (via
   // ColunaKanban → NotaCard) pra receber de volta o cálculo+resultado; a
   // seleção de texto dentro de uma nota alimenta a calculadora.
-  const notaAtivaRef = useRef<{ inserir: (texto: string) => void } | null>(null)
+  const notaAtivaRef = useRef<NotaAtivaHandle | null>(null)
   const [temNotaAtiva, setTemNotaAtiva] = useState(false)
   const [expressaoRecebida, setExpressaoRecebida] = useState<string | null>(null)
 
@@ -124,27 +139,17 @@ export default function MuralDetalhePage() {
 
   // Arrastar uma coluna inteira reordena o mural; arrastar uma nota move/
   // reordena ela entre colunas — mesmo DndContext, distinguidos por
-  // `active.data.current.type` (não pelo id solto: ao soltar uma coluna
-  // por cima de uma nota de outra coluna, o `over` que o dnd-kit reporta é
-  // o elemento da NOTA, não o da coluna — por isso a coluna de destino,
-  // nesse caso, vem de `colunaDaNota`, não de `over.id` direto).
+  // `active.data.current.type`. Para coluna, `over` é sempre outra coluna
+  // (ver `detectarAlvo`).
   async function handleDragEnd(event: DragEndEvent) {
     setNotaArrastada(null)
     const { active, over } = event
     if (!over || !mural || active.id === over.id) return
 
     if (active.data.current?.type === 'coluna') {
-      let destinoColunaId = String(over.id)
-      if (over.data.current?.type === 'nota') {
-        const destino = colunaDaNota(mural, destinoColunaId)
-        if (!destino) return
-        destinoColunaId = destino.id
-      } else if (over.data.current?.type === 'coluna-drop') {
-        destinoColunaId = String(over.data.current.colunaId)
-      }
       const ordemAtual = [...mural.colunas].sort((a, b) => a.ordem - b.ordem).map(c => c.id)
       const de  = ordemAtual.indexOf(String(active.id))
-      const para = ordemAtual.indexOf(destinoColunaId)
+      const para = ordemAtual.indexOf(String(over.id))
       if (de === -1 || para === -1 || de === para) return
       const res = await reordenarColunas(arrayMove(ordemAtual, de, para))
       if (!res.ok) showToast(res.erro ?? 'Erro ao reordenar colunas')
@@ -231,7 +236,7 @@ export default function MuralDetalhePage() {
           </p>
         </div>
       ) : (
-        <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setNotaArrastada(null)}>
+        <DndContext sensors={sensors} collisionDetection={detectarAlvo} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setNotaArrastada(null)}>
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-2xl p-4" style={FUNDO_MURAL}>
             <div className="flex flex-wrap items-start gap-4 pb-2">
               <SortableContext items={colunasOrdenadas.map(c => c.id)} strategy={rectSortingStrategy}>
@@ -267,7 +272,7 @@ export default function MuralDetalhePage() {
           onConfirmar={confirmarExclusaoColuna} onCancelar={() => setColunaExcluindo(null)} salvando={salvandoExclusao} />
       )}
       {notaExcluindo && (
-        <ModalExcluir nome="esta nota" onConfirmar={confirmarExclusaoNota} onCancelar={() => setNotaExcluindo(null)} salvando={salvandoExclusao} />
+        <ModalExcluir nome={resumoNota(notaExcluindo.texto)} mensagem="A nota será excluída. Esta ação não pode ser desfeita." onConfirmar={confirmarExclusaoNota} onCancelar={() => setNotaExcluindo(null)} salvando={salvandoExclusao} />
       )}
 
       <CalculadoraFlutuante expressaoRecebida={expressaoRecebida} temNotaAtiva={temNotaAtiva} onEnviarParaNota={handleEnviarParaNota} />

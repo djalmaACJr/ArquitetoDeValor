@@ -232,8 +232,6 @@ Criação, edição e exclusão do par (ou série, se recorrente) são atômicas
 
 ### Fontes
 
-- `vw_resumo_mensal` — entradas, saídas e resultado por mês.
-- `vw_despesas_por_categoria` — total e percentual por **categoria pai** por mês.
 - `vw_transacoes_com_saldo` — extrato com saldo acumulado por conta (window function `OVER PARTITION BY conta_id ORDER BY data, criado_em`).
 
 ### Baixa (Pagar) no Dashboard
@@ -716,6 +714,7 @@ Mesma estratégia em `executarRestore` (backup JSON). Em `limpar` (backend), o `
 ### O que o agregado enxerga na interface
 
 - **Menu**: módulos não liberados somem (Painel/Extratos/grupo Relatórios dependem de EXTRATO; Objetivos; Investimentos). Abrir a URL direto mostra "Acesso não liberado" — rede de segurança de UX, o bloqueio real é a RLS.
+- Só com INVESTIMENTOS, o agregado vê no extrato apenas lançamentos ligados a provento/operação (ou criados por ele): não associa proventos lançados à mão, e só exclui um ativo se todas as contas com dados dele estiverem liberadas com escrita.
 - **Faixa de contas não compartilhadas**: no espaço do dono, uma faixa avisa que só aparecem as N contas compartilhadas e que as demais não entram em saldos, extratos ou relatórios.
 - **Revogado ou saiu com o espaço aberto**: o app volta sozinho para "Meus dados" (antes ficava numa conta vazia, sem o seletor).
 - **Editar o que só se pode ler**: conta/categoria do dono visível ao agregado (sem escrita) devolve 403 ao tentar editar.

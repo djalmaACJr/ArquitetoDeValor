@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import {
@@ -19,7 +19,7 @@ import { useOrdemMenu } from '../../hooks/useOrdemMenu'
 import { useModulosLiberados } from '../../hooks/useModulosLiberados'
 import { useSidebarEstilo } from '../../hooks/useSidebarEstilo'
 import { useEmEspacoDeAgregado } from '../../hooks/useEspacoAtivo'
-import NotasRapidasFlutuante from '../ui/NotasRapidasFlutuante'
+import { abrirNotas, type ModoNotas } from '../../lib/notasPainel'
 import type { ModuloAgregado } from '../../hooks/useAgregados'
 
 const Logo = () => (
@@ -483,19 +483,6 @@ function ModuloRailColapsado({ modulos, moduloAtual, blocosPorModulo }: {
   }
   useEffect(() => cancelarTimer, [])
 
-  // Notas rápidas dentro do flyout do módulo Murais (sidebar recolhida pra
-  // ícones, 60px) — enquanto o painel de notas estiver aberto, o flyout
-  // nunca pode fechar sozinho por hover (senão o botão âncora, que vive
-  // dentro do flyout, some com ele). Ao fechar as notas, fecha também o
-  // flyout (evita ele ficar "preso" aberto se o mouse não estiver mais em
-  // cima do ícone/painel nesse momento).
-  const emEspacoDeAgregado = useEmEspacoDeAgregado()
-  const [notaAberta, setNotaAberta] = useState<'nova' | 'lista' | null>(null)
-  const refNovaNota    = useRef<HTMLButtonElement>(null)
-  const refNotasSoltas = useRef<HTMLButtonElement>(null)
-  const ancoraNota = notaAberta === 'lista' ? refNotasSoltas : refNovaNota
-  function fecharNotas() { setNotaAberta(null); setAberto(null) }
-
   const handleEnterIcone = (id: ModuloApp, el: HTMLElement) => {
     cancelarTimer()
     const r = el.getBoundingClientRect()
@@ -506,34 +493,16 @@ function ModuloRailColapsado({ modulos, moduloAtual, blocosPorModulo }: {
   }
   const handleLeaveIcone = () => {
     cancelarTimer()
-    if (notaAberta) return
     timerRef.current = setTimeout(() => setAberto(null), 150)
   }
   const handleEnterPainel = () => cancelarTimer()
   const handleLeavePainel = () => {
     cancelarTimer()
-    if (notaAberta) return
     setAberto(null)
   }
 
   const blocosAbertos = aberto ? blocosPorModulo[aberto] : null
   const moduloAberto  = aberto ? modulos.find(m => m.id === aberto) : null
-  const extraMurais = aberto === 'murais' && !emEspacoDeAgregado ? (
-    <>
-      <div className="h-px bg-blue-400/15 mx-2 my-1" />
-      <button ref={refNovaNota} type="button" onClick={() => setNotaAberta('nova')}
-        className="w-full flex items-center gap-2 px-3 py-1.5 text-[16px] transition-colors text-white/70 hover:bg-blue-400/10 hover:text-white">
-        <StickyNote size={15} style={{ color: '#f0cf5a' }} />
-        <span className="flex-1 text-left">Nova nota</span>
-      </button>
-      <button ref={refNotasSoltas} type="button" onClick={() => setNotaAberta('lista')}
-        className="w-full flex items-center gap-2 px-3 py-1.5 text-[16px] transition-colors text-white/70 hover:bg-blue-400/10 hover:text-white">
-        <StickyNote size={15} style={{ color: '#f0cf5a' }} />
-        <span className="flex-1 text-left">Notas soltas</span>
-      </button>
-    </>
-  ) : null
-
   return (
     <>
       {modulos.map(m => {
@@ -572,12 +541,11 @@ function ModuloRailColapsado({ modulos, moduloAtual, blocosPorModulo }: {
           pos={pos}
           label={moduloAberto.label}
           blocos={blocosAbertos}
-          extra={extraMurais}
+          extra={aberto === 'murais' ? <AcoesNotasMurais noFlyout /> : null}
           onMouseEnter={handleEnterPainel}
           onMouseLeave={handleLeavePainel}
         />
       )}
-      <NotasRapidasFlutuante aberto={notaAberta !== null} ancoraRef={ancoraNota} onFechar={fecharNotas} modo={notaAberta ?? 'nova'} />
     </>
   )
 }
@@ -647,156 +615,64 @@ function FlyoutPanel({ pos, label, blocos, extra, onMouseEnter, onMouseLeave }: 
 }
 
 // Conteúdo de navegação do módulo Financeiro — compartilhado pelos estilos
-// 'trilha'/'abas' (cabeçalhos "Principal"/"Cadastros"/... visíveis) e
-// 'secoes' (sem cabeçalho dentro do bloco — o título do bloco, ver
-// SecaoModulo, já diz "FINANCEIRO"; `comCabecalhos=false` passa label=''
-// pro NavGroup, que some com a linha por causa do guard acima).
-function ConteudoFinanceiro({ comCabecalhos, navPrincipalFinanceiroVisivel, liberados, relatorios }: {
-  comCabecalhos: boolean
-  navPrincipalFinanceiroVisivel: NavItem[]
-  liberados: Set<ModuloAgregado> | null
-  relatorios: { ordenados: NavChild[]; mover: (to: string, delta: -1 | 1) => void }
-}) {
-  const rotulo = (texto: string) => comCabecalhos ? texto : ''
-  return (
-    <>
-      <NavGroup label={rotulo('Principal')} items={navPrincipalFinanceiroVisivel} collapsed={false} />
-      <div className="h-px bg-blue-400/15 my-2" />
-      <NavGroup label={rotulo('Cadastros')} items={navCadastros} collapsed={false} />
-      <div className="h-px bg-blue-400/15 my-2" />
-      {(!liberados || liberados.has('EXTRATO')) && (
-        <NavGroup label={rotulo('Relatórios')} collapsed={false} onMover={relatorios.mover}
-          items={[{ ...navRelatorios[0], children: relatorios.ordenados }]} />
-      )}
-    </>
-  )
+// Um bloco de itens do menu (ex.: "Cadastros"). Todos os estilos, inclusive o
+// flyout da barra recolhida, são montados a partir da mesma lista de blocos.
+interface BlocoMenu {
+  label:    string
+  items:    NavItem[]
+  onMover?: (to: string, delta: -1 | 1) => void
 }
 
-function ConteudoInvestimentos({ comCabecalhos, navPrincipalInvestimentosVisivel }: {
-  comCabecalhos: boolean
-  navPrincipalInvestimentosVisivel: NavItem[]
-}) {
-  return (
-    <div data-tutorial="investimentos-nav">
-      <NavGroup label={comCabecalhos ? 'Portfólio' : ''} items={navPrincipalInvestimentosVisivel} collapsed={false} />
-    </div>
-  )
-}
-
-// Ferramentas (Gerenciar dados/Importação de fatura/Calculadoras) é tratada
-// como um 3º módulo (ver comentário em `type ModuloApp`) — os itens, que
-// antes viviam dentro de Orçamento (e chegaram a ser duplicados dentro de
-// Portfólio, já que Calculadoras serve os dois), agora moram num painel
-// próprio. `navFerramentasVisivel` já vem "achatada" (os 3 filhos direto,
-// sem o antigo nó pai "Ferramentas" — o próprio módulo faz esse papel agora).
-function ConteudoFerramentas({ comCabecalhos, navFerramentasVisivel }: {
-  comCabecalhos: boolean
-  navFerramentasVisivel: NavItem[]
-}) {
-  return (
-    <NavGroup label={comCabecalhos ? 'Ferramentas' : ''} items={navFerramentasVisivel} collapsed={false} />
-  )
-}
-
-// Dois atalhos pra notas soltas (fora de qualquer mural) direto no menu
-// Murais da Sidebar — sempre acessíveis em qualquer página (a Sidebar
-// persiste), em vez de um botão flutuante global em todas as páginas
-// (abordagem anterior, abandonada). Mesmo painel controlado de
-// NotasRapidasFlutuante já usado em MuraisPage.tsx, só ancorado nestes
-// botões. Nunca no espaço de um agregado — módulo 100% pessoal.
-function AcoesNotasMurais({ onFecharMenuMobile }: { onFecharMenuMobile?: () => void }) {
+// Atalhos pra notas soltas no menu Murais (e no flyout dele). Nunca no espaço
+// de um agregado — módulo 100% pessoal.
+function AcoesNotasMurais({ noFlyout, onFecharMenuMobile }: { noFlyout?: boolean; onFecharMenuMobile?: () => void }) {
   const emEspacoDeAgregado = useEmEspacoDeAgregado()
-  const [notaAberta, setNotaAberta] = useState<'nova' | 'lista' | null>(null)
-  const refNovaNota    = useRef<HTMLButtonElement>(null)
-  const refNotasSoltas = useRef<HTMLButtonElement>(null)
-  const ancoraNota = notaAberta === 'lista' ? refNotasSoltas : refNovaNota
-
   if (emEspacoDeAgregado) return null
 
-  // Estes botões não navegam (não mudam a rota), então o fechamento
-  // automático do menu mobile ao trocar de página (useEffect em
-  // AppLayout, por `pathname`) nunca dispara pra eles — sem chamar
-  // `onFecharMenuMobile` aqui, o menu ficava aberto por cima do painel de
-  // notas flutuante no celular.
-  function abrir(qual: 'nova' | 'lista') {
-    setNotaAberta(qual)
+  // Estes botões não mudam a rota, então o menu mobile não fecharia sozinho e
+  // ficaria por cima do painel de notas.
+  function abrir(modo: ModoNotas, botao: HTMLElement) {
+    abrirNotas(modo, botao)
     onFecharMenuMobile?.()
   }
 
+  const classe = noFlyout
+    ? 'w-full flex items-center gap-2 px-3 py-1.5 text-[16px] transition-colors text-white/70 hover:bg-blue-400/10 hover:text-white'
+    : 'w-full flex items-center gap-2 px-2 py-[7px] rounded-lg text-[17px] mb-[1px] transition-colors text-white/60 hover:bg-blue-400/8 hover:text-white/90'
+  const atalhos: { modo: ModoNotas; label: string }[] = [{ modo: 'nova', label: 'Nova nota' }, { modo: 'lista', label: 'Notas soltas' }]
+
   return (
     <>
-      <button ref={refNovaNota} type="button" onClick={() => abrir('nova')}
-        className="w-full flex items-center gap-2 px-2 py-[7px] rounded-lg text-[17px] mb-[1px] transition-colors text-white/60 hover:bg-blue-400/8 hover:text-white/90">
-        <StickyNote size={15} style={{ color: '#f0cf5a' }} />
-        <span className="flex-1 text-left">Nova nota</span>
-      </button>
-      <button ref={refNotasSoltas} type="button" onClick={() => abrir('lista')}
-        className="w-full flex items-center gap-2 px-2 py-[7px] rounded-lg text-[17px] mb-[1px] transition-colors text-white/60 hover:bg-blue-400/8 hover:text-white/90">
-        <StickyNote size={15} style={{ color: '#f0cf5a' }} />
-        <span className="flex-1 text-left">Notas soltas</span>
-      </button>
-      <NotasRapidasFlutuante aberto={notaAberta !== null} ancoraRef={ancoraNota} onFechar={() => setNotaAberta(null)} modo={notaAberta ?? 'nova'} />
+      {noFlyout && <div className="h-px bg-blue-400/15 mx-2 my-1" />}
+      {atalhos.map(a => (
+        <button key={a.modo} type="button" onClick={e => abrir(a.modo, e.currentTarget)} className={classe}>
+          <StickyNote size={15} style={{ color: '#f0cf5a' }} />
+          <span className="flex-1 text-left">{a.label}</span>
+        </button>
+      ))}
     </>
   )
 }
 
-// Murais é um módulo próprio (não um grupo dentro de Orçamento) — 100%
-// pessoal, sem suporte a usuários agregados em lugar nenhum da feature.
-function ConteudoMurais({ comCabecalhos, onFecharMenuMobile }: { comCabecalhos: boolean; onFecharMenuMobile?: () => void }) {
-  return (
-    <>
-      <NavGroup label={comCabecalhos ? 'Murais' : ''} items={navMurais} collapsed={false} />
-      <AcoesNotasMurais onFecharMenuMobile={onFecharMenuMobile} />
-    </>
-  )
-}
-
-// Estilo 'antigo': reconstitui o visual de antes da versão 12.0 — uma
-// lista única, sem rail nem abas de módulo, com os grupos concatenados na
-// mesma ordem/tipografia de sempre. `colapsado` é repassado direto pro
-// `collapsed` de cada NavGroup (mesmo mecanismo que já existia ali antes da
-// separação por módulo) — por isso este componente, diferente dos outros
-// estilos, não precisa de um `ModuloRailColapsado` próprio: a versão
-// recolhida sai de graça, achatando os mesmos grupos em ícones.
-function ConteudoAntigo({ colapsado, navPrincipalFinanceiroVisivel, navPrincipalInvestimentosVisivel, mostrarInvestimentos, liberados, relatorios, onFecharMenuMobile }: {
-  colapsado: boolean
-  navPrincipalFinanceiroVisivel: NavItem[]
-  navPrincipalInvestimentosVisivel: NavItem[]
-  mostrarInvestimentos: boolean
-  liberados: Set<ModuloAgregado> | null
-  relatorios: { ordenados: NavChild[]; mover: (to: string, delta: -1 | 1) => void }
+// Conteúdo de um módulo no painel aberto. `comCabecalhos=false` (estilo
+// 'secoes', onde o título do bloco já diz o módulo) passa label vazio.
+function MenuModulo({ modulo, blocos, comCabecalhos, colapsado = false, onFecharMenuMobile }: {
+  modulo: ModuloApp
+  blocos: BlocoMenu[]
+  comCabecalhos: boolean
+  colapsado?: boolean
   onFecharMenuMobile?: () => void
 }) {
+  const conteudo = blocos.map((b, i) => (
+    <Fragment key={b.label}>
+      {i > 0 && <div className="h-px bg-blue-400/15 my-2" />}
+      <NavGroup label={comCabecalhos ? b.label : ''} items={b.items} collapsed={colapsado} onMover={b.onMover} />
+    </Fragment>
+  ))
   return (
     <>
-      <NavGroup label="Principal" items={navPrincipalFinanceiroVisivel} collapsed={colapsado} />
-      <div className="h-px bg-blue-400/15 my-2" />
-      <NavGroup label="Cadastros" items={navCadastros} collapsed={colapsado} />
-      <div className="h-px bg-blue-400/15 my-2" />
-      {(!liberados || liberados.has('EXTRATO')) && (
-        <>
-          <NavGroup label="Relatórios" collapsed={colapsado} onMover={relatorios.mover}
-            items={[{ ...navRelatorios[0], children: relatorios.ordenados }]} />
-          <div className="h-px bg-blue-400/15 my-2" />
-        </>
-      )}
-      {mostrarInvestimentos && (
-        <>
-          <div data-tutorial="investimentos-nav">
-            <NavGroup label="Portfólio" items={navPrincipalInvestimentosVisivel} collapsed={colapsado} />
-          </div>
-          <div className="h-px bg-blue-400/15 my-2" />
-        </>
-      )}
-      <NavGroup label="Ferramentas" items={navFerramentas} collapsed={colapsado} />
-      {/* Murais: 100% pessoais, fora do espaço de um agregado (liberados ≠ null) */}
-      {!liberados && (
-        <>
-          <div className="h-px bg-blue-400/15 my-2" />
-          <NavGroup label="Murais" items={navMurais} collapsed={colapsado} />
-          {!colapsado && <AcoesNotasMurais onFecharMenuMobile={onFecharMenuMobile} />}
-        </>
-      )}
+      {modulo === 'investimentos' ? <div data-tutorial="investimentos-nav">{conteudo}</div> : conteudo}
+      {modulo === 'murais' && !colapsado && <AcoesNotasMurais onFecharMenuMobile={onFecharMenuMobile} />}
     </>
   )
 }
@@ -864,32 +740,6 @@ function SecaoModulo({ icon, label, aberto, onToggle, children }: {
       {aberto && <div className="mt-1 mb-1">{children}</div>}
     </div>
   )
-}
-
-// Escolhe qual Conteudo* renderizar pro módulo pedido — usado pelos 3
-// estilos com separação por módulo (trilha/abas/seções), que só diferem em
-// COMO escolher o módulo (ícone, aba ou seção já visível), não no que cada
-// um mostra.
-function ConteudoModulo({ modulo, comCabecalhos, navPrincipalFinanceiroVisivel, navPrincipalInvestimentosVisivel, navFerramentasVisivel, liberados, relatorios, onFecharMenuMobile }: {
-  modulo: ModuloApp
-  comCabecalhos: boolean
-  navPrincipalFinanceiroVisivel: NavItem[]
-  navPrincipalInvestimentosVisivel: NavItem[]
-  navFerramentasVisivel: NavItem[]
-  liberados: Set<ModuloAgregado> | null
-  relatorios: { ordenados: NavChild[]; mover: (to: string, delta: -1 | 1) => void }
-  onFecharMenuMobile?: () => void
-}) {
-  if (modulo === 'financeiro') {
-    return <ConteudoFinanceiro comCabecalhos={comCabecalhos} navPrincipalFinanceiroVisivel={navPrincipalFinanceiroVisivel} liberados={liberados} relatorios={relatorios} />
-  }
-  if (modulo === 'investimentos') {
-    return <ConteudoInvestimentos comCabecalhos={comCabecalhos} navPrincipalInvestimentosVisivel={navPrincipalInvestimentosVisivel} />
-  }
-  if (modulo === 'murais') {
-    return <ConteudoMurais comCabecalhos={comCabecalhos} onFecharMenuMobile={onFecharMenuMobile} />
-  }
-  return <ConteudoFerramentas comCabecalhos={comCabecalhos} navFerramentasVisivel={navFerramentasVisivel} />
 }
 
 interface SidebarProps {
@@ -978,33 +828,34 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
   }, [])
   const colapsado = isDesktop && collapsed
   const moduloRotaAtual = deduzirModulo(pathname)
-  const mostrarInvestimentos = modulosVisiveis.some(m => m.id === 'investimentos')
 
   // Estilo 'secoes': cada módulo recolhe/expande independentemente — todos
   // abertos por padrão (tudo visível sem clicar, como no mockup aprovado).
   const [secoesAbertas, setSecoesAbertas] = useState<Record<ModuloApp, boolean>>({ financeiro: true, investimentos: true, ferramentas: true, murais: true })
   const toggleSecao = (id: ModuloApp) => setSecoesAbertas(s => ({ ...s, [id]: !s[id] }))
 
-  // Conteúdo da trilha recolhida (flyout por módulo, ModuloRailColapsado) —
-  // mesmos itens do painel expandido, só achatados (sem o expand/colapse de
-  // Relatórios, que não cabe dentro de um flyout já aberto por hover).
-  const blocosColapsados: Record<ModuloApp, BlocoColapsado[]> = {
+  // Itens de cada módulo — única fonte do menu, em qualquer estilo.
+  const blocos: Record<ModuloApp, BlocoMenu[]> = {
     financeiro: [
-      { items: navPrincipalFinanceiroVisivel },
+      { label: 'Principal', items: navPrincipalFinanceiroVisivel },
       { label: 'Cadastros', items: navCadastros },
       ...((!liberados || liberados.has('EXTRATO'))
-        ? [{ label: 'Relatórios', items: relatorios.ordenados }]
+        ? [{ label: 'Relatórios', items: [{ ...navRelatorios[0], children: relatorios.ordenados }], onMover: relatorios.mover }]
         : []),
     ],
-    investimentos: [
-      { items: navPrincipalInvestimentosVisivel },
-    ],
-    ferramentas: [
-      { items: navFerramentasVisivel },
-    ],
-    murais: [
-      { items: navMurais },
-    ],
+    investimentos: [{ label: 'Portfólio', items: navPrincipalInvestimentosVisivel }],
+    ferramentas:   [{ label: 'Ferramentas', items: navFerramentasVisivel }],
+    murais:        [{ label: 'Murais', items: navMurais }],
+  }
+  // Flyout da barra recolhida: mesmos itens, achatados (submenu não cabe num
+  // flyout já aberto por hover); o 1º bloco não repete o nome do módulo.
+  const achatar = (lista: BlocoMenu[]): BlocoColapsado[] =>
+    lista.map((b, i) => ({ label: i > 0 ? b.label : undefined, items: b.items.flatMap<NavItem>(it => it.children ?? [it]) }))
+  const blocosColapsados: Record<ModuloApp, BlocoColapsado[]> = {
+    financeiro:    achatar(blocos.financeiro),
+    investimentos: achatar(blocos.investimentos),
+    ferramentas:   achatar(blocos.ferramentas),
+    murais:        achatar(blocos.murais),
   }
 
   return (
@@ -1111,15 +962,17 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         // funções (rolar e ocupar o espaço restante).
         <>
           <div className={colapsado ? 'contents' : 'flex-1 min-h-0 overflow-y-auto pr-0.5 -mr-0.5'}>
-            <ConteudoAntigo
-              colapsado={colapsado}
-              navPrincipalFinanceiroVisivel={navPrincipalFinanceiroVisivel}
-              navPrincipalInvestimentosVisivel={navPrincipalInvestimentosVisivel}
-              mostrarInvestimentos={mostrarInvestimentos}
-              liberados={liberados}
-              relatorios={relatorios}
-              onFecharMenuMobile={onMobileClose}
-            />
+            {modulosVisiveis.map((m, i) => (
+              <Fragment key={m.id}>
+                {i > 0 && <div className="h-px bg-blue-400/15 my-2" />}
+                <MenuModulo
+                  modulo={m.id} comCabecalhos colapsado={colapsado}
+                  // Ferramentas fica como grupo expansível, como antes da 12.0.
+                  blocos={m.id === 'ferramentas' ? [{ label: 'Ferramentas', items: navFerramentas }] : blocos[m.id]}
+                  onFecharMenuMobile={onMobileClose}
+                />
+              </Fragment>
+            ))}
           </div>
           {colapsado && <div className="flex-1" />}
         </>
@@ -1139,14 +992,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         <div className="flex flex-col flex-1 min-h-0">
           <AbasModulos modulos={modulosVisiveis} ativo={moduloAtivo} onSelecionar={setModuloEscolhido} />
           <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 -mr-0.5 mt-3">
-            <ConteudoModulo
-              modulo={moduloAtivo} comCabecalhos
-              navPrincipalFinanceiroVisivel={navPrincipalFinanceiroVisivel}
-              navPrincipalInvestimentosVisivel={navPrincipalInvestimentosVisivel}
-              navFerramentasVisivel={navFerramentasVisivel}
-              liberados={liberados} relatorios={relatorios}
-              onFecharMenuMobile={onMobileClose}
-            />
+            <MenuModulo modulo={moduloAtivo} blocos={blocos[moduloAtivo]} comCabecalhos onFecharMenuMobile={onMobileClose} />
           </div>
         </div>
       ) : estilo === 'secoes' ? (
@@ -1155,14 +1001,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 -mr-0.5">
           {modulosVisiveis.map(m => (
             <SecaoModulo key={m.id} icon={m.icon} label={m.label} aberto={secoesAbertas[m.id]} onToggle={() => toggleSecao(m.id)}>
-              <ConteudoModulo
-                modulo={m.id} comCabecalhos={false}
-                navPrincipalFinanceiroVisivel={navPrincipalFinanceiroVisivel}
-                navPrincipalInvestimentosVisivel={navPrincipalInvestimentosVisivel}
-                navFerramentasVisivel={navFerramentasVisivel}
-                liberados={liberados} relatorios={relatorios}
-                onFecharMenuMobile={onMobileClose}
-              />
+              <MenuModulo modulo={m.id} blocos={blocos[m.id]} comCabecalhos={false} onFecharMenuMobile={onMobileClose} />
             </SecaoModulo>
           ))}
           <div
@@ -1180,14 +1019,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         <div className="flex flex-1 min-h-0 gap-1">
           <ModuloRail modulos={modulosVisiveis} ativo={moduloAtivo} onSelecionar={setModuloEscolhido} />
           <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 -mr-0.5">
-            <ConteudoModulo
-              modulo={moduloAtivo} comCabecalhos
-              navPrincipalFinanceiroVisivel={navPrincipalFinanceiroVisivel}
-              navPrincipalInvestimentosVisivel={navPrincipalInvestimentosVisivel}
-              navFerramentasVisivel={navFerramentasVisivel}
-              liberados={liberados} relatorios={relatorios}
-              onFecharMenuMobile={onMobileClose}
-            />
+            <MenuModulo modulo={moduloAtivo} blocos={blocos[moduloAtivo]} comCabecalhos onFecharMenuMobile={onMobileClose} />
           </div>
         </div>
       )}

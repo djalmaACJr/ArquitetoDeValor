@@ -192,3 +192,11 @@ export const STATUS_OPCOES: { value: string; label: string; cor: string }[] = [
   { value: 'PENDENTE', label: 'Pendente', cor: '#4da6ff' },
   { value: 'PROJECAO', label: 'Projeção', cor: '#f0b429' },
 ]
+
+/** Dia (YYYY-MM-DD) no fuso de Brasília de um timestamp; data sem hora volta como está. */
+export function diaBR(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  if (iso.length === 10) return iso
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+}

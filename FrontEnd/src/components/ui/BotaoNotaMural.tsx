@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { StickyNote, X } from 'lucide-react'
 import { usePainelFlutuante } from '../../hooks/usePainelFlutuante'
@@ -34,26 +34,10 @@ export default function BotaoNotaMural({
   const [texto, setTexto] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const fechar = useCallback(() => setAberto(false), [])
   const botaoRef = useRef<HTMLButtonElement>(null)
-  const { painelRef, estiloPainel } = usePainelFlutuante(aberto, botaoRef)
+  const { painelRef, estiloPainel } = usePainelFlutuante(aberto, botaoRef, fechar)
   const { anexar } = useAnexarNotaEmMural()
-
-  useEffect(() => {
-    if (!aberto) return
-    function aoClicarFora(e: MouseEvent) {
-      const alvo = e.target as Node
-      if (painelRef.current?.contains(alvo) || botaoRef.current?.contains(alvo)) return
-      setAberto(false)
-    }
-    function aoTeclar(e: KeyboardEvent) { if (e.key === 'Escape') setAberto(false) }
-    window.addEventListener('mousedown', aoClicarFora, true)
-    window.addEventListener('keydown', aoTeclar)
-    return () => {
-      window.removeEventListener('mousedown', aoClicarFora, true)
-      window.removeEventListener('keydown', aoTeclar)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aberto])
 
   async function salvar() {
     const t = texto.trim()

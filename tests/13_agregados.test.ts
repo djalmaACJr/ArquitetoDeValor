@@ -1569,6 +1569,54 @@ describe("Agregados — Investimentos por agregado (Fase 4)", () => {
     expect(status).toBe(200);
     expect(Array.isArray(data.dados?.ativos)).toBe(true);
   });
+
+  // ── CA-AGR84 ──────────────────────────────────────────
+  test("CA-AGR84 — só INVESTIMENTOS não vê lançamento comum da conta, nem forjando um vínculo", async () => {
+    if (!TEM_USER_B_INV) { console.warn("[13_agregados] User B indisponível — CA-AGR84 pulado."); return; }
+
+    const { status, data } = await api("/transacoes", { method: "POST", headers: headersA,
+      body: JSON.stringify({ descricao: `AGR-INV comum ${TS}`, valor: 10, tipo: "DESPESA", status: "PAGO",
+        data: hoje, conta_id: contaInvLibId, categoria_id: categoriaId }) });
+    expect(status).toBe(201);
+    const txId = (data.dados ?? data).id as string;
+    const dbB = clienteComToken((await tryGetTokenB())!);
+    try {
+      const forjado = await dbB.from("inv_dividendos").insert({
+        user_id: donoId, criado_por: agregadoId, ativo_id: ativoDentroId, conta_id: contaInvLibId,
+        valor: 1, data_pagamento: hoje, tipo_ativo: "ACOES", tipo_dividendo_id: tipoDivId,
+        transacao_extrato_id: txId,
+      });
+      expect(forjado.error).not.toBeNull();
+      const { data: visiveis } = await dbB.from("transacoes").select("id").eq("id", txId);
+      expect(visiveis ?? []).toHaveLength(0);
+    } finally {
+      await api(`/transacoes/${txId}`, { method: "DELETE", headers: headersA });
+    }
+  });
+
+  // ── CA-AGR85 ──────────────────────────────────────────
+  test("CA-AGR85 — não exclui ativo com dados em conta não liberada, nem troca o dono dele", async () => {
+    if (!TEM_USER_B_INV) { console.warn("[13_agregados] User B indisponível — CA-AGR85 pulado."); return; }
+
+    const { data: ativo } = await api("/investimentos/ativos", { method: "POST", headers: headersA,
+      body: JSON.stringify({ ticker: `AGRINVM${TS}`, nome: "AGR Ativo Misto", tipo_ativo: "ACOES" }) });
+    const id = ativo.dados.id as string;
+    try {
+      for (const conta_id of [contaInvLibId, contaInvForaId]) {
+        await api("/investimentos/posicoes", { method: "POST", headers: headersA,
+          body: JSON.stringify({ ativo_id: id, conta_id, quantidade: 1, preco_custo: 10, data_compra: hoje }) });
+      }
+      const { status } = await api(`/investimentos/ativos/${id}`, { method: "DELETE",
+        headers: { ...headersB, "X-Contexto-User-Id": donoId } });
+      expect(status).toBe(403);
+
+      const dbB = clienteComToken((await tryGetTokenB())!);
+      const troca = await dbB.from("inv_ativos").update({ user_id: agregadoId }).eq("id", id);
+      expect(troca.error).not.toBeNull();
+    } finally {
+      await api(`/investimentos/ativos/${id}`, { method: "DELETE", headers: headersA });
+    }
+  }, 60000);
 });
 
 // ============================================================
