@@ -41,8 +41,8 @@ test.describe('Transferências (E2E)', () => {
     await btnOrigem.click()
     await drawer.getByPlaceholder('Buscar...').waitFor({ state: 'visible', timeout: 3000 })
     await drawer.getByPlaceholder('Buscar...').fill('Corrente')
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('Enter')
+    // Clica na opção (espera as contas carregarem); Enter antes disso não seleciona nada.
+    await drawer.getByRole('button', { name: /corrente/i }).first().click()
     await page.waitForTimeout(200)
     await expect(drawer.getByRole('button').filter({ hasText: /selecione a conta destino/i })).toBeVisible()
 
@@ -52,8 +52,7 @@ test.describe('Transferências (E2E)', () => {
     await btnOrigemAtual.click()
     await drawer.getByPlaceholder('Buscar...').waitFor({ state: 'visible', timeout: 3000 })
     await drawer.getByPlaceholder('Buscar...').fill('Poupança')
-    await page.keyboard.press('ArrowDown')
-    await page.keyboard.press('Enter')
+    await drawer.getByRole('button', { name: /poupança/i }).first().click()
     await page.waitForTimeout(200)
 
     await expect(drawer.getByRole('button').filter({ hasText: /poupança/i }).first()).toBeVisible()
