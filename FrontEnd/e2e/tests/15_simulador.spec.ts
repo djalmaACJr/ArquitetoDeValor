@@ -42,6 +42,12 @@ const comparativo = (page: Page) => page.locator('[data-tutorial="sim-comparativ
 
 test.describe('Calculadoras (renda fixa e atualização monetária)', () => {
 
+  // O card "Anúncio de provento (CVM)" depende da carteira da conta e fica no
+  // canto inferior direito, por cima dos botões das calculadoras.
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/investimentos/anuncios-proventos*', (r) => r.fulfill({ json: { dados: [] } }))
+  })
+
   test('E2E-SIM01 — abre por Ferramentas no menu lateral e mostra o resultado padrão (CDB, 730 dias)', async ({ page }) => {
     const erros = vigiarErrosDeRender(page)
     await page.goto('/importexport')   // grupo Ferramentas já expandido nesta rota
