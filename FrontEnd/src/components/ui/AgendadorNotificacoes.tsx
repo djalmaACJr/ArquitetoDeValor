@@ -40,6 +40,9 @@ export default function AgendadorNotificacoes() {
     })),
     despesas,
     datasCom: dividendos.flatMap((d) => d.data_com ? [{ data_com: d.data_com, ticker: d.inv_ativos?.ticker ?? 'ativo' }] : []),
+    proventos: dividendos.map((d) => ({
+      data_pagamento: d.data_pagamento, valor: d.valor, ticker: d.inv_ativos?.ticker ?? 'ativo',
+    })),
   }, hojeLocal(), DIAS).filter((a) => tipos.split(',').includes(a.tipo))) : null
 
   const lista = useMemo(() => (avisos === null ? null : JSON.parse(avisos)), [avisos])

@@ -1,4 +1,4 @@
-import { precoMedioAposOperacoes, type OperacaoPrecoMedio } from '../FrontEnd/src/lib/precoMedio'
+import { posicaoAposOperacoes, precoMedioAposOperacoes, type OperacaoPrecoMedio } from '../FrontEnd/src/lib/precoMedio'
 
 const op = (id: string, tipo: string, quantidade: number, preco: number, data: string, posicao = 'p1'): OperacaoPrecoMedio =>
   ({ id, posicao_id: posicao, tipo_operacao: tipo, quantidade, preco_unitario: preco, data_operacao: data, created_at: `${data}T00:00:00Z` })
@@ -31,5 +31,18 @@ describe('preço médio após cada operação', () => {
     ], '2026-12-31')
     expect(r.get('b')).toBe(5)
     expect(r.has('c')).toBe(false)
+  })
+})
+
+
+describe('quantidade após cada operação', () => {
+  it('CA-PM04: soma as posições, abate vendas e zera', () => {
+    const r = posicaoAposOperacoes([
+      op('a', 'COMPRA', 10, 10, '2026-01-01', 'p1'),
+      op('b', 'COMPRA', 5, 30, '2026-02-01', 'p2'),
+      op('c', 'VENDA', 10, 50, '2026-03-01', 'p1'),
+      op('d', 'VENDA', 5, 50, '2026-04-01', 'p2'),
+    ], '2026-12-31')
+    expect(['a', 'b', 'c', 'd'].map(id => r.get(id)?.qtd)).toEqual([10, 15, 5, 0])
   })
 })

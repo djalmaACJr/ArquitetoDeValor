@@ -215,7 +215,7 @@ export default function NotasRapidasFlutuante() {
   const [notaEmEdicao, setNotaEmEdicao] = useState(false)
   // Fora do modo 'lista' sempre há alvo: a própria caixa de nova nota.
   const temNotaAtiva = modo !== 'lista' || notaEmEdicao
-  const [expressaoRecebida, setExpressaoRecebida] = useState<string | null>(null)
+  const [expressaoRecebida, setExpressaoRecebida] = useState<{ texto: string } | null>(null)
   const novoTextoRef = useRef<HTMLTextAreaElement>(null)
 
   function handleEnviarParaNota(texto: string) {
@@ -240,7 +240,7 @@ export default function NotasRapidasFlutuante() {
   }, [modo])
   function handleSelecaoNovoTexto() {
     const selecionado = textoSelecionado(novoTextoRef.current)
-    if (selecionado) setExpressaoRecebida(selecionado)
+    if (selecionado) setExpressaoRecebida({ texto: selecionado })
   }
 
   // Posição manual (arrastar pelo cabeçalho) — sobrepõe a posição ancorada
@@ -280,7 +280,8 @@ export default function NotasRapidasFlutuante() {
     if (res.ok) setNovoTexto('')
   }
 
-  const titulo = modo === 'nova' ? 'Nova nota' : modo === 'lista' ? 'Notas soltas' : 'Notas rápidas'
+  const visiveis = pedido?.notaId ? notas.filter(n => n.id === pedido.notaId) : notas
+  const titulo = pedido?.notaId ? 'Nota solta' : modo === 'nova' ? 'Nova nota' : modo === 'lista' ? 'Notas soltas' : 'Notas rápidas'
   // Enquanto arrastado, a posição manual vence a ancorada no botão — ambas
   // já vêm prontas como `position: fixed` + `left`/`top`.
   const estiloFinal = posArrasto ? { position: 'fixed' as const, left: posArrasto.left, top: posArrasto.top } : estiloPainel
@@ -339,16 +340,16 @@ export default function NotasRapidasFlutuante() {
 
       {modo !== 'nova' && (
         <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2">
-          {!loading && notas.length === 0 && (
+          {!loading && visiveis.length === 0 && (
             <p className="text-[12px] text-center py-4" style={{ color: '#8b92a8' }}>Nenhuma nota ainda.</p>
           )}
-          {notas.map(nota => (
+          {visiveis.map(nota => (
             <ItemNota
               key={nota.id}
               nota={nota}
               onSalvar={payload => editar(nota.id, payload)}
               onExcluir={() => void excluir(nota.id)}
-              onSelecionarTexto={setExpressaoRecebida}
+              onSelecionarTexto={texto => setExpressaoRecebida({ texto })}
               onRegistrarAtivo={handle => {
                 setNotaEmEdicao(!!handle)
                 if (handle) { notaAtivaRef.current = handle; return }

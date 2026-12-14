@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StickyNote, Trash2 } from 'lucide-react'
 import { useNotasVinculadas, type FiltroNotasVinculadas, type EditarNotaInput } from '../../hooks/useMurais'
 import { corTexto } from '../../lib/muralEstilo'
+import TextoNota from '../murais/TextoNota'
 import type { MuralNota } from '../../types'
 
 function ItemNota({ nota, onSalvar, onExcluir }: {
@@ -42,13 +43,9 @@ function ItemNota({ nota, onSalvar, onExcluir }: {
             style={{ color: cor }}
           />
         ) : (
-          <p
-            onClick={() => setEditando(true)}
-            title="Clique para editar"
-            className="text-[13px] leading-snug whitespace-pre-wrap break-words cursor-text min-h-[20px]"
-            style={{ color: cor }}>
-            {nota.texto}
-          </p>
+          <div onClick={() => setEditando(true)} title="Clique para editar" className="cursor-text min-h-[20px]">
+            <TextoNota texto={nota.texto} cor={cor} />
+          </div>
         )}
       </div>
       <div className="flex items-center justify-end px-1.5 pb-1.5">

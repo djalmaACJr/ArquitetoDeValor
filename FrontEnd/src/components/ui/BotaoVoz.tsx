@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { Mic } from 'lucide-react'
 import DrawerLancamento, { type ValoresIniciais } from './DrawerLancamento'
 import { useContas } from '../../hooks/useContas'
+import { useCategorias } from '../../hooks/useCategorias'
 import { useBotaoArrastavel } from '../../hooks/useBotaoArrastavel'
 import { buscarSugestoes } from '../../hooks/useAssistente'
 import { interpretarComando } from '../../lib/comandoVoz'
@@ -11,6 +12,7 @@ import { hojeLocal } from '../../lib/utils'
 
 export default function BotaoVoz() {
   const { contas } = useContas()
+  const { categorias } = useCategorias()
   const [valores, setValores] = useState<ValoresIniciais | null>(null)
   const [ouvindo, setOuvindo] = useState(false)
   const [aviso, setAviso] = useState('')
@@ -30,13 +32,15 @@ export default function BotaoVoz() {
       if (p.speechRecognition !== 'granted') return falhar('Permissão do microfone negada.')
       const r = await SpeechRecognition.start({
         language: 'pt-BR', maxResults: 1, popup: true, partialResults: false,
-        prompt: 'Ex.: gastei 45 reais no mercado ontem',
+        prompt: 'Ex.: recebi 200 reais de Ana hoje, categoria Salário',
       })
       const frase = r?.matches?.[0]
       if (!frase) return
       const ativas = contas.filter((c) => c.ativa).map((c) => ({ id: c.conta_id, nome: c.nome }))
-      const f = interpretarComando(frase, ativas, hojeLocal())
-      // Conta e categoria pelo padrão já aprendido do Assistente.
+      // Protegida (Transferências) fica de fora: exige o par.
+      const cats = categorias.filter((c) => c.ativa && !c.protegida).map((c) => ({ id: c.id, nome: c.descricao }))
+      const f = interpretarComando(frase, ativas, hojeLocal(), cats)
+      // O que não foi falado vem do padrão já aprendido do Assistente.
       const sugestao = f.descricao
         // Transferência não: a categoria é protegida e exige o par.
         ? (await buscarSugestoes(f.descricao).catch(() => [])).find((s) => !s.is_transferencia)
@@ -44,7 +48,7 @@ export default function BotaoVoz() {
       setValores({
         tipo: f.tipo, valor: f.valor, descricao: f.descricao, data: f.data,
         contaId: f.contaId ?? sugestao?.conta_origem_id ?? null,
-        categoriaId: sugestao?.categoria_id ?? null,
+        categoriaId: f.categoriaId ?? sugestao?.categoria_id ?? null,
       })
     } catch {
       // Cancelar o diálogo do Android também cai aqui.

@@ -5,6 +5,8 @@ import { useMurais } from '../hooks/useMurais'
 import { useOrdemReordenavel } from '../hooks/useOrdemReordenavel'
 import { usePreferenciasOrdemQuadros } from '../hooks/usePreferenciasOrdemQuadros'
 import { DrawerMural } from '../components/murais/DrawerMural'
+import CampoBusca from '../components/murais/CampoBusca'
+import ResultadosBusca from '../components/murais/ResultadosBusca'
 import { Toast, ModalExcluir } from '../components/ui/shared'
 import LoadingMascote from '../components/ui/LoadingMascote'
 import { hashId } from '../lib/muralEstilo'
@@ -63,6 +65,8 @@ export default function MuraisPage() {
   const [excluindo,    setExcluindo]    = useState<Mural | null>(null)
   const [salvandoExclusao, setSalvandoExclusao] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  const [busca, setBusca] = useState('')
+  const buscando = busca.trim() !== ''
 
   function showToast(msg: string) {
     setToast(msg)
@@ -112,6 +116,7 @@ export default function MuraisPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <CampoBusca valor={busca} onChange={setBusca} placeholder="Buscar nas notas…" />
           <button onClick={abrirNovo}
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-av-green font-semibold text-[15px] hover:bg-av-green/90 transition-colors"
             style={{ color: '#0a0f1a' }}>
@@ -122,7 +127,9 @@ export default function MuraisPage() {
 
       <Toast msg={toast} />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {buscando && <ResultadosBusca termo={busca.trim()} murais={murais} />}
+
+      <div className={buscando ? 'hidden' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'}>
         {ordem.map(chave => {
           if (chave === 'agenda') return (
             <div key={chave} {...arrasteCard(chave)} onClick={() => navigate('/murais/agenda')}
@@ -180,7 +187,7 @@ export default function MuraisPage() {
         })}
       </div>
 
-      {murais.length === 0 && (
+      {!buscando && murais.length === 0 && (
         <p className="text-[14px] mt-4" style={{ color: '#8b92a8' }}>
           Nenhum mural seu ainda. Crie o primeiro para organizar suas notas.
         </p>

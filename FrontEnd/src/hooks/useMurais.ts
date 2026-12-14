@@ -1,9 +1,10 @@
 // src/hooks/useMurais.ts
 // Módulo "Murais" — notas estilo post-it em quadros kanban. 100% pessoal
 // (sem usuários agregados), mesmo padrão de useContas/useCategorias.
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { apiFetch, apiMutate } from '../lib/api'
 import { qk } from '../lib/queryKeys'
+import { notaContem } from '../lib/tabelaNota'
 import { useContextoUserId } from './useEspacoAtivo'
 import type { Mural, MuralColuna, MuralDetalhe, MuralNota } from '../types'
 
@@ -62,6 +63,31 @@ export function useMurais() {
   }
 
   return { murais, loading, error: error ? (error as Error).message : null, criar, editar, excluir }
+}
+
+// ── Busca em todos os murais ──────────────────────────────────
+export interface NotaEncontrada { id: string; texto: string; cor: string; onde: string; muralId: string }
+
+// Carrega o detalhe de cada mural (mesmo cache do quadro) e filtra no
+// aparelho: são poucos murais, e assim a busca ignora acentos.
+export function useBuscaNotas(termo: string, murais: Mural[]) {
+  const uid = useContextoUserId()
+  const consultas = useQueries({
+    queries: murais.map(m => ({
+      queryKey: qk.mural(uid ?? '', m.id),
+      queryFn:  () => fetchMuralDetalhe(m.id),
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      enabled: !!uid,
+    })),
+  })
+
+  const notas: NotaEncontrada[] = consultas.flatMap(({ data }) => (data?.colunas ?? []).flatMap(coluna =>
+    coluna.notas.filter(n => notaContem(n.texto, termo)).map(n => ({
+      id: n.id, texto: n.texto, cor: n.cor, onde: `${data!.nome} › ${coluna.nome}`, muralId: data!.id,
+    }))))
+
+  return { notas, loading: consultas.some(c => c.isLoading), falhou: consultas.some(c => c.isError) }
 }
 
 // ── Editar/excluir nota ───────────────────────────────────────

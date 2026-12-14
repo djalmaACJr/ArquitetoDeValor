@@ -120,13 +120,33 @@ export async function rotaBackupDisparar(c: Db, m: string, userId: string): Prom
   if (errU) { logError("backup-disparar (admin)", errU); return erro("Erro ao verificar permissão"); }
   if (!u?.admin) return erro("Acesso restrito a administradores", 403);
 
+  logRequest("POST", "/crons/backup-disparar", { userId });
+  return await dispararWorkflowBackup();
+}
+
+// ── Disparo agendado do backup (pg_cron, 03:00 BRT) ──────────────────────────
+// POST /crons/backup-disparo-cron (x-cron-secret). O agendador do GitHub atrasa
+// o `schedule` do backup-db.yml em 14–17h; o pg_cron dispara na hora certa e o
+// `schedule` fica só de reserva. O input `origem` diz à vigia das 04:00
+// (fn_verificar_backup_diario) que esta execução é a agendada, não uma manual.
+export async function rotaBackupDisparoCron(req: Request, m: string): Promise<Response> {
+  const naoAutorizado = autenticarCron(req);
+  if (naoAutorizado) return naoAutorizado;
+  if (m !== "POST") return erro("Método não permitido", 405);
+  logRequest("POST", "/crons/backup-disparo-cron", {});
+  const resp = await dispararWorkflowBackup({ origem: "pg_cron" });
+  // Backup já em andamento não é falha do cron.
+  if (resp.status === 409) return json({ dados: { disparado: false, motivo: "já havia um backup em andamento" } });
+  return resp;
+}
+
+async function dispararWorkflowBackup(inputs?: Record<string, string>): Promise<Response> {
   const token = Deno.env.get("GITHUB_DISPATCH_TOKEN") ?? "";
   if (!token) {
-    return erro("Disparo manual não configurado: defina o secret GITHUB_DISPATCH_TOKEN nas Edge Functions", 503);
+    return erro("Disparo do backup não configurado: defina o secret GITHUB_DISPATCH_TOKEN nas Edge Functions", 503);
   }
   const repo = Deno.env.get("GITHUB_REPO") ?? GITHUB_REPO_PADRAO;
   const base = `${GITHUB_API}/repos/${repo}/actions/workflows/${WORKFLOW_BACKUP}`;
-  logRequest("POST", "/crons/backup-disparar", { userId, repo });
 
   try {
     // Já tem backup rodando/na fila? Evita empilhar disparos (e custo de minutos de CI).
@@ -143,7 +163,7 @@ export async function rotaBackupDisparar(c: Db, m: string, userId: string): Prom
     const rDisp = await fetch(`${base}/dispatches`, {
       method: "POST",
       headers: { ...cabecalhosGitHub(token), "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: "main" }),
+      body: JSON.stringify({ ref: "main", ...(inputs ? { inputs } : {}) }),
     });
     if (rDisp.status !== 204) {
       logError("backup-disparar (dispatch)", `HTTP ${rDisp.status}`);

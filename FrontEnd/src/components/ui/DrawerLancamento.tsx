@@ -322,7 +322,8 @@ export default function DrawerLancamento({
       setEscopo('SOMENTE_ESTE'); setExpandindo(false); setQtdAdicional('3'); setCalcAberta(false)
       // Foco vai para o campo de Data (novo lançamento) e já abre o
       // calendário — facilita confirmar/ajustar a data antes do resto.
-      setTimeout(() => { dataRef.current?.focus() }, 320)
+      // Lançamento por voz já vem com a data: não abre o calendário.
+      if (!valoresIniciais) setTimeout(() => { dataRef.current?.focus() }, 320)
       return
     }
     if (lancamentoProp) {

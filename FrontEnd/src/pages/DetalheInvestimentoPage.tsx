@@ -30,7 +30,7 @@ import { useAlertasFii } from '../hooks/useAlertasFii'
 import ProtecaoPoderCompra from '../components/ui/ProtecaoPoderCompra'
 import { calcularIpcaAcumulado12m, montarEntradaProtecaoPoderCompra } from '../lib/protecaoPoderCompra'
 import { precoTetoBazin } from '../lib/precoTeto'
-import { precoMedioAposOperacoes } from '../lib/precoMedio'
+import { posicaoAposOperacoes } from '../lib/precoMedio'
 import LoadingMascote from '../components/ui/LoadingMascote'
 import TutorialTour from '../components/ui/TutorialTour'
 import { TUTORIAL_INVESTIMENTOS_DETALHE } from '../lib/tutoriaisPaginas'
@@ -675,11 +675,11 @@ export default function DetalheInvestimentoPage() {
     }
   }, [operacoes, posicoes])
 
-  // Coluna "PM após" do quadro "Operações recentes" (sem sentido em renda fixa).
+  // Colunas "Qtde após" e "PM após" do quadro "Operações recentes" (sem sentido em renda fixa).
   const mostrarPrecoMedio = ativo?.tipo_ativo !== 'RENDA_FIXA'
-  const precoMedioApos = useMemo(() => {
+  const posicaoApos = useMemo(() => {
     const posIds = new Set(posicoes.map((p) => p.id))
-    return precoMedioAposOperacoes(operacoes.filter((o) => posIds.has(o.posicao_id)), hojeLocal())
+    return posicaoAposOperacoes(operacoes.filter((o) => posIds.has(o.posicao_id)), hojeLocal())
   }, [operacoes, posicoes])
   // Reserva a largura do botão/tag à direita, pra as colunas alinharem.
   const larguraAcaoOperacao = compras.some((o) => o.id_par_transferencia) ? 'sm:w-24' : 'sm:w-6'
@@ -1801,6 +1801,7 @@ export default function DetalheInvestimentoPage() {
                   </div>
                   {mostrarPrecoMedio && (
                     <div className="flex items-center justify-end gap-2 text-[10.5px] uppercase tracking-wide" style={{ color: MUTED }}>
+                      <span className="hidden sm:block w-[72px] text-right" title="Quantidade do ativo logo após a operação">Qtde após</span>
                       <span className="hidden sm:block w-[88px] text-right" title="Preço médio do ativo logo após a operação">PM após</span>
                       <span className="sm:w-[96px] text-right">Total</span>
                       <span className={larguraAcaoOperacao} />
@@ -1824,9 +1825,14 @@ export default function DetalheInvestimentoPage() {
                         </p>
                         <span className="flex items-center gap-2 shrink-0">
                           {mostrarPrecoMedio && (
-                            <span className="hidden sm:block w-[88px] text-right text-white/80">
-                              {precoMedioApos.get(o.id) != null ? fmtNativo(precoMedioApos.get(o.id)!) : '—'}
-                            </span>
+                            <>
+                              <span className="hidden sm:block w-[72px] text-right text-white/80">
+                                {posicaoApos.get(o.id)?.qtd.toLocaleString('pt-BR', { maximumFractionDigits: 8 }) ?? '—'}
+                              </span>
+                              <span className="hidden sm:block w-[88px] text-right text-white/80">
+                                {posicaoApos.get(o.id)?.pm != null ? fmtNativo(posicaoApos.get(o.id)!.pm!) : '—'}
+                              </span>
+                            </>
                           )}
                           <span className="sm:w-[96px] text-right font-semibold" style={{ color: corOperacao }}>
                             {saida ? '-' : '+'}{fmtNativo(o.valor_total)}

@@ -30,6 +30,19 @@ const DATA_INICIO_PROJETO = '2026-04-05'
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '13.0',
+    data:   '2026-12-13',
+    titulo: 'Um ambiente para cada mentor',
+    icone:  <Sparkles size={16} />,
+    itens: [
+      { t: '🎨 Um ambiente para cada mentor', d: 'no tema de cada mentor mudam as cores, a letra, o fundo, o menu, os cartões e os murais — biblioteca, prancheta de projeto, torre e mesa de estratégia. O Clássico continua igual.' },
+      { t: '📱 Mais espaço no celular', d: 'no Extrato, a pesquisa agora fica dentro de “Filtros”; em Destaques, os filtros também se recolhem.' },
+      { t: '📊 Preço médio a cada operação', d: 'a página do ativo mostra o preço médio logo após cada compra ou venda (em telas largas), e o quadro de posições com lucro considera só o que ainda está em carteira.' },
+      { t: '⚡ Abre mais rápido', d: 'o app baixa cerca de um terço a menos para abrir, e salvar uma operação de investimento atualiza as telas mais depressa.' },
+      { t: '🧭 Ajustes', d: 'o menu recolhido respeita o estilo escolhido e a conta compartilhada não mistura lançamentos ao recarregar o app.' },
+    ],
+  },
+  {
     versao: '12.1',
     data:   '2026-12-13',
     titulo: 'Correções de segurança e ajustes nos Murais',
@@ -509,9 +522,9 @@ const RECURSOS: Recurso[] = [
   { icon: <Repeat2 size={18} />,         titulo: 'Gastos recorrentes', texto: 'Detecção automática de assinaturas e mensalidades, com alertas de reajuste.' },
   { icon: <TrendingUp size={18} />,      titulo: 'Projeção',   texto: 'Simulação do patrimônio futuro com juros compostos e cortes de despesa.' },
   { icon: <Bell size={18} />,            titulo: 'Lembretes',  texto: 'Alertas vinculáveis a lançamentos futuros, integrados ao calendário.' },
-  { icon: <StickyNote size={18} />,      titulo: 'Murais',     texto: 'Quadros de notas estilo post-it, agenda de lembretes e notas soltas com calculadora.' },
+  { icon: <StickyNote size={18} />,      titulo: 'Murais',     texto: 'Quadros de notas estilo post-it com tabelas e busca, agenda de lembretes e notas soltas com calculadora.' },
   { icon: <CalendarClock size={18} />,   titulo: 'Previsão de caixa', texto: 'Saldo futuro das contas e comparação entre o previsto e o realizado.' },
-  { icon: <Bell size={18} />,            titulo: 'Notificações', texto: 'Avisos de vencimentos e Data COM no navegador ou no app, e lançamento por voz no Android.' },
+  { icon: <Bell size={18} />,            titulo: 'Notificações', texto: 'Avisos de vencimentos, Data COM e proventos no navegador ou no app, e lançamento por voz no Android.' },
   { icon: <Landmark size={18} />,        titulo: 'Imposto de Renda', texto: 'Apoio à declaração dos investimentos: vendas, DARF, bens e proventos.' },
   { icon: <FileText size={18} />,        titulo: 'Import/Export', texto: 'Importação e exportação em Excel, backup e importação de faturas em PDF.' },
   { icon: <Wallet size={18} />,          titulo: 'Calculadoras', texto: 'Renda fixa, atualização monetária, à vista × parcelado, alugar × comprar, financeira e HP-12C.' },
@@ -666,14 +679,15 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (13.0.0) */}
+        {/* Detalhe das novidades desta versão (13.1.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🎨 Um ambiente para cada mentor', d: 'no tema de cada mentor mudam as cores, a letra, o fundo, o menu, os cartões e os murais — biblioteca, prancheta de projeto, torre e mesa de estratégia. O Clássico continua igual.' },
-            { t: '📱 Mais espaço no celular', d: 'no Extrato, a pesquisa agora fica dentro de “Filtros”; em Destaques, os filtros também se recolhem.' },
-            { t: '📊 Preço médio a cada operação', d: 'a página do ativo mostra o preço médio logo após cada compra ou venda (em telas largas), e o quadro de posições com lucro considera só o que ainda está em carteira.' },
-            { t: '⚡ Abre mais rápido', d: 'o app baixa cerca de um terço a menos para abrir, e salvar uma operação de investimento atualiza as telas mais depressa.' },
-            { t: '🧭 Ajustes', d: 'o menu recolhido respeita o estilo escolhido e a conta compartilhada não mistura lançamentos ao recarregar o app.' },
+            { t: '🧮 Tabelas nas notas', d: 'monte tabelas dentro do post-it, ajuste a largura das colunas, crie a linha de total e some valores na calculadora arrastando sobre eles.' },
+            { t: '🔎 Busca nos Murais', d: 'procure um texto em todos os murais e notas soltas, ou só no quadro aberto. As colunas agora podem ser alargadas.' },
+            { t: '💰 Proventos a receber', d: 'novo aviso, no navegador ou no app, no dia do pagamento. A leitura dos anúncios das empresas também ficou mais certeira.' },
+            { t: '🎙️ Voz mais esperta', d: 'fale a data, a categoria e a conta e elas já vêm preenchidas; “recebido” e “crédito” entram como receita.' },
+            { t: '📊 Quantidade a cada operação', d: 'na página do ativo, além do preço médio, aparece quantas cotas ficaram após cada compra ou venda (em telas largas).' },
+            { t: '🛡️ Backup na hora certa', d: 'a cópia diária do banco passa a ser iniciada às 3h em ponto.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

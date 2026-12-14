@@ -30,6 +30,19 @@ describe("montarAvisos", () => {
   });
 });
 
+describe("montarAvisos — proventos", () => {
+  it("CA-NOT05 — proventos do dia: um aviso com os ativos e o total", () => {
+    const proventos = [
+      { ticker: "ABCD11", data_pagamento: "2027-02-12", valor: 10.5 },
+      { ticker: "ABCD11", data_pagamento: "2027-02-12", valor: 1 },
+      { ticker: "XPTO11", data_pagamento: "2027-02-12", valor: 1000 },
+      { ticker: "ZZZZ11", data_pagamento: "2027-03-12", valor: 5 },
+    ];
+    const r = montarAvisos({ contas: [], despesas: [], datasCom: [], proventos }, "2027-02-12");
+    expect(r).toEqual([expect.objectContaining({ tipo: "proventos", corpo: "ABCD11, XPTO11 (R$ 1.011,50)" })]);
+  });
+});
+
 describe("endpointValido", () => {
   it("CA-NOT04 — só aceita serviços de push conhecidos em https", () => {
     expect(endpointValido("https://fcm.googleapis.com/fcm/send/abc")).toBe(true);

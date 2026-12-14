@@ -104,3 +104,40 @@ Deno.test("backup-disparar: GitHub recusa (token sem permissão) → 502", async
     igual((await rotaBackupDisparar(dbFalso(true), "POST", "u1")).status, 502);
   });
 });
+
+// ── POST /crons/backup-disparo-cron (pg_cron) ────────────────────────
+import { rotaBackupDisparoCron } from "./handlers.ts";
+
+function reqCron(secret: string): Request {
+  return new Request("http://localhost/crons/backup-disparo-cron", { method: "POST", headers: { "x-cron-secret": secret } });
+}
+
+Deno.test("backup-disparo-cron: secret errado → 401", async () => {
+  Deno.env.set("CRON_SECRET", "cron-teste");
+  igual((await rotaBackupDisparoCron(reqCron("errado"), "POST")).status, 401);
+});
+
+Deno.test("backup-disparo-cron: dispara com origem pg_cron", async () => {
+  Deno.env.set("CRON_SECRET", "cron-teste");
+  Deno.env.set("GITHUB_DISPATCH_TOKEN", "t");
+  const original = globalThis.fetch;
+  let enviado = "";
+  globalThis.fetch = ((_url: unknown, init?: RequestInit) => {
+    if (init?.method !== "POST") return Promise.resolve(new Response(JSON.stringify({ workflow_runs: [] })));
+    enviado = String(init.body);
+    return Promise.resolve(new Response(null, { status: 204 }));
+  }) as typeof fetch;
+  try {
+    igual((await rotaBackupDisparoCron(reqCron("cron-teste"), "POST")).status, 200);
+    igual(JSON.parse(enviado).inputs.origem, "pg_cron");
+  } finally { globalThis.fetch = original; }
+});
+
+Deno.test("backup-disparo-cron: backup já em andamento não é erro", async () => {
+  Deno.env.set("CRON_SECRET", "cron-teste");
+  Deno.env.set("GITHUB_DISPATCH_TOKEN", "t");
+  await comFetch([{ status: 200, corpo: { workflow_runs: [{ status: "in_progress" }] } }], async (chamadas) => {
+    igual((await rotaBackupDisparoCron(reqCron("cron-teste"), "POST")).status, 200);
+    igual(chamadas.length, 1);
+  });
+});

@@ -1,16 +1,22 @@
 import { useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, MoreVertical, Plus } from 'lucide-react'
 import { NotaCard } from './NotaCard'
+import { arrastarPonteiro } from '../../lib/arrastarPonteiro'
 import type { MuralColuna, MuralNota } from '../../types'
 import type { EditarNotaInput } from '../../hooks/useMurais'
+
+export const LARGURA_COLUNA = 280
+const LARGURA_COLUNA_MIN = 220, LARGURA_COLUNA_MAX = 2000
 
 export function ColunaKanban({
   coluna,
   notas,
   notaRecemCriadaId,
+  largura,
+  onRedimensionar,
   onNovaNota,
   onSalvarNota,
   onExcluirNota,
@@ -22,6 +28,9 @@ export function ColunaKanban({
   coluna: MuralColuna
   notas: MuralNota[]
   notaRecemCriadaId: string | null
+  /** Largura escolhida arrastando a borda; as notas que couberem ficam lado a lado. */
+  largura: number
+  onRedimensionar: (largura: number) => void
   onNovaNota: () => void
   onSalvarNota: (notaId: string, payload: EditarNotaInput) => Promise<{ ok: boolean; erro: string | null }>
   onExcluirNota: (nota: MuralNota) => void
@@ -50,7 +59,30 @@ export function ColunaKanban({
 
   const [menuAberto, setMenuAberto] = useState(false)
 
+  // Largura durante o arrasto da borda; só é salva ao soltar.
+  const [arrasto, setArrasto] = useState<number | null>(null)
+
+  function iniciarRedimensionamento(e: React.PointerEvent<HTMLDivElement>) {
+    e.preventDefault()
+    e.stopPropagation()
+    const inicioX = e.clientX
+    // Parte da largura na tela (no celular ela é limitada pelo quadro).
+    const inicio = e.currentTarget.parentElement?.offsetWidth ?? largura
+    let atual: number | null = null
+    arrastarPonteiro(
+      ev => {
+        atual = Math.round(Math.min(LARGURA_COLUNA_MAX, Math.max(LARGURA_COLUNA_MIN, inicio + ev.clientX - inicioX)))
+        setArrasto(atual)
+      },
+      () => {
+        setArrasto(null)
+        if (atual !== null) onRedimensionar(atual)
+      },
+    )
+  }
+
   const style = {
+    width: arrasto ?? largura,
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
@@ -61,7 +93,7 @@ export function ColunaKanban({
   }
 
   return (
-    <div ref={setNodeRef} style={style} data-mural="coluna" className="relative flex flex-col w-[280px] max-h-[75vh] flex-shrink-0 rounded-xl">
+    <div ref={setNodeRef} style={style} data-mural="coluna" className="relative flex flex-col max-w-full max-h-[75vh] flex-shrink-0 rounded-xl">
 
       {/* Fita adesiva — "prende" a coluna no mural, cor do acento quando tem */}
       <div data-mural="fita" className="absolute -top-2 left-7 w-14 h-5 rounded-sm shadow-sm -rotate-6 pointer-events-none"
@@ -103,8 +135,8 @@ export function ColunaKanban({
         </div>
       </div>
 
-      <div ref={setDropRef} className="flex-1 min-h-[80px] p-2.5 space-y-3 overflow-y-auto overflow-x-visible">
-        <SortableContext items={notas.map(n => n.id)} strategy={verticalListSortingStrategy}>
+      <div ref={setDropRef} className="flex-1 min-h-[80px] p-2.5 overflow-y-auto overflow-x-visible flex flex-wrap items-start content-start gap-3">
+        <SortableContext items={notas.map(n => n.id)} strategy={rectSortingStrategy}>
           {notas.map(nota => (
             <NotaCard
               key={nota.id}
@@ -124,6 +156,10 @@ export function ColunaKanban({
         style={{ color: '#8b92a8' }}>
         <Plus size={14} /> Nova nota
       </button>
+
+      <div onPointerDown={iniciarRedimensionamento} onDoubleClick={() => onRedimensionar(LARGURA_COLUNA)}
+        title="Arraste para ajustar a largura (duplo clique volta ao padrão)"
+        className="absolute top-3 bottom-3 -right-1.5 z-10 w-3 rounded-full cursor-col-resize touch-none hover:bg-white/20" />
     </div>
   )
 }
