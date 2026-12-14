@@ -11,6 +11,7 @@
 //   snapshot-cron · dividendos-cron · dividendos-cron-br · rendimento-cripto-cron
 //   cupom-tesouro-cron · fatos-relevantes-cron · relatorios-fii-cron
 //   cvm-fii-cron · cvm-acoes-cron · anuncios-proventos-cron · notificacoes-cron
+//   backup-disparo-cron (só pede ao GitHub pra rodar o backup-db.yml)
 //
 // Admin / externos:
 //   GET    /crons/execucoes?                 histórico (admin via RLS)
@@ -33,7 +34,7 @@ import { rotaCvmFiiCron } from "../investimentos/cvm.ts";
 import { rotaCvmAcoesCron } from "../investimentos/cvmAcoes.ts";
 import { rotaAnunciosProventosCron } from "../investimentos/anunciosProventos.ts";
 import { rotaNotificacoesCron } from "./notificacoes.ts";
-import { rotaCronExecucoes, rotaCronReport, rotaBackupDisparar } from "./handlers.ts";
+import { rotaCronExecucoes, rotaCronReport, rotaBackupDisparar, rotaBackupDisparoCron } from "./handlers.ts";
 
 Deno.serve((req: Request) => comOrigem(req, async () => {
   if (req.method === "OPTIONS") return corsPreFlight();
@@ -60,6 +61,7 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
     "cvm-acoes-cron":          { nome: "cvm-acoes-mensal",          rota: rotaCvmAcoesCron },
     "anuncios-proventos-cron": { nome: "anuncios-proventos-diario", rota: rotaAnunciosProventosCron },
     "notificacoes-cron":       { nome: "notificacoes-diario",       rota: rotaNotificacoesCron },
+    "backup-disparo-cron":     { nome: "backup-disparo-diario",     rota: rotaBackupDisparoCron },
   };
   const job = JOBS[recurso];
   if (job) {

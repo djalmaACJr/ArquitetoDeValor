@@ -5,7 +5,7 @@
 // 2º nível (Y): Correções/Hotfixes (ex: 1.0.0, 1.1.0, 1.2.0) 
 // 3º nível (Z): Tentativas (ex: 1.1.1, 1.1.2)
 
-export const APP_VERSION = "13.0.0"
+export const APP_VERSION = "13.1.0"
 
 export const getVersionInfo = () => ({
   version: APP_VERSION,
@@ -15,12 +15,12 @@ export const getVersionInfo = () => ({
     patch: "Tentativas"
   },
   current: {
-    level: "major",
+    level: "minor",
     // Data de lançamento (AAAA-MM-DD) — exibida em Sobre › Versão atual.
     // Ao subir a versão, mova a data/descrição antigas para VERSOES_ANTERIORES
     // em FrontEnd/src/pages/SobrePage.tsx.
-    date: "2026-12-13",
-    description: "Ambientes próprios para cada mentor, mais espaço no celular e preço médio a cada operação"
+    date: "2026-12-14",
+    description: "Tabelas e busca nos Murais, aviso de proventos, lançamento por voz mais completo e backup na hora certa"
   }
 })
 

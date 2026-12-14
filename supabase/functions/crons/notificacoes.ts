@@ -36,13 +36,14 @@ export async function rotaNotificacoesCron(req: Request, m: string): Promise<Res
   const hoje = hojeBR();
   let enviados = 0, removidos = 0, falhas = 0;
   for (const [userId, destinos] of porUsuario) {
-    const [contas, despesas, datasCom] = await Promise.all([
+    const [contas, despesas, datasCom, proventos] = await Promise.all([
       admin.from("vw_saldo_contas").select("conta_id, nome, tipo, saldo_atual, ativa, dia_pagamento").eq("user_id", userId),
       admin.from("transacoes").select("data, descricao, valor, conta_id, tipo, status, id_par_transferencia")
         .eq("user_id", userId).eq("data", hoje).eq("tipo", "DESPESA"),
       admin.from("inv_dividendos").select("data_com, inv_ativos(ticker)").eq("user_id", userId).eq("data_com", hoje),
+      admin.from("inv_dividendos").select("data_pagamento, valor, inv_ativos(ticker)").eq("user_id", userId).eq("data_pagamento", hoje),
     ]);
-    const falha = contas.error ?? despesas.error ?? datasCom.error;
+    const falha = contas.error ?? despesas.error ?? datasCom.error ?? proventos.error;
     if (falha) { logError("Notificações: leitura", falha); falhas++; continue; }
 
     const avisos = montarAvisos({
@@ -53,6 +54,10 @@ export async function rotaNotificacoesCron(req: Request, m: string): Promise<Res
       despesas: despesas.data ?? [],
       datasCom: (datasCom.data ?? []).map((d) => ({
         data_com: d.data_com as string,
+        ticker: (d.inv_ativos as unknown as { ticker?: string } | null)?.ticker ?? "ativo",
+      })),
+      proventos: (proventos.data ?? []).map((d) => ({
+        data_pagamento: d.data_pagamento as string, valor: Number(d.valor),
         ticker: (d.inv_ativos as unknown as { ticker?: string } | null)?.ticker ?? "ativo",
       })),
     }, hoje);

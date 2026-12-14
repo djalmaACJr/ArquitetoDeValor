@@ -41,7 +41,7 @@ function Btn({ label, onClick, className = BTN_NUM }: { label: ReactNode; onClic
 
 interface Props {
   /** Texto selecionado numa nota — substitui a expressão atual e abre o painel. */
-  expressaoRecebida: string | null
+  expressaoRecebida: { texto: string } | null
   /** Há uma nota em edição agora? Sem isso o botão "Enviar para a nota" fica desativado. */
   temNotaAtiva: boolean
   /** Move o cálculo + resultado pra nota em edição. */
@@ -86,7 +86,7 @@ export default function CalculadoraFlutuante({ expressaoRecebida, temNotaAtiva, 
   const [ultimaExpressaoRecebida, setUltimaExpressaoRecebida] = useState(expressaoRecebida)
   if (expressaoRecebida !== ultimaExpressaoRecebida) {
     setUltimaExpressaoRecebida(expressaoRecebida)
-    const nova = expressaoRecebida ? paraExpressao(expressaoRecebida) : null
+    const nova = expressaoRecebida ? paraExpressao(expressaoRecebida.texto) : null
     if (nova) {
       setExpr(nova)
       setCursor(nova.length)

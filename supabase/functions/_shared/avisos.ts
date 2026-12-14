@@ -6,7 +6,8 @@ export interface DespesaAviso {
   id_par_transferencia?: string | null
 }
 export interface DataComAviso { ticker: string; data_com: string }
-export const TIPOS_AVISO = ["contas", "fatura", "datacom"] as const
+export interface ProventoAviso { ticker: string; data_pagamento: string; valor: number }
+export const TIPOS_AVISO = ["contas", "fatura", "datacom", "proventos"] as const
 export type TipoAviso = typeof TIPOS_AVISO[number]
 export interface Aviso { tipo: TipoAviso; data: string; chave: string; titulo: string; corpo: string; url: string }
 
@@ -24,7 +25,7 @@ const lista = (itens: string[]) =>
 
 /** Avisos de `de` até `de + dias - 1`, cada um com o dia em que deve aparecer. */
 export function montarAvisos(
-  dados: { contas: ContaAviso[]; despesas: DespesaAviso[]; datasCom: DataComAviso[] },
+  dados: { contas: ContaAviso[]; despesas: DespesaAviso[]; datasCom: DataComAviso[]; proventos?: ProventoAviso[] },
   de: string, dias = 1,
 ): Aviso[] {
   const cartoes = new Set(dados.contas.filter((c) => c.tipo === "CARTAO").map((c) => c.id))
@@ -65,6 +66,17 @@ export function montarAvisos(
         tipo: "datacom", data, chave: `datacom-${data}`, url: "/investimentos/dividendos",
         titulo: "Data COM hoje",
         corpo: `Último dia com direito ao provento: ${lista(tickers)}`,
+      })
+    }
+
+    const aReceber = (dados.proventos ?? []).filter((p) => p.data_pagamento === data)
+    if (aReceber.length > 0) {
+      const ativos = [...new Set(aReceber.map((p) => p.ticker))]
+      const total = aReceber.reduce((s, p) => s + Number(p.valor), 0)
+      avisos.push({
+        tipo: "proventos", data, chave: `proventos-${data}`, url: "/investimentos/dividendos",
+        titulo: "Proventos previstos para hoje",
+        corpo: `${lista(ativos)} (${brl(total)})`,
       })
     }
   }

@@ -787,7 +787,7 @@ export const TUTORIAL_INVESTIMENTOS_DETALHE: PassoTutorial[] = [
   },
   {
     titulo: 'Operações recentes',
-    texto: 'Totais por tipo de operação no período selecionado, seguidos da lista das últimas movimentações registradas. Em telas largas, a coluna "PM após" mostra o preço médio logo depois de cada uma.',
+    texto: 'Totais por tipo de operação no período selecionado, seguidos da lista das últimas movimentações registradas. Em telas largas, as colunas "Qtde após" e "PM após" mostram a quantidade e o preço médio logo depois de cada uma.',
     seletor: '[data-tutorial="detalhe-operacoes"]',
     posicao: 'acima',
   },

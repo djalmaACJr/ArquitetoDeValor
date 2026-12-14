@@ -80,7 +80,7 @@ export function extrairProvento(textoBruto: string): ProventoExtraido {
   const valorPorAcao = valores.size === 1 ? [...valores][0] : null;
 
   // ── Datas ──
-  const dataCom = dataAposGatilho(t, "data[\\s-]*base|data[\\s-]*com\\b|data de corte");
+  const dataCom = dataAposGatilho(t, "data[\\s-]*base|data[\\s-]*com\\b|data de corte|posicao acionaria");
   let dataPagamento = dataAposGatilho(
     t, "\\b(?:pag[oa]s?|pagamento)\\b(?:[^.]{0,140}?)\\b(?:no dia|em|ate|a partir d[eo]|na data d[eo]|dia)\\b",
   );
@@ -90,7 +90,10 @@ export function extrairProvento(textoBruto: string): ProventoExtraido {
 
   // ── Tipo: só quando for um só (JCP + dividendo no mesmo documento = ambíguo) ──
   const temJcp  = /juros sobre (?:o )?capital proprio|\bjcp\b|\bjscp\b/i.test(t);
-  const temDiv  = /dividendo/i.test(t);
+  // "JCP imputados ao dividendo (mínimo) obrigatório" é cláusula de praxe, não um
+  // dividendo anunciado (achado real: TOTVS e Mahle, 11/12/2026).
+  const semImputacao = t.replace(/imputad[oa]s?[^.]{0,80}?dividendos?(?: minimos?)? obrigatorios?/gi, " ");
+  const temDiv  = /dividendo/i.test(semImputacao);
   const tipo = temJcp && !temDiv ? "JSCP" : temDiv && !temJcp ? "Dividendos" : null;
 
   return { valorPorAcao, dataCom, dataPagamento, tipo, extraordinario: /extraordinari/i.test(t) };

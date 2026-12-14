@@ -101,6 +101,7 @@ Inventário completo em [`CLAUDE.md`](../CLAUDE.md) › "📁 Estrutura relevant
 ### Murais (v12.0)
 - Quadros com colunas e notas estilo post-it, arrastáveis (`@dnd-kit`), com cor, tamanho, prazo e vínculo a lançamento/objetivo/ativo
 - Mural **Agenda** automático com os lembretes (Atrasados/Hoje/Próximos/Concluídos)
+- **Tabelas** dentro da nota (com linha de total e soma na calculadora), colunas de largura ajustável e **busca** em um mural ou em todos
 - **Notas soltas** (fora de mural) pelo menu Murais ou pela opção "Nota" do Novo lançamento, com calculadora embutida
 - Pessoal: não aparece no espaço de um usuário agregado
 
@@ -179,7 +180,8 @@ Inventário completo em [`CLAUDE.md`](../CLAUDE.md) › "📁 Estrutura relevant
 - Previsão de caixa (`/previsao`) e Previsto x Realizado (`/previsto-realizado`, exporta Excel)
 - Imposto de Renda (`/investimentos/imposto-renda`)
 - Notificações em Perfil (Web Push via `public/sw.js`; locais no Android)
-- Lançamento por voz (só no app Android)
+- Lançamento por voz (só no app Android): preenche tipo, valor, data, descrição, categoria e conta a partir da frase
+- Avisos de proventos a receber no dia
 
 ### Importação de fatura
 - Upload de PDF (Nubank/C6/Inter/Itaú/MercadoPago/genérico) → parse → sessão de revisão com matching automático → confirmação em massa

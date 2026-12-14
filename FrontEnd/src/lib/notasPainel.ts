@@ -8,7 +8,7 @@ export type ModoNotas = 'ambos' | 'nova' | 'lista'
 /** O que o posicionamento do painel precisa saber sobre o botão que o abriu. */
 export type AncoraPainel = Pick<HTMLElement, 'getBoundingClientRect' | 'contains'>
 
-export interface PedidoNotas { modo: ModoNotas; ancora: { current: AncoraPainel | null } }
+export interface PedidoNotas { modo: ModoNotas; ancora: { current: AncoraPainel | null }; notaId?: string }
 
 let pedido: PedidoNotas | null = null
 const ouvintes = new Set<() => void>()
@@ -18,9 +18,10 @@ function publicar(novo: PedidoNotas | null) {
   ouvintes.forEach(o => o())
 }
 
-export function abrirNotas(modo: ModoNotas, botao: HTMLElement) {
+/** `notaId`: mostra só essa nota (vinda da busca). */
+export function abrirNotas(modo: ModoNotas, botao: HTMLElement, notaId?: string) {
   const rect = botao.getBoundingClientRect()
-  publicar({ modo, ancora: { current: { getBoundingClientRect: () => rect, contains: () => false } } })
+  publicar({ modo, notaId, ancora: { current: { getBoundingClientRect: () => rect, contains: () => false } } })
 }
 
 export function fecharNotas() { publicar(null) }

@@ -6,7 +6,7 @@
 // /login normalmente). Usuário autenticado nunca vê esta página: "/" some
 // direto para o Dashboard nesse caso.
 //
-// Os "prints" de tela (MockupDashboard/MockupObjetivos/MockupInvestimentos)
+// Os "prints" de tela (componentes Mockup*)
 // são mockups ilustrativos desenhados em CSS/SVG, não screenshots reais do
 // app nem dados de usuário de verdade — decisão consciente para não expor
 // dados de uma conta real numa página pública. As artes dos mascotes (Arquiteta,
@@ -19,6 +19,7 @@ import {
   Wallet, Repeat, ArrowLeftRight, FolderTree, BarChart3, FileUp,
   Target, TrendingUp, LineChart, Coins, Landmark, Sparkles, ArrowRight,
   Layers, FileText, Users, ShieldCheck, UserRound, Calculator,
+  StickyNote, Table, Search, CalendarClock, Link2, Scale, Bell, Mic, Smartphone, Newspaper, Receipt,
 } from 'lucide-react'
 import { APP_VERSION } from '../config/version'
 
@@ -197,13 +198,67 @@ function MockupInvestimentos() {
           <span className="flex items-center gap-2 text-white/70"><span className="w-2 h-2 rounded-full bg-av-amber" />Renda fixa · 27%</span>
         </div>
       </div>
-      <div className="space-y-2.5 pt-1 border-t border-white/8">
+      <div className="space-y-2.5 pt-1 border-t border-white/10">
         {ativos.map(a => (
           <div key={a.tk} className="flex items-center justify-between text-[13px] pt-2.5">
             <span className="text-white/70 font-medium">{a.tk}</span>
             <span className="text-av-green">DY {a.dy}</span>
           </div>
         ))}
+      </div>
+    </MockupFrame>
+  )
+}
+
+function MockupMurais() {
+  const linhas = [['Luz', '180,00'], ['Internet', '99,90'], ['Condomínio', '620,00']]
+  return (
+    <MockupFrame>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-sm p-3 -rotate-1 shadow-lg" style={{ background: '#fef08a', color: '#1f2937' }}>
+          <table className="w-full text-[11px] border-collapse">
+            <tbody>
+              {linhas.map(([item, valor]) => (
+                <tr key={item}>
+                  <td className="border border-black/20 px-1">{item}</td>
+                  <td className="border border-black/20 px-1 text-right">{valor}</td>
+                </tr>
+              ))}
+              <tr className="font-bold bg-black/10">
+                <td className="border border-black/20 px-1">Total</td>
+                <td className="border border-black/20 px-1 text-right">899,90</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="space-y-3">
+          <div className="rounded-sm p-3 rotate-2 shadow-lg text-[12px] leading-snug" style={{ background: '#93c5fd', color: '#1f2937' }}>
+            Renovar o seguro do carro
+            <span className="flex items-center gap-1 mt-1.5 text-[10px] font-semibold"><CalendarClock size={10} /> vence sexta</span>
+          </div>
+          <div className="rounded-sm p-3 -rotate-2 shadow-lg text-[12px] leading-snug" style={{ background: '#86efac', color: '#1f2937' }}>
+            Aportar no Tesouro
+            <span className="flex items-center gap-1 mt-1.5 text-[10px] font-semibold"><Link2 size={10} /> objetivo</span>
+          </div>
+        </div>
+      </div>
+    </MockupFrame>
+  )
+}
+
+function MockupPrevisao() {
+  return (
+    <MockupFrame>
+      <p className="text-white/40 text-[12px]">Saldo previsto em 6 meses</p>
+      <p className="text-white text-2xl font-bold mb-3">R$ 24.180,00</p>
+      <svg viewBox="0 0 200 70" className="w-full h-24" aria-hidden="true">
+        <polyline points="0,48 34,52 68,38 100,42" fill="none" stroke="#4da6ff" strokeWidth="2.5" strokeLinecap="round" />
+        <polyline points="100,42 134,28 168,32 200,12" fill="none" stroke="#00c896" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="5 4" />
+        <circle cx="100" cy="42" r="3.5" fill="#f0b429" />
+      </svg>
+      <div className="flex items-center justify-between text-[13px] pt-3 border-t border-white/10">
+        <span className="text-white/70">Previsto x Realizado</span>
+        <span className="text-av-green">97%</span>
       </div>
     </MockupFrame>
   )
@@ -255,7 +310,7 @@ export default function LandingPage() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-av-dark overflow-x-hidden">
+    <div className="relative min-h-screen bg-av-dark overflow-x-hidden">
       <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: bgGrid }} />
       <Blob cor="#4da6ff" className="w-[420px] h-[420px] opacity-[0.12] -top-40 -left-32" />
       <Blob cor="#00c896" className="w-[380px] h-[380px] opacity-[0.10] top-[520px] -right-40" />
@@ -400,10 +455,52 @@ export default function LandingPage() {
         features={[
           { icon: LineChart, titulo: 'Carteira completa', descricao: 'Ações, FIIs, renda fixa, tesouro direto, cripto e stocks/ETFs num só painel.' },
           { icon: Landmark, titulo: 'Dividendos e DY/YoC', descricao: 'Proventos organizados com Dividend Yield e Yield on Cost calculados automaticamente.' },
-          { icon: Sparkles, titulo: 'Avaliação por IA', descricao: 'Peça a opinião de mentores de investimento por IA sobre os ativos da sua carteira.' },
+          { icon: Sparkles, titulo: 'Conselho de mentores', descricao: 'Vários mentores de IA avaliam os ativos da sua carteira, e você recebe a síntese das opiniões.' },
           { icon: FileText, titulo: 'Análise de relatórios', descricao: 'A IA lê o relatório gerencial dos FIIs, o resultado das ações (CVM) e os 10-Q/10-K das stocks (SEC) e aponta pontos fortes e de atenção.' },
           { icon: UserRound, titulo: 'Análise "Para você"', descricao: 'Cruza a análise com o seu perfil, o peso do ativo na carteira e há quanto tempo você o tem. Não é recomendação de compra ou venda.' },
           { icon: Calculator, titulo: 'Preço Teto e Valor Justo', descricao: 'Para ações, o preço teto (Bazin) e o valor justo (Graham), calculados com os seus dividendos e os dados oficiais.' },
+          { icon: Newspaper, titulo: 'Notícias da carteira', descricao: 'Manchetes sobre os seus ativos e setores, que o mentor pode resumir, interpretar e conversar com você.' },
+          { icon: Receipt, titulo: 'Apoio ao Imposto de Renda', descricao: 'Apuração mensal das vendas, DARF, bens e direitos e proventos do ano. É um apoio, não a apuração oficial.' },
+          { icon: Coins, titulo: 'Preço médio a cada operação', descricao: 'Veja a quantidade de cotas e o preço médio que ficaram depois de cada compra ou venda.' },
+        ]}
+      />
+
+      {/* Murais e notas */}
+      <Secao
+        eyebrow="MURAIS E NOTAS"
+        titulo="Seus planos em post-its, ligados ao seu dinheiro"
+        cor="#f0b429"
+        reverso
+        mockup={<MockupMurais/>}
+        mascote={
+          <Mascote src="/mascotes/gato-apontando-direita.png" cor="#f0b429" delay={0.3} duracao={5.8} />
+        }
+        features={[
+          { icon: StickyNote, titulo: 'Quadros de notas', descricao: 'Colunas de largura livre e post-its que você arrasta, colore e põe lado a lado, além de notas soltas para recados rápidos.' },
+          { icon: Table, titulo: 'Tabelas com total', descricao: 'Monte tabelas dentro da nota, ajuste as colunas e some os valores como numa planilha.' },
+          { icon: Calculator, titulo: 'Calculadora na nota', descricao: 'Selecione os valores de uma coluna e a calculadora já mostra a soma.' },
+          { icon: Link2, titulo: 'Notas que se conectam', descricao: 'Dê prazo e ligue a nota a um lançamento, objetivo ou ativo da carteira.' },
+          { icon: Search, titulo: 'Busca nas notas', descricao: 'Ache um texto em todos os murais de uma vez, ou só no quadro aberto.' },
+          { icon: CalendarClock, titulo: 'Mural Agenda', descricao: 'Seus lembretes organizados sozinhos em Atrasados, Hoje, Próximos e Concluídos.' },
+        ]}
+      />
+
+      {/* Planejamento e ferramentas */}
+      <Secao
+        eyebrow="PLANEJAMENTO E FERRAMENTAS"
+        titulo="Enxergue os próximos meses antes de eles chegarem"
+        cor="#4da6ff"
+        mockup={<MockupPrevisao/>}
+        mascote={
+          <Mascote src="/mascotes/arquiteta-apontando-esquerda-acima.png" cor="#4da6ff" delay={0.5} duracao={6.2} />
+        }
+        features={[
+          { icon: LineChart, titulo: 'Previsão de caixa', descricao: 'Veja quanto terá em conta de 1 a 12 meses à frente, com alerta do primeiro dia no vermelho.' },
+          { icon: Scale, titulo: 'Previsto x Realizado', descricao: 'Compare o que foi projetado com o que foi pago ou recebido e exporte para Excel.' },
+          { icon: Calculator, titulo: 'Calculadoras', descricao: 'Renda fixa, à vista ou parcelado, alugar ou comprar, financeira e um simulador HP-12C.' },
+          { icon: Bell, titulo: 'Notificações', descricao: 'Avisos de contas do dia, vencimento da fatura e Data COM, no navegador ou no app.' },
+          { icon: Mic, titulo: 'Lançamento por voz', descricao: 'No app Android, fale o gasto e revise antes de salvar.' },
+          { icon: Smartphone, titulo: 'App Android', descricao: 'O mesmo sistema no celular, com login por digital.' },
         ]}
       />
 

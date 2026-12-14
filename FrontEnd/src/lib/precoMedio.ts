@@ -11,13 +11,14 @@ export interface OperacaoPrecoMedio {
   created_at: string
 }
 
-/** id da operação → preço médio logo após ela (null = ficou sem saldo).
- *  Operação com data posterior a `hoje` (programada) fica de fora. */
-export function precoMedioAposOperacoes(ops: OperacaoPrecoMedio[], hoje: string): Map<string, number | null> {
+/** id da operação → saldo do ativo logo após ela: quantidade e preço médio
+ *  (pm null = ficou sem saldo). Operação com data posterior a `hoje`
+ *  (programada) fica de fora. */
+export function posicaoAposOperacoes(ops: OperacaoPrecoMedio[], hoje: string): Map<string, { qtd: number; pm: number | null }> {
   const ordenadas = [...ops].sort((a, b) =>
     a.data_operacao.localeCompare(b.data_operacao) || a.created_at.localeCompare(b.created_at))
   const posicoes = new Map<string, { qtd: number; custo: number }>()
-  const resultado = new Map<string, number | null>()
+  const resultado = new Map<string, { qtd: number; pm: number | null }>()
 
   for (const o of ordenadas) {
     if (o.data_operacao > hoje) continue
@@ -39,7 +40,12 @@ export function precoMedioAposOperacoes(ops: OperacaoPrecoMedio[], hoje: string)
 
     let qtd = 0, custo = 0
     for (const x of posicoes.values()) { qtd += x.qtd; custo += x.custo }
-    resultado.set(o.id, qtd > 0 ? custo / qtd : null)
+    resultado.set(o.id, { qtd: Number(qtd.toFixed(8)), pm: qtd > 0 ? custo / qtd : null })
   }
   return resultado
+}
+
+/** Só o preço médio de `posicaoAposOperacoes`. */
+export function precoMedioAposOperacoes(ops: OperacaoPrecoMedio[], hoje: string): Map<string, number | null> {
+  return new Map([...posicaoAposOperacoes(ops, hoje)].map(([id, p]) => [id, p.pm]))
 }

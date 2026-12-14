@@ -13,6 +13,14 @@ export default function AvisoAnuncioProvento() {
   const { avisos, dispensar } = useAnunciosProventos()
   if (avisos.length === 0) return null
 
+  // A companhia pode protocolar o mesmo anúncio em duas categorias (Fato Relevante e
+  // Comunicado ao Mercado): vira um item só, com um link por documento.
+  const grupos = new Map<string, typeof avisos>()
+  for (const a of avisos) {
+    const chave = [a.tickers.join(), a.data_entrega, a.assunto].join('|')
+    grupos.set(chave, [...(grupos.get(chave) ?? []), a])
+  }
+
   return (
     <div className="pointer-events-auto w-[340px] max-w-[calc(100vw-2rem)] rounded-xl border shadow-2xl"
       style={{ borderColor: 'rgba(251,146,60,0.4)', background: '#0f1729' }}>
@@ -34,8 +42,8 @@ export default function AvisoAnuncioProvento() {
       </div>
 
       <ul className="px-4 pb-3 space-y-2 max-h-52 overflow-auto">
-        {avisos.map((a) => (
-          <li key={a.protocolo} className="text-[12px]">
+        {[...grupos.entries()].map(([chave, [a, ...outros]]) => (
+          <li key={chave} className="text-[12px]">
             <p className="text-white">
               {a.tickers.join(', ')}
               <span style={{ color: MUTED }}> · {formatData(a.data_entrega)}</span>
@@ -45,6 +53,12 @@ export default function AvisoAnuncioProvento() {
               className="inline-flex items-start gap-1 hover:underline" style={{ color: LARANJA }}>
               <span>{a.assunto}</span><ExternalLink size={11} className="mt-0.5 shrink-0" />
             </a>
+            {outros.map((o) => (
+              <a key={o.protocolo} href={o.url_documento} target="_blank" rel="noopener noreferrer"
+                className="block hover:underline" style={{ color: MUTED }}>
+                Ver também: {o.categoria}
+              </a>
+            ))}
           </li>
         ))}
       </ul>

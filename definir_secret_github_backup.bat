@@ -2,6 +2,7 @@
 chcp 65001 >nul
 setlocal enabledelayedexpansion
 
+rem (Tambem usado pelo disparo agendado do backup, as 03:00, via pg_cron.)
 rem Define o secret GITHUB_DISPATCH_TOKEN nas Edge Functions do Supabase.
 rem Ele permite o botao "Fazer backup agora" em /admin/crons: a funcao `crons`
 rem pede ao GitHub pra rodar o workflow backup-db.yml (workflow_dispatch).

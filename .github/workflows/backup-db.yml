@@ -28,8 +28,15 @@ name: Backup — Dump diário do banco (schema arqvalor)
 
 on:
   schedule:
+    # Só reserva: o GitHub atrasa o `schedule` em horas. Quem dispara às 03:00
+    # (America/Sao_Paulo) é o pg_cron do Supabase (job backup-disparo-diario).
     - cron: '0 6 * * *' # 06:00 UTC = 03:00 America/Sao_Paulo
-  workflow_dispatch: {} # permite disparar manualmente pra testar
+  workflow_dispatch: # manual (botão em /admin/crons ou aqui) e pg_cron
+    inputs:
+      origem:
+        description: 'Preenchido pelo disparo agendado (pg_cron); deixe vazio'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -112,6 +119,14 @@ jobs:
 
           DATA=$(date -u +%F)
           mkdir -p db
+
+          # Reserva atrasada: se o backup do dia já existe (feito de madrugada), não
+          # sobrescreve com um dump tirado horas depois.
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -e "db/arqvalor-${DATA}.sql.gz.age" ]; then
+            echo "Backup de ${DATA} já existe — execução reserva ignorada."
+            echo "PULADO=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
           mv ../backup.sql.gz.age "db/arqvalor-${DATA}.sql.gz.age"
 
           # Retenção: mantém só os últimos N dias (nome do arquivo = data, não mtime —
@@ -134,13 +149,13 @@ jobs:
           echo "TAMANHO_BYTES=$(stat -c%s "db/arqvalor-${DATA}.sql.gz.age")" >> "$GITHUB_ENV"
 
       - name: Relatar sucesso pro Arquiteto de Valor (visível em /admin/crons)
-        if: success()
+        if: success() && env.PULADO != 'true'
         run: |
           DURACAO=$(( $(date +%s%3N) - INICIO_MS ))
           curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
             -H "Content-Type: application/json" \
             -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
-            -d "{\"job_nome\":\"backup-db\",\"status\":\"sucesso\",\"duracao_ms\":${DURACAO},\"resumo\":{\"origem\":\"${{ github.event_name }}\",\"arquivo\":\"${ARQUIVO}\",\"tamanho_bytes\":${TAMANHO_BYTES}}}"
+            -d "{\"job_nome\":\"backup-db\",\"status\":\"sucesso\",\"duracao_ms\":${DURACAO},\"resumo\":{\"origem\":\"${{ inputs.origem || github.event_name }}\",\"arquivo\":\"${ARQUIVO}\",\"tamanho_bytes\":${TAMANHO_BYTES}}}"
 
       - name: Relatar falha pro Arquiteto de Valor (visível em /admin/crons)
         if: failure()
@@ -149,5 +164,5 @@ jobs:
           curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/functions/v1/crons/report" \
             -H "Content-Type: application/json" \
             -H "x-cron-secret: ${{ secrets.BACKUP_REPORT_SECRET }}" \
-            -d "{\"job_nome\":\"backup-db\",\"status\":\"erro\",\"duracao_ms\":${DURACAO},\"resumo\":{\"origem\":\"${{ github.event_name }}\"},\"erro\":\"Workflow backup-db falhou — ver https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+            -d "{\"job_nome\":\"backup-db\",\"status\":\"erro\",\"duracao_ms\":${DURACAO},\"resumo\":{\"origem\":\"${{ inputs.origem || github.event_name }}\"},\"erro\":\"Workflow backup-db falhou — ver https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
           || true # nunca falhar o job por causa do próprio relato de erro

@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragStartEvent, type DragEndEvent, closestCenter, rectIntersection, type CollisionDetection } from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import { ArrowLeft, Pencil, Plus } from 'lucide-react'
 import { useMuralDetalhe } from '../hooks/useMurais'
-import { ColunaKanban } from '../components/murais/ColunaKanban'
+import { usePreferenciasOrdemQuadros } from '../hooks/usePreferenciasOrdemQuadros'
+import { ColunaKanban, LARGURA_COLUNA } from '../components/murais/ColunaKanban'
 import { NotaCardPreview } from '../components/murais/NotaCard'
 import { DrawerMural } from '../components/murais/DrawerMural'
 import { DrawerColuna } from '../components/murais/DrawerColuna'
+import CampoBusca from '../components/murais/CampoBusca'
+import { notaContem } from '../lib/tabelaNota'
 import CalculadoraFlutuante from '../components/murais/CalculadoraFlutuante'
 import { Toast, ModalExcluir } from '../components/ui/shared'
 import LoadingMascote from '../components/ui/LoadingMascote'
@@ -22,7 +25,7 @@ function colunaDaNota(mural: MuralDetalhe, notaId: string) {
 
 /** Começo do texto, em uma linha, para identificar a nota na confirmação. */
 function resumoNota(texto: string): string {
-  const linha = texto.replace(/\s+/g, ' ').trim()
+  const linha = texto.replace(/~\d+|[|\s]+/g, ' ').replace(/\s+/g, ' ').trim()
   return linha.length > 40 ? `${linha.slice(0, 40).trimEnd()}…` : linha
 }
 
@@ -44,6 +47,22 @@ export default function MuralDetalhePage() {
     criarNota, editarNota, excluirNota,
     moverNota, reordenarColunas,
   } = useMuralDetalhe(id ?? null)
+
+  // Busca só neste mural. Vindo da busca geral, já chega preenchida.
+  const estado = useLocation().state as { busca?: string } | null
+  const [busca, setBusca] = useState(estado?.busca ?? '')
+  const buscando = busca.trim() !== ''
+
+  // Largura de cada coluna ("id:px"), preferência de tela junto das demais em ordem_quadros.
+  const { blob: preferencias, salvar: salvarPreferencia } = usePreferenciasOrdemQuadros()
+  const largurasColunas = new Map((preferencias['mural-largura-colunas'] ?? []).map(item => {
+    const [colunaId, px] = item.split(':')
+    return [colunaId, Number(px)] as const
+  }))
+  function redimensionarColuna(colunaId: string, px: number) {
+    const novas = new Map(largurasColunas).set(colunaId, px)
+    salvarPreferencia('mural-largura-colunas', [...novas].map(([i, l]) => `${i}:${l}`))
+  }
 
   // Mural (editar nome/descrição)
   const [drawerMuralAberto, setDrawerMuralAberto] = useState(false)
@@ -68,7 +87,7 @@ export default function MuralDetalhePage() {
   // seleção de texto dentro de uma nota alimenta a calculadora.
   const notaAtivaRef = useRef<NotaAtivaHandle | null>(null)
   const [temNotaAtiva, setTemNotaAtiva] = useState(false)
-  const [expressaoRecebida, setExpressaoRecebida] = useState<string | null>(null)
+  const [expressaoRecebida, setExpressaoRecebida] = useState<{ texto: string } | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -118,6 +137,7 @@ export default function MuralDetalhePage() {
   // Nota nova nasce direto no quadro, já em edição (sem modal) — o texto
   // placeholder some assim que o usuário começa a digitar.
   async function criarNovaNotaInline(colunaId: string) {
+    setBusca('') // senão a nota nova sumiria do filtro ao ser salva
     const res = await criarNota(colunaId, { texto: 'Nova nota' })
     if (res.ok && res.dados) setNotaRecemCriadaId(res.dados.id)
     else showToast(res.erro ?? 'Erro ao criar nota')
@@ -220,11 +240,19 @@ export default function MuralDetalhePage() {
             )}
           </div>
         </div>
+        <div className="flex items-center gap-2 flex-wrap">
+        {buscando && (
+          <span className="text-[13px]" style={{ color: '#8b92a8' }} role="status">
+            {mural.colunas.reduce((s, c) => s + c.notas.filter(n => notaContem(n.texto, busca)).length, 0)} encontrada(s)
+          </span>
+        )}
+        <CampoBusca valor={busca} onChange={setBusca} placeholder="Buscar neste mural…" />
         <button onClick={abrirNovaColuna}
           className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[14px] font-medium
             bg-av-green/15 border border-av-green/30 text-av-green hover:bg-av-green/25 transition-all flex-shrink-0">
           <Plus size={15} /> Nova coluna
         </button>
+        </div>
       </div>
 
       <Toast msg={toast} />
@@ -244,14 +272,16 @@ export default function MuralDetalhePage() {
                   <ColunaKanban
                     key={coluna.id}
                     coluna={coluna}
-                    notas={coluna.notas}
+                    notas={buscando ? coluna.notas.filter(n => notaContem(n.texto, busca)) : coluna.notas}
                     notaRecemCriadaId={notaRecemCriadaId}
+                    largura={largurasColunas.get(coluna.id) || LARGURA_COLUNA}
+                    onRedimensionar={px => redimensionarColuna(coluna.id, px)}
                     onNovaNota={() => criarNovaNotaInline(coluna.id)}
                     onSalvarNota={onSalvarCampoNota}
                     onExcluirNota={setNotaExcluindo}
                     onEditarColuna={() => abrirEditarColuna(coluna)}
                     onExcluirColuna={() => setColunaExcluindo(coluna)}
-                    onSelecionarTextoNota={setExpressaoRecebida}
+                    onSelecionarTextoNota={texto => setExpressaoRecebida({ texto })}
                     onRegistrarNotaAtiva={handle => { notaAtivaRef.current = handle; setTemNotaAtiva(!!handle) }}
                   />
                 ))}

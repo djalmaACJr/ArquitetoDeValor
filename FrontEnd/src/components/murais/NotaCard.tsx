@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { CalendarClock, Check, FileSearch, Link2, Palette, Pencil, Target, TrendingUp, Trash2, X } from 'lucide-react'
+import { CalendarClock, Check, FileSearch, Link2, Palette, Pencil, Table, Target, TrendingUp, Trash2, X } from 'lucide-react'
 import { useLancamentos } from '../../hooks/useLancamentos'
 import { useObjetivos } from '../../hooks/useObjetivos'
 import { useInvestimentosAtivos } from '../../hooks/useInvestimentosAtivos'
@@ -12,7 +12,10 @@ import { SearchableSelect } from '../ui/shared'
 import { mesAtual, formatBRL, hojeLocal } from '../../lib/utils'
 import { CORES_NOTA } from '../../lib/constants'
 import { anguloPostIt, corTexto, hashId } from '../../lib/muralEstilo'
-import { inserirNoCursor, textoSelecionado, type NotaAtivaHandle } from '../../lib/notaAtiva'
+import { type NotaAtivaHandle } from '../../lib/notaAtiva'
+import { inserirTabela, parseNota } from '../../lib/tabelaNota'
+import EditorNota, { type FocoCelula } from './EditorNota'
+import TextoNota from './TextoNota'
 import { arrastarPonteiro } from '../../lib/arrastarPonteiro'
 import type { MuralNota } from '../../types'
 import type { EditarNotaInput } from '../../hooks/useMurais'
@@ -121,28 +124,8 @@ export function NotaCard({
     altura:  nota.altura  ?? ALTURA_PADRAO,
   })
   const [redimensionando, setRedimensionando] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
-
-  useEffect(() => {
-    if (editando) { textareaRef.current?.focus(); textareaRef.current?.select() }
-  }, [editando])
-
-  // Enquanto a nota estiver em edição, é "a nota ativa" pra calculadora
-  // flutuante do mural — ela registra aqui como inserir o resultado (no
-  // ponto do cursor/seleção) e desregistra ao fechar a edição ou desmontar.
-  useEffect(() => {
-    // Só quem se registrou desregistra: uma nota que monta fechada não pode
-    // tirar o alvo da que está em edição.
-    if (!editando) return
-    onRegistrarAtivo?.({ inserir: trecho => inserirNoCursor(textareaRef, setTexto, trecho) })
-    return () => onRegistrarAtivo?.(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editando])
-
-  function handleSelecaoTexto() {
-    const selecionado = textoSelecionado(textareaRef.current)
-    if (selecionado) onSelecionarTexto?.(selecionado)
-  }
+  // Célula que o editor deve focar ao abrir (ou ao inserir uma tabela).
+  const [foco, setFoco] = useState<FocoCelula | null>(null)
 
   // Sincroniza com o servidor (ex.: outra aba redimensionou) sem brigar com
   // o arrasto em andamento, que já atualiza `tamanho` localmente sozinho.
@@ -154,7 +137,7 @@ export function NotaCard({
 
   const rot = anguloPostIt(nota.id)
   const style = {
-    transform: [CSS.Transform.toString(transform), `rotate(${rot}deg)`].filter(Boolean).join(' '),
+    transform: [CSS.Translate.toString(transform), `rotate(${rot}deg)`].filter(Boolean).join(' '),
     transition,
     opacity: isDragging ? 0.5 : 1,
     zIndex: isDragging || redimensionando ? 20 : undefined,
@@ -195,6 +178,7 @@ export function NotaCard({
   async function salvarTexto() {
     const t = texto.trim()
     setEditando(false)
+    setFoco(null)
     if (!t || t === nota.texto) { setTexto(nota.texto); return }
     const res = await onSalvar({ texto: t })
     if (!res.ok) setTexto(nota.texto)
@@ -203,6 +187,32 @@ export function NotaCard({
   function cancelarTexto() {
     setTexto(nota.texto)
     setEditando(false)
+    setFoco(null)
+  }
+
+  function novaTabela() {
+    const novo = inserirTabela(editando ? texto : nota.texto)
+    if (novo.length > 2000) return
+    setTexto(novo)
+    setFoco({ tab: parseNota(novo).filter(b => b.tipo === 'tabela').length - 1, lin: 1, col: 0 })
+    setEditando(true)
+    // Post-it baixo demais esconde a tabela: cresce junto.
+    if (tamanho.altura < 260) {
+      setTamanho(t => ({ ...t, altura: 260 }))
+      void onSalvar({ altura: 260 })
+    }
+  }
+
+  // Vale no post-it inteiro, não só em cima das letras (o card é bem maior que o
+  // texto). Ficam de fora os botões/atalhos e o popover — este é um portal, mas
+  // os eventos dele sobem pela árvore React até o card.
+  function editarPorDuploClique(e: React.MouseEvent<HTMLDivElement>) {
+    const alvo = e.target as HTMLElement
+    if (editando || !e.currentTarget.contains(alvo) || alvo.closest('button, a')) return
+    // Duplo clique numa célula já abre a edição nela.
+    const celula = alvo.closest<HTMLElement>('[data-tab]')?.dataset
+    setFoco(celula ? { tab: Number(celula.tab), lin: Number(celula.lin), col: Number(celula.col) } : null)
+    setEditando(true)
   }
 
   async function salvarCampo(payload: EditarNotaInput) {
@@ -228,7 +238,8 @@ export function NotaCard({
 
   return (
     <div ref={node => { setNodeRef(node); cardRef.current = node }} style={{ ...style, background: nota.cor }}
-      className="group relative rounded-sm shadow-lg select-none flex flex-col"
+      className="group relative rounded-sm shadow-lg select-none flex flex-col flex-shrink-0"
+      onDoubleClick={editarPorDuploClique} title={editando ? undefined : 'Clique duas vezes para editar'}
       {...attributes} {...(editando ? {} : listeners)}>
 
       <Pino id={nota.id} />
@@ -238,41 +249,34 @@ export function NotaCard({
           entrar em edição ou passar do espaço disponível. */}
       <div className="flex-1 min-h-0 overflow-y-auto p-3 pt-4">
         {editando ? (
-          <textarea
-            ref={textareaRef}
-            value={texto}
-            onChange={e => setTexto(e.target.value)}
-            onSelect={handleSelecaoTexto}
-            onPointerDown={e => e.stopPropagation()}
-            onKeyDown={e => {
-              if (e.key === 'Escape') { e.preventDefault(); cancelarTexto() }
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void salvarTexto() }
-            }}
-            onBlur={() => void salvarTexto()}
-            maxLength={2000}
-            className="w-full h-full bg-transparent resize-none outline-none text-[14px] leading-snug"
-            style={{ color: cor }}
+          <EditorNota
+            texto={texto}
+            setTexto={setTexto}
+            cor={cor}
+            foco={foco}
+            onSair={() => void salvarTexto()}
+            onCancelar={cancelarTexto}
+            onSelecionarTexto={onSelecionarTexto}
+            onRegistrarAtivo={onRegistrarAtivo}
           />
         ) : (
-          <p
-            onDoubleClick={() => setEditando(true)}
-            onPointerDown={e => e.stopPropagation()}
-            title="Clique duas vezes para editar"
-            className="text-[14px] leading-snug whitespace-pre-wrap break-words cursor-text min-h-[20px]"
-            style={{ color: cor }}>
-            {nota.texto}
-          </p>
+          <TextoNota texto={nota.texto} cor={cor} onSomar={onSelecionarTexto}
+            onAlterar={novo => { setTexto(novo); void onSalvar({ texto: novo }) }} />
         )}
 
         <BadgesNota nota={nota} cor={cor} onAbrir={abrirPopover} />
       </div>
 
       {/* Opções — sempre ícones dentro do próprio post-it, reveladas ao passar o mouse (ou com foco, no toque) */}
-      <div className="flex items-center gap-0.5 px-2 pb-1.5 pr-5 flex-shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+      <div className="flex flex-wrap items-center gap-0.5 px-2 pb-1.5 pr-5 flex-shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
         onPointerDown={e => e.stopPropagation()}>
         <button type="button" title="Editar texto" onClick={() => setEditando(true)}
           className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10" style={{ color: cor }}>
           <Pencil size={13} />
+        </button>
+        <button type="button" title="Inserir tabela" onClick={novaTabela} onMouseDown={e => e.preventDefault()}
+          className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10" style={{ color: cor }}>
+          <Table size={13} />
         </button>
         <button type="button" title="Cor" onClick={() => abrirPopover('cor')}
           className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-black/10" style={{ color: cor }}>
@@ -370,9 +374,7 @@ export function NotaCardPreview({ nota }: { nota: MuralNota }) {
       <Pino id={nota.id} />
 
       <div className="flex-1 min-h-0 overflow-hidden p-3 pt-4">
-        <p className="text-[14px] leading-snug whitespace-pre-wrap break-words" style={{ color: cor }}>
-          {nota.texto}
-        </p>
+        <TextoNota texto={nota.texto} cor={cor} />
 
         <BadgesNota nota={nota} cor={cor} />
       </div>

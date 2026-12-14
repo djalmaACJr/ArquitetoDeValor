@@ -73,6 +73,19 @@ describe('extrairProvento', () => {
     const r = extrairProvento('Dividendos de R$ 1,00 por ação. Data base 31/02/2026.')
     expect(r.dataCom).toBeNull()
   })
+  it('CA-ANP08 — "imputados ao dividendo obrigatório" não torna o JCP ambíguo (TOTVS/Mahle)', () => {
+    for (const clausula of ['os quais serão imputados os dividendos obrigatórios',
+      'e serão imputados ao valor do dividendo mínimo obrigatório']) {
+      const r = extrairProvento(`Juros sobre capital próprio de R$ 0,16 por ação, ${clausula}. Serão pagos em 30 de dezembro de 2026.`)
+      expect(r.tipo).toBe('JSCP')
+    }
+  })
+
+  it('CA-ANP09 — "posição acionária de" é a Data COM', () => {
+    const r = extrairProvento('Os juros serão pagos em 26 de maio de 2027, levando em consideração a posição acionária de 16 de dezembro de 2026.')
+    expect(r.dataCom).toBe('2026-12-16')
+    expect(r.dataPagamento).toBe('2027-05-26')
+  })
 })
 
 describe('assuntoEhProvento', () => {
