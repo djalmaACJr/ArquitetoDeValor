@@ -7,6 +7,12 @@ import { vigiarErrosDeRender } from './helpers'
 
 test.describe('Calculadoras (comparadores, financeira, antecipação e HP-12C)', () => {
 
+  // O card "Anúncio de provento (CVM)" depende da carteira da conta e fica no
+  // canto inferior direito, por cima dos botões das calculadoras.
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/investimentos/anuncios-proventos*', (r) => r.fulfill({ json: { dados: [] } }))
+  })
+
   test('E2E-CAL01 — links antigos /investimentos/calculadoras redirecionam e o módulo não tem mais o item', async ({ page }) => {
     await page.goto('/investimentos/calculadoras/atualizacao-monetaria')
     await expect(page).toHaveURL(/\/calculadoras\/atualizacao-monetaria$/)
