@@ -32,6 +32,9 @@ export default function BotaoVoz() {
       if (p.speechRecognition !== 'granted') return falhar('Permissão do microfone negada.')
       const r = await SpeechRecognition.start({
         language: 'pt-BR', maxResults: 1, popup: true, partialResults: false,
+        // Tolerância a pausas: sem isso o reconhecedor encerra no 1º respiro
+        // (~1s) e o usuário precisa ensaiar a frase e falar corrido.
+        allowForSilence: 3000,
         prompt: 'Ex.: recebi 200 reais de Ana hoje, categoria Salário',
       })
       const frase = r?.matches?.[0]

@@ -30,6 +30,20 @@ const DATA_INICIO_PROJETO = '2026-04-05'
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '13.1',
+    data:   '2026-12-14',
+    titulo: 'Tabelas e busca nos Murais, aviso de proventos e voz mais completa',
+    icone:  <Sparkles size={16} />,
+    itens: [
+      { t: '🧮 Tabelas nas notas', d: 'monte tabelas dentro do post-it, ajuste a largura das colunas, crie a linha de total e some valores na calculadora arrastando sobre eles.' },
+      { t: '🔎 Busca nos Murais', d: 'procure um texto em todos os murais e notas soltas, ou só no quadro aberto. As colunas agora podem ser alargadas.' },
+      { t: '💰 Proventos a receber', d: 'novo aviso, no navegador ou no app, no dia do pagamento. A leitura dos anúncios das empresas também ficou mais certeira.' },
+      { t: '🎙️ Voz mais esperta', d: 'fale a data, a categoria e a conta e elas já vêm preenchidas; “recebido” e “crédito” entram como receita.' },
+      { t: '📊 Quantidade a cada operação', d: 'na página do ativo, além do preço médio, aparece quantas cotas ficaram após cada compra ou venda (em telas largas).' },
+      { t: '🛡️ Backup na hora certa', d: 'a cópia diária do banco passa a ser iniciada às 3h em ponto.' },
+    ],
+  },
+  {
     versao: '13.0',
     data:   '2026-12-13',
     titulo: 'Um ambiente para cada mentor',
@@ -679,15 +693,12 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (13.1.0) */}
+        {/* Detalhe das novidades desta versão (13.2.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🧮 Tabelas nas notas', d: 'monte tabelas dentro do post-it, ajuste a largura das colunas, crie a linha de total e some valores na calculadora arrastando sobre eles.' },
-            { t: '🔎 Busca nos Murais', d: 'procure um texto em todos os murais e notas soltas, ou só no quadro aberto. As colunas agora podem ser alargadas.' },
-            { t: '💰 Proventos a receber', d: 'novo aviso, no navegador ou no app, no dia do pagamento. A leitura dos anúncios das empresas também ficou mais certeira.' },
-            { t: '🎙️ Voz mais esperta', d: 'fale a data, a categoria e a conta e elas já vêm preenchidas; “recebido” e “crédito” entram como receita.' },
-            { t: '📊 Quantidade a cada operação', d: 'na página do ativo, além do preço médio, aparece quantas cotas ficaram após cada compra ou venda (em telas largas).' },
-            { t: '🛡️ Backup na hora certa', d: 'a cópia diária do banco passa a ser iniciada às 3h em ponto.' },
+            { t: '🔠 Tamanho da fonte', d: 'novo controle de acessibilidade no Perfil, com ajuste separado para computador, celular e aplicativo.' },
+            { t: '🔄 Lançamento aparece na hora', d: 'criar, editar ou excluir um lançamento (inclusive por voz ou pela tela de Contas) atualiza o Extrato e os saldos sem precisar recarregar.' },
+            { t: '🎙️ Mais tempo para falar', d: 'o comando de voz espera cerca de 3 segundos de pausa antes de encerrar, sem precisar falar corrido.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}
