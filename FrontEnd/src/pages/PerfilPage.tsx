@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import {
   User, Lock, Check, AlertCircle, Trash2, Bookmark, X, ChevronDown,
   Pencil, Sparkles, ArrowRight, Wand2, RefreshCw, Search, ChevronLeft, ChevronRight,
-  Palette, Users, MessageCircle, Info, UserPlus, Mail, Share2, Fingerprint, Activity, PanelLeft,
+  Palette, Users, MessageCircle, Info, UserPlus, Mail, Share2, Fingerprint, Activity, PanelLeft, Type,
 } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import {
@@ -14,6 +14,7 @@ import ChatMascote from '../components/ui/ChatMascote'
 import ConvidarAgregadoForm from '../components/ui/ConvidarAgregadoForm'
 import { useTheme } from '../hooks/useTheme'
 import { useSidebarEstilo, ESTILOS_SIDEBAR } from '../hooks/useSidebarEstilo'
+import { useTamanhoFonte, NIVEIS_FONTE, NIVEL_PADRAO, ROTULO_CONTEXTO } from '../hooks/useTamanhoFonte'
 import { useMascotePreferido } from '../hooks/useMascotePreferido'
 import Mascote, { srcMascote, type MascoteNome, type MascotePose } from '../components/ui/Mascote'
 import { useIAPreferencia } from '../hooks/useIAPreferencia'
@@ -568,6 +569,62 @@ function SecaoNavegacaoSidebar() {
             </button>
           )
         })}
+      </div>
+    </Secao>
+  )
+}
+
+/** Acessibilidade: tamanho da fonte. Valor guardado por tipo de uso (PC,
+ *  celular, app) só neste aparelho — ver lib/tamanhoFonte.ts. */
+function SecaoTamanhoFonte() {
+  const { nivel, setNivel, contexto } = useTamanhoFonte()
+  const idx = NIVEIS_FONTE.indexOf(nivel as typeof NIVEIS_FONTE[number])
+  return (
+    <Secao titulo="Acessibilidade · Tamanho da fonte" icone={<Type size={15}/>}>
+      <p className="text-[15px] text-white/40 leading-relaxed mb-3">
+        Aumente ou diminua o texto de toda a interface. O ajuste é independente para cada tipo de uso
+        (computador, celular e aplicativo) e vale só neste aparelho. Agora você está em:{' '}
+        <strong className="text-white/70">{ROTULO_CONTEXTO[contexto]}</strong>.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setNivel(NIVEIS_FONTE[Math.max(0, idx - 1)])}
+          disabled={idx <= 0}
+          aria-label="Diminuir fonte"
+          className="w-11 h-11 rounded-xl border border-white/10 bg-white/5 text-white/80 text-[15px] font-bold disabled:opacity-30 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-av-green/40"
+        >A−</button>
+        {NIVEIS_FONTE.map(n => {
+          const ativo = n === nivel
+          return (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setNivel(n)}
+              aria-pressed={ativo}
+              className="min-w-[56px] h-11 px-3 rounded-xl border-2 text-[15px] font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-av-green/40"
+              style={{
+                borderColor: ativo ? '#00c896' : 'rgba(255,255,255,0.10)',
+                background:  ativo ? 'rgba(0,200,150,0.06)' : 'rgba(255,255,255,0.02)',
+                color:       ativo ? '#00c896' : '#fff',
+              }}
+            >{n}%</button>
+          )
+        })}
+        <button
+          type="button"
+          onClick={() => setNivel(NIVEIS_FONTE[Math.min(NIVEIS_FONTE.length - 1, idx + 1)])}
+          disabled={idx >= NIVEIS_FONTE.length - 1}
+          aria-label="Aumentar fonte"
+          className="w-11 h-11 rounded-xl border border-white/10 bg-white/5 text-white/80 text-[15px] font-bold disabled:opacity-30 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-av-green/40"
+        >A+</button>
+        {nivel !== NIVEL_PADRAO && (
+          <button
+            type="button"
+            onClick={() => setNivel(NIVEL_PADRAO)}
+            className="h-11 px-3 text-[14px] text-white/50 hover:text-white underline"
+          >Restaurar padrão</button>
+        )}
       </div>
     </Secao>
   )
@@ -1979,6 +2036,9 @@ export default function PerfilPage() {
 
         {/* ── Linha 3b: Navegação da barra lateral (largura cheia) ──── */}
         <SecaoNavegacaoSidebar/>
+
+        {/* ── Linha 3c: Acessibilidade — tamanho da fonte ──── */}
+        <SecaoTamanhoFonte/>
 
         {/* ── Linha 4: Integração com IA (largura cheia) ──────── */}
         <SecaoIA/>

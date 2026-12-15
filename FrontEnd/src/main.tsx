@@ -9,6 +9,7 @@ import { limparEstadoCliente, apagarResumosNoticias } from './lib/clientCache'
 import { LS_ULTIMA_ATIVIDADE } from './hooks/useAutoLogout'
 import { initEspacoAtivo } from './lib/espacoAtivo'
 import { iniciarTecladoMobile } from './lib/tecladoMobile'
+import './lib/tamanhoFonte' // aplica o zoom salvo antes do 1º render
 import './styles/globals.css'
 import './styles/skins.css'
 

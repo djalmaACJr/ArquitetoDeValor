@@ -5,6 +5,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { Repeat2, Trash2, Zap, Sparkles } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useContextoUserId } from '../../hooks/useEspacoAtivo'
+import { qk } from '../../lib/queryKeys'
 import { useContas } from '../../hooks/useContas'
 import { useCategorias } from '../../hooks/useCategorias'
 import { useTiposDividendo } from '../../hooks/useTiposDividendo'
@@ -200,8 +203,20 @@ function dataPadrao(mes?: string | null): string {
 export default function DrawerLancamento({
   lancamentoId, lancamento: lancamentoProp, novoLancamento, tipoInicial,
   todasParcelas, contaIdInicial, categoriaIdInicial, mesInicial, valoresIniciais,
-  onFechar, onSalvo, onExcluido,
+  onFechar, onSalvo: onSalvoProp, onExcluido: onExcluidoProp,
 }: DrawerLancamentoProps) {
+  // Toda gravação invalida o cache canônico de transações por mês (Extrato,
+  // Dashboard) e as contas (saldos) — antes isso ficava a cargo de cada tela
+  // que abria o drawer, e as que esqueciam (botão de voz, Contas…) deixavam o
+  // lançamento novo invisível no Extrato até o cache de 5 min vencer.
+  const qc  = useQueryClient()
+  const uid = useContextoUserId()
+  const invalidarCaches = () => {
+    void qc.invalidateQueries({ queryKey: qk.transacoesMesPref(uid) })
+    void qc.invalidateQueries({ queryKey: qk.contas(uid) })
+  }
+  const onSalvo = (savedId?: string) => { invalidarCaches(); onSalvoProp?.(savedId) }
+  const onExcluido = () => { invalidarCaches(); onExcluidoProp?.() }
   const { contas }     = useContas()
   const { categorias } = useCategorias()
   // Categorias mapeadas a tipos de provento são "vinculadas a investimentos":
@@ -617,7 +632,7 @@ export default function DrawerLancamento({
         const dadosResp = res.dados as { id?: string; id_debito?: string } | null
         const savedId = dadosResp?.id_debito ?? dadosResp?.id ?? editando?.id
         await persistirPadrao()
-        onSalvo?.(savedId)
+        onSalvo(savedId)
         if (criarNovo) {
           criarNovoPreserved.current = { tipo: form.tipo, data: form.data, conta_id: form.conta_id, status: form.status }
           setForm({ ...FORM_VAZIO, tipo: form.tipo, data: form.data, conta_id: form.conta_id, status: form.status })
@@ -668,7 +683,7 @@ export default function DrawerLancamento({
         const dadosResp = res.dados as { parcelas?: { id: string }[]; id?: string } | null
         const savedId = dadosResp?.parcelas?.[0]?.id ?? dadosResp?.id
         await persistirPadrao()
-        onSalvo?.(savedId)
+        onSalvo(savedId)
         if (criarNovo) {
           criarNovoPreserved.current = { tipo: form.tipo, data: form.data, conta_id: form.conta_id, status: form.status }
           setForm({ ...FORM_VAZIO, tipo: form.tipo, data: form.data, conta_id: form.conta_id, status: form.status })
@@ -733,7 +748,7 @@ export default function DrawerLancamento({
         })
       }
       await persistirPadrao()
-      onSalvo?.(savedId)
+      onSalvo(savedId)
       if (criarNovo) {
         criarNovoPreserved.current = { tipo: form.tipo, data: form.data, conta_id: form.conta_id, status: form.status }
         setForm({ ...FORM_VAZIO, tipo: form.tipo, data: form.data, conta_id: form.conta_id, status: form.status })
@@ -756,7 +771,7 @@ export default function DrawerLancamento({
     const res = await apiMutate(url, 'DELETE', {})
     setExcluindo(false)
     setConfirmandoExclusao(false)
-    if (res.ok) { onExcluido?.(); onFechar() } else mostrarErro(res.erro ?? 'Erro ao excluir.')
+    if (res.ok) { onExcluido(); onFechar() } else mostrarErro(res.erro ?? 'Erro ao excluir.')
   }
 
   // ── Antecipar parcelas ─────────────────────────────────────
@@ -828,7 +843,7 @@ export default function DrawerLancamento({
         await apiMutate(`/transacoes/${editando.id}?escopo=SOMENTE_ESTE`, 'PUT', { observacao: obsAtual })
       }
       setConfirmandoAntecip(false)
-      onSalvo?.(editando.id)
+      onSalvo(editando.id)
       onFechar()
     } finally {
       setAntecipando(false)
