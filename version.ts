@@ -5,7 +5,7 @@
 // 2º nível (Y): Correções/Hotfixes (ex: 1.0.0, 1.1.0, 1.2.0) 
 // 3º nível (Z): Tentativas (ex: 1.1.1, 1.1.2)
 
-export const APP_VERSION = "13.2.0"
+export const APP_VERSION = "13.2.1"
 
 export const getVersionInfo = () => ({
   version: APP_VERSION,
@@ -15,12 +15,12 @@ export const getVersionInfo = () => ({
     patch: "Tentativas"
   },
   current: {
-    level: "minor",
+    level: "patch",
     // Data de lançamento (AAAA-MM-DD) — exibida em Sobre › Versão atual.
     // Ao subir a versão, mova a data/descrição antigas para VERSOES_ANTERIORES
     // em FrontEnd/src/pages/SobrePage.tsx.
     date: "2026-12-15",
-    description: "Tamanho da fonte nas preferências de acessibilidade, lançamentos que aparecem na hora no Extrato e comando de voz com mais tempo para falar"
+    description: "Correção do tamanho da fonte: agora só o texto muda, sem cortar a rolagem do Extrato nem desalinhar menus e painéis"
   }
 })
 

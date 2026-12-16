@@ -30,6 +30,17 @@ const DATA_INICIO_PROJETO = '2026-04-05'
 
 const VERSOES_ANTERIORES: VersaoAnterior[] = [
   {
+    versao: '13.2',
+    data:   '2026-12-15',
+    titulo: 'Tamanho da fonte, lançamentos atualizados na hora e voz com mais tempo',
+    icone:  <Sparkles size={16} />,
+    itens: [
+      { t: '🔠 Tamanho da fonte', d: 'novo controle de acessibilidade no Perfil, com ajuste separado para computador, celular e aplicativo.' },
+      { t: '🔄 Lançamento aparece na hora', d: 'criar, editar ou excluir um lançamento (inclusive por voz ou pela tela de Contas) atualiza o Extrato e os saldos sem precisar recarregar.' },
+      { t: '🎙️ Mais tempo para falar', d: 'o comando de voz espera cerca de 3 segundos de pausa antes de encerrar, sem precisar falar corrido.' },
+    ],
+  },
+  {
     versao: '13.1',
     data:   '2026-12-14',
     titulo: 'Tabelas e busca nos Murais, aviso de proventos e voz mais completa',
@@ -693,12 +704,10 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (13.2.0) */}
+        {/* Detalhe das novidades desta versão (13.2.1) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🔠 Tamanho da fonte', d: 'novo controle de acessibilidade no Perfil, com ajuste separado para computador, celular e aplicativo.' },
-            { t: '🔄 Lançamento aparece na hora', d: 'criar, editar ou excluir um lançamento (inclusive por voz ou pela tela de Contas) atualiza o Extrato e os saldos sem precisar recarregar.' },
-            { t: '🎙️ Mais tempo para falar', d: 'o comando de voz espera cerca de 3 segundos de pausa antes de encerrar, sem precisar falar corrido.' },
+            { t: '🔠 Tamanho da fonte sem cortes', d: 'o ajuste de fonte agora aumenta ou diminui só o texto, sem cortar o fim da rolagem do Extrato nem desalinhar menus, painéis e a barra lateral.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

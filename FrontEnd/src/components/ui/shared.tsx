@@ -1,6 +1,7 @@
 // src/components/ui/shared.tsx
 // Para mudar o Drawer (ex: trocar por modal), edite só este arquivo.
 // Todas as páginas que importam daqui refletem automaticamente.
+import { fonte } from '../../lib/tamanhoFonte'
 import React, { useState, useEffect, useRef, Children, isValidElement } from 'react'
 import { createPortal } from 'react-dom'
 import * as RadixSelect from '@radix-ui/react-select'
@@ -606,7 +607,7 @@ export function SearchableSelect({ opcoes, value, onChange, placeholder = 'Selec
             ? `${selecionada.icone ?? ''} ${selecionada.label}`.trim()
             : placeholder}
         </span>
-        <span className="ml-2 flex-shrink-0" style={{ color: '#8b92a8', fontSize: 14 }}>{aberto ? '▴' : '▾'}</span>
+        <span className="ml-2 flex-shrink-0" style={{ color: '#8b92a8', fontSize: fonte(14) }}>{aberto ? '▴' : '▾'}</span>
       </button>
 
       {aberto && (

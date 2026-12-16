@@ -1,3 +1,4 @@
+import { fonte } from '../../lib/tamanhoFonte'
 import { useEffect, useState } from 'react'
 import { Bell, CreditCard, Check, Trash2, Pencil, X, Plus, AlertTriangle, Flag, List, Coins, CalendarClock } from 'lucide-react'
 import type { Lembrete, Conta } from '../../types'
@@ -177,7 +178,7 @@ export default function CalendarioDashboard({
               {ehHoje ? (
                 <span
                   style={{
-                    fontSize: 14,
+                    fontSize: fonte(14),
                     lineHeight: 1,
                     fontWeight: 700,
                     color: '#0a0f1a',
@@ -195,7 +196,7 @@ export default function CalendarioDashboard({
               ) : (
                 <span
                   style={{
-                    fontSize: 14,
+                    fontSize: fonte(14),
                     lineHeight: 1,
                     fontWeight: temEv ? 600 : 400,
                     color: fimSem
