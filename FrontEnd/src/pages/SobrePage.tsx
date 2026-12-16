@@ -38,6 +38,7 @@ const VERSOES_ANTERIORES: VersaoAnterior[] = [
       { t: '🔠 Tamanho da fonte', d: 'novo controle de acessibilidade no Perfil, com ajuste separado para computador, celular e aplicativo.' },
       { t: '🔄 Lançamento aparece na hora', d: 'criar, editar ou excluir um lançamento (inclusive por voz ou pela tela de Contas) atualiza o Extrato e os saldos sem precisar recarregar.' },
       { t: '🎙️ Mais tempo para falar', d: 'o comando de voz espera cerca de 3 segundos de pausa antes de encerrar, sem precisar falar corrido.' },
+      { t: '🔠 Tamanho da fonte sem cortes', d: 'o ajuste de fonte aumenta ou diminui só o texto, sem cortar o fim da rolagem do Extrato nem desalinhar menus, painéis e a barra lateral.' },
     ],
   },
   {
@@ -704,10 +705,11 @@ export default function SobrePage() {
           {info.current.description}
         </p>
 
-        {/* Detalhe das novidades desta versão (13.2.1) */}
+        {/* Detalhe das novidades desta versão (13.3.0) */}
         <ul className="flex flex-col gap-2">
           {[
-            { t: '🔠 Tamanho da fonte sem cortes', d: 'o ajuste de fonte agora aumenta ou diminui só o texto, sem cortar o fim da rolagem do Extrato nem desalinhar menus, painéis e a barra lateral.' },
+            { t: '⏰ Horário das notificações', d: 'escolha no Perfil a hora em que cada aparelho recebe os avisos. No navegador vale o horário de Brasília; quem não mudar nada continua recebendo às 9h.' },
+            { t: '💰 Proventos futuros mais estáveis', d: 'a busca diária de proventos a receber passou a ser feita em partes menores, para não ser interrompida no meio.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
               <span className="text-white/85 font-medium">{x.t}</span> — {x.d}

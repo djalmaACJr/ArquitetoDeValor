@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useContas } from '../../hooks/useContas'
 import { useDividendos } from '../../hooks/useDividendos'
 import { fetchTransacoesMes, TRANSACOES_MES_STALE } from '../../hooks/useLancamentos'
-import { agendarNoAparelho, assinarPreferencia, notificacoesLigadas, tiposMarcados } from '../../lib/notificacoes'
+import { agendarNoAparelho, assinarPreferencia, horaDoAviso, notificacoesLigadas, tiposMarcados } from '../../lib/notificacoes'
 import { qk } from '../../lib/queryKeys'
 import { hojeLocal, mesAtual, proximoMes } from '../../lib/utils'
 import { montarAvisos } from '../../../../supabase/functions/_shared/avisos'
@@ -19,6 +19,7 @@ export default function AgendadorNotificacoes() {
   const uid = session?.user?.id ?? null
   const ligadas = useSyncExternalStore(assinarPreferencia, () => !!uid && notificacoesLigadas(uid))
   const tipos = useSyncExternalStore(assinarPreferencia, () => (uid ? tiposMarcados(uid).join() : ''))
+  const hora = useSyncExternalStore(assinarPreferencia, () => (uid ? horaDoAviso(uid) : 9))
 
   const { contas, loading: carregandoContas } = useContas()
   const { dividendos, loading: carregandoDiv } = useDividendos({}, { enabled: ligadas })
@@ -50,8 +51,8 @@ export default function AgendadorNotificacoes() {
     // Desligadas (ou outro usuário no aparelho): limpa o que estava agendado.
     if (!uid) return
     if (!ligadas) { void agendarNoAparelho([]).catch(() => {}); return }
-    if (lista) void agendarNoAparelho(lista).catch(() => {})
-  }, [uid, ligadas, lista])
+    if (lista) void agendarNoAparelho(lista, hora).catch(() => {})
+  }, [uid, ligadas, lista, hora])
 
   return null
 }

@@ -1,8 +1,8 @@
 // Cron `notificacoes-diario`: envia por Web Push os avisos de HOJE a cada
-// usuário com navegador inscrito. Usa service_role (job do servidor), sempre
+// navegador que escolheu a hora atual. Usa service_role (job do servidor), sempre
 // filtrando por user_id.
 import webpush from "npm:web-push@3.6.7";
-import { autenticarCron, dbAdmin, erro, hojeBR, json } from "../_shared/utils.ts";
+import { autenticarCron, dbAdmin, erro, hojeBR, horaBR, json } from "../_shared/utils.ts";
 import { logError } from "../_shared/logger.ts";
 import { montarAvisos } from "../_shared/avisos.ts";
 import { endpointValido } from "../notificacoes/destino.ts";
@@ -23,7 +23,8 @@ export async function rotaNotificacoesCron(req: Request, m: string): Promise<Res
 
   const admin = dbAdmin();
   const { data: inscricoes, error } = await admin.from("push_inscricoes")
-    .select("user_id, endpoint, p256dh, auth, tipos");
+    .select("user_id, endpoint, p256dh, auth, tipos")
+    .eq("hora", horaBR());
   if (error) return erro("Erro ao ler inscrições: " + error.message, 500);
 
   const porUsuario = new Map<string, Inscricao[]>();

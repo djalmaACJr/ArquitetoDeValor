@@ -33,6 +33,13 @@ export function hojeBR(): string {
 export function mesCorrenteBR(): string {
   return hojeBR().slice(0, 7);
 }
+const FORMATADOR_HORA_BR = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23",
+});
+/** Hora cheia atual em São Paulo (0 a 23). */
+export function horaBR(): number {
+  return Number(FORMATADOR_HORA_BR.format(new Date()));
+}
 
 // ── CORS — allowlist de origens ───────────────────────────────────────────────
 // ALLOWED_ORIGIN aceita uma LISTA separada por vírgula (produção):
