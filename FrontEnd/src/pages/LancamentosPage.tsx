@@ -1,4 +1,5 @@
 // src/pages/LancamentosPage.tsx
+import { fonte } from '../lib/tamanhoFonte'
 import { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Capacitor } from '@capacitor/core'
@@ -65,7 +66,7 @@ function StatusBadge({ status, onClick }: { status: string; onClick?: () => void
       className={onClick ? 'cursor-pointer' : ''}
       style={{
         background: c.bg, color: c.color,
-        fontSize: 14, fontWeight: 700, padding: '2px 7px',
+        fontSize: fonte(14), fontWeight: 700, padding: '2px 7px',
         borderRadius: 20, letterSpacing: '0.4px', whiteSpace: 'nowrap',
       }}
     >{c.label}</span>
@@ -198,10 +199,10 @@ function CalendarioStrip({ mes, diasComMovimento, hoje, onSelectDia, onDiaVazio 
               opacity, transition: 'background 0.15s',
             }}
           >
-            <span style={{ fontSize: 13, fontWeight: 600, color: corDow, letterSpacing: '0.5px' }}>
+            <span style={{ fontSize: fonte(13), fontWeight: 600, color: corDow, letterSpacing: '0.5px' }}>
               {DIAS_ABR[dow]}
             </span>
-            <span style={{ fontSize: 17, lineHeight: 1, fontWeight: ehHoje ? 700 : temMov ? 600 : 400, color: corNum }}>
+            <span style={{ fontSize: fonte(17), lineHeight: 1, fontWeight: ehHoje ? 700 : temMov ? 600 : 400, color: corNum }}>
               {d}
             </span>
             <span style={{ width: 4, height: 4, borderRadius: '50%', flexShrink: 0, background: corDot }} />

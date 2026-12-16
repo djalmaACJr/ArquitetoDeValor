@@ -1,5 +1,6 @@
 // src/components/ui/MultiSelect.tsx
 // Dropdown multi-seleção reutilizável — mesma identidade visual do projeto
+import { fonte } from '../../lib/tamanhoFonte'
 import { useState, useEffect, useRef } from 'react'
 import { Check, ChevronDown, X } from 'lucide-react'
 import { ehTelaDeToque } from '../../lib/tecladoMobile'
@@ -191,7 +192,7 @@ export function MultiSelect({
                   }}>
                   {todasSelecionadas && <Check size={10} style={{ color: '#0a0f1a' }} />}
                 </div>
-                <span className="flex-1 font-semibold" style={{ color: '#e8eaf0', fontSize: '13px' }}>
+                <span className="flex-1 font-semibold" style={{ color: '#e8eaf0', fontSize: fonte(13) }}>
                   {todasSelecionadas ? 'Limpar todos' : 'Adicionar todos'}
                 </span>
               </button>
@@ -237,7 +238,7 @@ export function MultiSelect({
                       className={`flex-1 truncate ${ehPai ? 'font-semibold' : ''}`}
                       style={{ 
                         color: sel ? '#e8eaf0' : '#c5cad8',
-                        fontSize: ehPai ? '13px' : '12px' // ← PAIS MAIORES
+                        fontSize: fonte(ehPai ? 13 : 12) // ← PAIS MAIORES
                       }}>
                       {o.label}
                     </span>

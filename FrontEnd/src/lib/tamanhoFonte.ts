@@ -1,14 +1,16 @@
 // src/lib/tamanhoFonte.ts
 //
-// Acessibilidade: tamanho da fonte (zoom da interface). Preferência local ao
-// aparelho, SEPARADA por tipo de uso — PC, celular (navegador de toque) e
-// app Android — porque o mesmo tamanho não serve nos três (tela, distância e
-// toque diferem). Mesmo padrão de `sidebarEstilo.ts`: store fora do React +
-// `useSyncExternalStore` (hooks/useTamanhoFonte), sem backend nem clientCache.
+// Acessibilidade: tamanho da fonte. Preferência local ao aparelho, SEPARADA por
+// tipo de uso — PC, celular (navegador de toque) e app Android — porque o mesmo
+// tamanho não serve nos três (tela, distância e toque diferem). Mesmo padrão de
+// `sidebarEstilo.ts`: store fora do React + `useSyncExternalStore`
+// (hooks/useTamanhoFonte), sem backend nem clientCache.
 //
-// Aplicação: o app usa tamanhos em px (`text-[15px]`…), então mexer no
-// font-size da raiz não escalaria nada; usa-se `zoom` no <html>, que amplia
-// texto, ícones e espaçamentos juntos (layout continua proporcional).
+// Aplicação: define `--fonte-escala` no <html>. O plugin do PostCSS
+// (postcss.config.js) reescreve todo `font-size` em px/rem do CSS para
+// `calc(<valor> * var(--fonte-escala, 1))`; só o TEXTO escala. (Não se usa `zoom`
+// no <html>: ele quebra vh/vw, painéis `fixed` posicionados por JS e dropdowns
+// em portal.) `font-size` inline em React deve usar `fonte(px)` abaixo.
 import { Capacitor } from '@capacitor/core'
 
 export type ContextoFonte = 'pc' | 'celular' | 'app'
@@ -27,6 +29,11 @@ const CHAVES: Record<ContextoFonte, string> = {
   pc: 'arqvalor:fonte-pc',
   celular: 'arqvalor:fonte-celular',
   app: 'arqvalor:fonte-app',
+}
+
+/** `font-size` inline que acompanha a escala: `style={{ fontSize: fonte(14) }}`. */
+export function fonte(px: number): string {
+  return `calc(${px}px * var(--fonte-escala, 1))`
 }
 
 export function detectarContextoFonte(): ContextoFonte {
@@ -56,8 +63,10 @@ let nivel = lerStorage(contexto)
 
 function aplicar() {
   if (typeof document === 'undefined') return
-  // 100% remove o zoom de vez, para não afetar nada de quem não usa o recurso.
-  document.documentElement.style.zoom = nivel === NIVEL_PADRAO ? '' : String(nivel / 100)
+  const el = document.documentElement
+  // 100% remove a variável de vez (o CSS cai no fallback 1).
+  if (nivel === NIVEL_PADRAO) el.style.removeProperty('--fonte-escala')
+  else el.style.setProperty('--fonte-escala', String(nivel / 100))
 }
 aplicar()
 

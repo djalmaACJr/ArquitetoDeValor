@@ -1,4 +1,5 @@
 // src/components/ui/Calculadora.tsx
+import { fonte } from '../../lib/tamanhoFonte'
 import { useState, useEffect, useRef } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { Delete } from 'lucide-react'
@@ -317,7 +318,7 @@ export default function Calculadora({ valorInicial, onConfirmar, onFechar, dataL
           className="font-semibold leading-tight"
           style={{
             color: '#e8eaf0',
-            fontSize: displayStr.length > 14 ? '16px' : displayStr.length > 10 ? '20px' : '26px',
+            fontSize: fonte(displayStr.length > 14 ? 16 : displayStr.length > 10 ? 20 : 26),
           }}
         >
           {displayStr}

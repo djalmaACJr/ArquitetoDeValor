@@ -1,4 +1,5 @@
 // src/pages/AssinaturasPage.tsx
+import { fonte } from '../lib/tamanhoFonte'
 import { useState, useEffect, useMemo, useCallback, useRef, type ReactNode } from 'react'
 import { Doughnut, Bar, Line } from 'react-chartjs-2'
 import {
@@ -286,7 +287,7 @@ function StatusBadge({ status }: { status: StatusRec }) {
   return (
     <span style={{
       background: s.bg, color: s.color,
-      fontSize: 14, fontWeight: 700, padding: '2px 8px',
+      fontSize: fonte(14), fontWeight: 700, padding: '2px 8px',
       borderRadius: 20, letterSpacing: '0.3px', whiteSpace: 'nowrap',
     }}>{s.label}</span>
   )
