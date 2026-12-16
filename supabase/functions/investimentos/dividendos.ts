@@ -18,6 +18,7 @@ import {
 } from "./mercado.ts";
 import { recomputarPosicao, acharOuCriarPosicao } from "./posicoes.ts";
 import { eventoAnteriorAPosicao } from "./posicaoProvento.ts";
+import { montarLote, type UsuarioLote } from "./lote.ts";
 
 export async function rotaDividendos(c: Db, req: Request, m: string, userId: string, criadoPor: string = userId) {
   const id   = extrairId(req, "dividendos");
@@ -1032,24 +1033,24 @@ export async function buscarDividendosPolygon(
 //   • Reconciliação: reusa upsertDividendoProvisionado (mesma chave
 //     user+ativo+conta+tipo dentro do mês do pay_date).
 // ============================================================
-// Tamanho do lote de USUÁRIOS por invocação (não de ativos — ver nota em
-// provisionarProventosBrl sobre por que o corte é por usuário). Cada ativo
-// custa ~250-1250ms de pausa + 1 requisição à B3; um usuário com poucos
-// ativos é barato, mas o LOTE precisa ter uma folga segura mesmo pro
-// usuário com mais ativos da base. Ajustável — comece conservador.
-const LOTE_USUARIOS_DIVIDENDOS_BR = 15;
+// Tamanho do lote por invocação, em ATIVOS (~1s cada: pausa + requisição à B3).
+// A Edge Function é morta aos 150s no plano Free, sem gravar o registro do cron
+// (achado dez/2026: lote de 15 usuários = 152 ativos numa invocação só).
+const LOTE_ATIVOS_DIVIDENDOS_BR = 40;
 
-// Lista os user_id distintos com ao menos 1 ativo BRL elegível, em ordem
-// estável (por isso ORDER BY, não Set — a ordem precisa ser a MESMA em
-// toda invocação do mesmo "dia de trabalho" pro cursor por offset fazer
-// sentido entre lotes disparados em sequência).
-async function listarUserIdsComAtivosBrl(admin: Db): Promise<string[]> {
+// user_id com ao menos 1 ativo BRL elegível e quantos ativos cada um tem, em
+// ordem estável: o cursor por offset depende da mesma ordem entre lotes.
+async function listarUsuariosComAtivosBrl(admin: Db): Promise<UsuarioLote[]> {
   const { data, error } = await admin.from("inv_ativos")
     .select("user_id")
     .eq("moeda", "BRL").in("tipo_ativo", ["ACOES", "ETF", "FII"])
     .order("user_id");
   if (error) { logError("dividendos-br listar usuarios", error); throw new Error(error.message); }
-  return [...new Set((data ?? []).map((r) => (r as { user_id: string }).user_id))];
+  const porUsuario = new Map<string, number>();
+  for (const { user_id } of (data ?? []) as { user_id: string }[]) {
+    porUsuario.set(user_id, (porUsuario.get(user_id) ?? 0) + 1);
+  }
+  return [...porUsuario].map(([userId, ativos]) => ({ userId, ativos }));
 }
 
 // JOB (todos os usuários) — protegido pelo x-cron-secret. Processa em LOTES
@@ -1067,17 +1068,18 @@ export async function rotaDividendosCronBr(req: Request, m: string) {
   logRequest("POST", "/investimentos/dividendos-cron-br", { offset });
 
   const admin = dbAdmin();
-  const todosUserIds = await listarUserIdsComAtivosBrl(admin);
-  const loteUserIds  = todosUserIds.slice(offset, offset + LOTE_USUARIOS_DIVIDENDOS_BR);
-  const temMais      = offset + LOTE_USUARIOS_DIVIDENDOS_BR < todosUserIds.length;
+  const usuarios    = await listarUsuariosComAtivosBrl(admin);
+  const loteUserIds = montarLote(usuarios, offset, LOTE_ATIVOS_DIVIDENDOS_BR);
+  const proximo     = offset + loteUserIds.length;
+  const temMais     = proximo < usuarios.length;
 
   const resultado = loteUserIds.length > 0
     ? await provisionarProventosBrl(admin, loteUserIds)
     : { processados: 0, criados: 0, atualizados: 0, pulados: 0, falhas_fonte: 0, fontes_falha: [], erros: 0, erro_exemplo: null };
 
-  if (temMais) dispararContinuacaoCron(req, { offset: offset + LOTE_USUARIOS_DIVIDENDOS_BR });
+  if (temMais) dispararContinuacaoCron(req, { offset: proximo });
 
-  const lote = { offset, usuarios_no_lote: loteUserIds.length, total_usuarios: todosUserIds.length, tem_mais: temMais };
+  const lote = { offset, usuarios_no_lote: loteUserIds.length, total_usuarios: usuarios.length, tem_mais: temMais };
   logSuccess("Dividendos BR cron (lote)", { ...resultado, lote });
   return json({ dados: { ...resultado, lote } });
 }

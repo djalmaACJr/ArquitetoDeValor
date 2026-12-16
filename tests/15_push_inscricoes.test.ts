@@ -6,7 +6,7 @@ const inscricao = {
   p256dh: "BJestPublicKey", auth: "jestAuth",
 };
 
-describe("Notificações — CA-PUSH01 a CA-PUSH05", () => {
+describe("Notificações — CA-PUSH01 a CA-PUSH06", () => {
   afterAll(async () => {
     await api("/notificacoes", "DELETE", { endpoint: inscricao.endpoint });
   });
@@ -27,6 +27,12 @@ describe("Notificações — CA-PUSH01 a CA-PUSH05", () => {
   it("CA-PUSH05 — escolhe os tipos de aviso e recusa tipo desconhecido", async () => {
     expect((await api("/notificacoes", "POST", { ...inscricao, tipos: ["datacom"] })).status).toBe(201);
     expect((await api("/notificacoes", "POST", { ...inscricao, tipos: ["outro"] })).status).toBe(400);
+  });
+  it("CA-PUSH06 — aceita a hora do aviso e recusa fora de 0 a 23", async () => {
+    expect((await api("/notificacoes", "POST", { ...inscricao, hora: 18 })).status).toBe(201);
+    for (const hora of [24, -1, 9.5, "9"]) {
+      expect((await api("/notificacoes", "POST", { ...inscricao, hora })).status).toBe(400);
+    }
   });
   it("CA-PUSH04 — cron recusa chamada sem o secret (401)", async () => {
     const { status } = await apiSemAuth("/crons/notificacoes-cron", "POST");
