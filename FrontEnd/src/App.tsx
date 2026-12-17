@@ -37,6 +37,7 @@ const ObjetivosPage          = lazy(() => import('./pages/ObjetivosPage'))
 const ObjetivoDetalhe        = lazy(() => import('./pages/ObjetivoDetalhe'))
 const MuraisPage             = lazy(() => import('./pages/MuraisPage'))
 const MuralDetalhePage       = lazy(() => import('./pages/MuralDetalhePage'))
+const AgendaPage             = lazy(() => import('./pages/AgendaPage'))
 const MuralAgendaPage        = lazy(() => import('./pages/MuralAgendaPage'))
 const InvestimentosPage      = lazy(() => import('./pages/InvestimentosPage'))
 const ConfiguracoesInvestimentosPage = lazy(() => import('./pages/ConfiguracoesInvestimentosPage'))
@@ -162,6 +163,7 @@ export default function App() {
             <Route path="objetivos"        element={<ObjetivosPage/>}/>
             <Route path="objetivos/:id"    element={<ObjetivoDetalhe/>}/>
             <Route path="murais"           element={<SomenteMeusDados><MuraisPage/></SomenteMeusDados>}/>
+            <Route path="agenda"           element={<SomenteMeusDados><AgendaPage/></SomenteMeusDados>}/>
             <Route path="murais/agenda"    element={<SomenteMeusDados><MuralAgendaPage/></SomenteMeusDados>}/>
             <Route path="murais/:id"       element={<SomenteMeusDados><MuralDetalhePage/></SomenteMeusDados>}/>
             <Route path="investimentos"        element={<InvestimentosPage/>}/>

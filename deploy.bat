@@ -31,6 +31,9 @@ echo  25 - crons (admin dos cron jobs / disparo manual do backup)
 echo  26 - notificacoes (inscricoes de notificacao do navegador)
 echo  27 - murais (notas estilo post-it em quadros kanban)
 echo  28 - notas_rapidas (post-it flutuante fora de murais)
+echo  29 - agenda_feed (link ICS da Agenda para Google/Outlook)
+echo  30 - feriados_locais (feriados municipais cadastrados na Agenda)
+echo  31 - agenda_externas (agendas Google/Outlook vistas na Agenda)
 echo.
 echo  ---------------- CONFIGURACAO / OPCOES ----------------
 echo  21 - [CONFIG] Configurar nivel de logs
@@ -39,7 +42,7 @@ echo  23 - [CONFIG] Deploy com --debug (usar nesta maquina)
 echo  24 - [CONFIG] Definir secrets do Resend (RESEND_API_KEY / RESEND_WEBHOOK_SECRET)
 echo  -------------------------------------------------------
 echo.
-set /p opcao="Digite a opcao desejada (1-28): "
+set /p opcao="Digite a opcao desejada (1-31): "
 
 if "%opcao%"=="1"  goto todos
 if "%opcao%"=="2"  goto contas
@@ -69,6 +72,9 @@ if "%opcao%"=="25" goto crons
 if "%opcao%"=="26" goto notificacoes
 if "%opcao%"=="27" goto murais
 if "%opcao%"=="28" goto notas_rapidas
+if "%opcao%"=="29" goto agenda_feed
+if "%opcao%"=="30" goto feriados_locais
+if "%opcao%"=="31" goto agenda_externas
 echo Opcao invalida! & pause & exit /b
 
 :config_resend
@@ -591,6 +597,27 @@ call supabase functions deploy notas_rapidas --project-ref ftpelncgrakpphytfrfo
 echo [OK] notas_rapidas deployed
 goto fim
 
+:agenda_feed
+echo.
+echo [DEPLOY] agenda_feed...
+call supabase functions deploy agenda_feed --project-ref ftpelncgrakpphytfrfo
+echo [OK] agenda_feed deployed
+goto fim
+
+:feriados_locais
+echo.
+echo [DEPLOY] feriados_locais...
+call supabase functions deploy feriados_locais --project-ref ftpelncgrakpphytfrfo
+echo [OK] feriados_locais deployed
+goto fim
+
+:agenda_externas
+echo.
+echo [DEPLOY] agenda_externas...
+call supabase functions deploy agenda_externas --project-ref ftpelncgrakpphytfrfo
+echo [OK] agenda_externas deployed
+goto fim
+
 :crons
 echo.
 echo [DEPLOY] crons...
@@ -676,6 +703,15 @@ call supabase functions deploy murais --project-ref ftpelncgrakpphytfrfo
 echo.
 echo [DEPLOY] notas_rapidas...
 call supabase functions deploy notas_rapidas --project-ref ftpelncgrakpphytfrfo
+echo.
+echo [DEPLOY] agenda_feed...
+call supabase functions deploy agenda_feed --project-ref ftpelncgrakpphytfrfo
+echo.
+echo [DEPLOY] feriados_locais...
+call supabase functions deploy feriados_locais --project-ref ftpelncgrakpphytfrfo
+echo.
+echo [DEPLOY] agenda_externas...
+call supabase functions deploy agenda_externas --project-ref ftpelncgrakpphytfrfo
 echo.
 echo [OK] Todos os modulos deployados
 goto fim

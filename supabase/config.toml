@@ -564,3 +564,21 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/notas_rapidas/deno.json"
 entrypoint = "./functions/notas_rapidas/index.ts"
+
+[functions.agenda_feed]
+enabled = true
+verify_jwt = false
+import_map = "./functions/agenda_feed/deno.json"
+entrypoint = "./functions/agenda_feed/index.ts"
+
+[functions.feriados_locais]
+enabled = true
+verify_jwt = false
+import_map = "./functions/feriados_locais/deno.json"
+entrypoint = "./functions/feriados_locais/index.ts"
+
+[functions.agenda_externas]
+enabled = true
+verify_jwt = false
+import_map = "./functions/agenda_externas/deno.json"
+entrypoint = "./functions/agenda_externas/index.ts"

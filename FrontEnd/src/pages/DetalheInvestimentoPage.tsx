@@ -10,6 +10,7 @@ import { useInvestimentoAtivo, useInvestimentosAtivos } from '../hooks/useInvest
 import { useInvestimentosPosicoes } from '../hooks/useInvestimentosPosicoes'
 import { useInvestimentosHistorico, useAtualizarValoresMes } from '../hooks/useInvestimentosHistorico'
 import { useDividendos } from '../hooks/useDividendos'
+import ProximasDatasFii from '../components/ui/ProximasDatasFii'
 import { useInvestimentosOperacoes } from '../hooks/useInvestimentosOperacoes'
 import { useInvestimentosDashboard, useInvestimentosRanking } from '../hooks/useInvestimentosDashboard'
 import EstimativaIRVenda from '../components/ui/EstimativaIRVenda'
@@ -1326,6 +1327,7 @@ export default function DetalheInvestimentoPage() {
                   </div>
                 )}
               </div>
+              {ativo?.tipo_ativo === 'FII' && <ProximasDatasFii dividendos={dividendos} />}
               {divPaginacao.itens.length === 0 ? (
                 <p className="text-[13px] py-6 text-center" style={{ color: MUTED }}>Nenhum dividendo {labelSemDados}.</p>
               ) : (

@@ -30,6 +30,53 @@ Deno.serve((req: Request) => comOrigem(req, async () => {
   return erro("Método não suportado", 405);
 }));
 
+const RE_HORA = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+const RE_COR  = /^#[0-9a-fA-F]{6}$/;
+const RE_DATA = /^\d{4}-\d{2}-\d{2}$/;
+const REPETICOES = ["DIARIA", "SEMANAL", "MENSAL", "ANUAL"];
+
+// Valida os campos de agenda (hora_inicio/hora_fim/cor/local) — null limpa.
+function validarAgenda(body: Record<string, unknown>, campos: Record<string, unknown>, dataBase?: string, criacao = false): string | null {
+  for (const k of ["data_fim", "repete_ate"] as const) {
+    if (body[k] === undefined) continue;
+    if (body[k] !== null && !(typeof body[k] === "string" && RE_DATA.test(body[k] as string)))
+      return `${k} inválida: use AAAA-MM-DD`;
+    campos[k] = body[k];
+  }
+  if (body.repete !== undefined) {
+    if (body.repete !== null && !REPETICOES.includes(body.repete as string))
+      return "repete inválido: use DIARIA | SEMANAL | MENSAL | ANUAL";
+    campos.repete = body.repete;
+    if (body.repete === null) campos.repete_ate = null; // sem repetição não há "até"
+  }
+  const df = campos.data_fim as string | null | undefined;
+  if (df && dataBase && df <= dataBase) return "data_fim deve ser depois de data";
+  const ra = campos.repete_ate as string | null | undefined;
+  if (ra && dataBase && ra < dataBase) return "repete_ate deve ser a partir de data";
+  for (const k of ["hora_inicio", "hora_fim"] as const) {
+    if (body[k] === undefined) continue;
+    if (body[k] !== null && !(typeof body[k] === "string" && RE_HORA.test(body[k] as string)))
+      return `${k} inválida: use HH:MM`;
+    campos[k] = body[k];
+  }
+  if (body.cor !== undefined) {
+    if (body.cor !== null && !(typeof body.cor === "string" && RE_COR.test(body.cor)))
+      return "cor inválida: use #RRGGBB";
+    campos.cor = body.cor;
+  }
+  if (body.local !== undefined) {
+    if (body.local !== null && (typeof body.local !== "string" || body.local.length > 200))
+      return "local deve ter no máximo 200 caracteres";
+    campos.local = body.local ? (body.local as string).trim() || null : null;
+  }
+  const ini = campos.hora_inicio as string | null | undefined;
+  const fim = campos.hora_fim as string | null | undefined;
+  if (fim && !ini && !criacao && body.hora_inicio === undefined) return null; // checado pelo banco (editar parcial)
+  if (fim && !ini) return "hora_fim exige hora_inicio";
+  if (fim && ini && fim <= ini && !df) return "hora_fim deve ser depois de hora_inicio";
+  return null;
+}
+
 // ── GET /lembretes?mes=YYYY-MM ────────────────────────────────
 async function listar(
   c: Db,
@@ -66,6 +113,9 @@ async function criar(
 ): Promise<Response> {
   const body = await req.json().catch(() => ({}));
   const { data, descricao, lancamento_id } = body;
+  const agenda: Record<string, unknown> = {};
+  const erroAgenda = validarAgenda(body, agenda, typeof data === "string" ? data : undefined, true);
+  if (erroAgenda) return erro(erroAgenda);
 
   if (!data)      return erro("Campo 'data' é obrigatório");
   if (!descricao) return erro("Campo 'descricao' é obrigatório");
@@ -79,6 +129,7 @@ async function criar(
       descricao:     descricao.trim(),
       lancamento_id: lancamento_id ?? null,
       status:        "PENDENTE",
+      ...agenda,
     })
     .select()
     .single();
@@ -110,6 +161,9 @@ async function editar(
       return erro("status inválido: use PENDENTE | CONCLUIDO");
     campos.status = body.status;
   }
+
+  const erroAgenda = validarAgenda(body, campos, typeof body.data === "string" ? body.data : undefined);
+  if (erroAgenda) return erro(erroAgenda);
 
   if (Object.keys(campos).length === 0) return erro("Nenhum campo enviado para atualização");
 

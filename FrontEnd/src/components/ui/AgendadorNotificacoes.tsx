@@ -4,6 +4,7 @@ import { useQueries } from '@tanstack/react-query'
 import { useAuth } from '../../hooks/useAuth'
 import { useContas } from '../../hooks/useContas'
 import { useDividendos } from '../../hooks/useDividendos'
+import { useLembretes } from '../../hooks/useLembretes'
 import { fetchTransacoesMes, TRANSACOES_MES_STALE } from '../../hooks/useLancamentos'
 import { agendarNoAparelho, assinarPreferencia, horaDoAviso, notificacoesLigadas, tiposMarcados } from '../../lib/notificacoes'
 import { qk } from '../../lib/queryKeys'
@@ -23,6 +24,7 @@ export default function AgendadorNotificacoes() {
 
   const { contas, loading: carregandoContas } = useContas()
   const { dividendos, loading: carregandoDiv } = useDividendos({}, { enabled: ligadas })
+  const { lembretes, loading: carregandoLemb } = useLembretes({ enabled: ligadas })
   const mes = mesAtual()
   const consultas = useQueries({
     queries: [mes, proximoMes(mes, 1)].map((m) => ({
@@ -32,7 +34,7 @@ export default function AgendadorNotificacoes() {
       enabled: ligadas,
     })),
   })
-  const pronto = !carregandoContas && !carregandoDiv && consultas.every((q) => q.isSuccess)
+  const pronto = !carregandoContas && !carregandoDiv && !carregandoLemb && consultas.every((q) => q.isSuccess)
   const despesas = consultas.flatMap((q) => q.data ?? [])
   // Só reagenda quando o conteúdo muda.
   const avisos = pronto && ligadas ? JSON.stringify(montarAvisos({
@@ -44,6 +46,7 @@ export default function AgendadorNotificacoes() {
     proventos: dividendos.map((d) => ({
       data_pagamento: d.data_pagamento, valor: d.valor, ticker: d.inv_ativos?.ticker ?? 'ativo',
     })),
+    lembretes,
   }, hojeLocal(), DIAS).filter((a) => tipos.split(',').includes(a.tipo))) : null
 
   const lista = useMemo(() => (avisos === null ? null : JSON.parse(avisos)), [avisos])

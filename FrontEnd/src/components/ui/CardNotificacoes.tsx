@@ -14,6 +14,7 @@ const OPCOES: { tipo: TipoAviso; rotulo: string }[] = [
   { tipo: 'fatura', rotulo: 'Vencimento da fatura do cartão' },
   { tipo: 'datacom', rotulo: 'Data COM dos seus ativos' },
   { tipo: 'proventos', rotulo: 'Proventos a receber no dia' },
+  { tipo: 'lembretes', rotulo: 'Lembretes e eventos da Agenda do dia' },
 ]
 
 export default function CardNotificacoes() {

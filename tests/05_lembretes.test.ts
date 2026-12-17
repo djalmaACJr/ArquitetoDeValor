@@ -198,4 +198,68 @@ describe("Lembretes — CA-LEM01 a CA-LEM11", () => {
     const encontrado = (lista.dados ?? []).find((l: any) => l.id === lembreteVinculadoId);
     expect(encontrado).toBeUndefined();
   });
+
+  // ── CA-LEM12..14 — Agenda: horário, cor e local ────────────
+  test("CA-LEM12 — POST /lembretes com horário, cor e local; sem horário = dia inteiro", async () => {
+    const { status, data } = await api("/lembretes", "POST", {
+      data: dataFutura(12), descricao: "Jest Evento Agenda",
+      hora_inicio: "14:00", hora_fim: "15:30", cor: "#4da6ff", local: "Sala 1",
+    });
+    expect(status).toBe(201);
+    expect(data.hora_inicio.slice(0, 5)).toBe("14:00");
+    expect(data.hora_fim.slice(0, 5)).toBe("15:30");
+    expect(data.cor).toBe("#4da6ff");
+    expect(data.local).toBe("Sala 1");
+    const { status: s2, data: d2 } = await api("/lembretes", "POST", { data: dataFutura(12), descricao: "Jest Dia Inteiro" });
+    expect(s2).toBe(201);
+    expect(d2.hora_inicio).toBeNull();
+    (global as any).__eventoAgendaIds = [data.id, d2.id];
+  });
+
+  test("CA-LEM13 — hora/cor inválidas são rejeitadas (400)", async () => {
+    const base = { data: dataFutura(12), descricao: "Jest Evento Inválido" };
+    expect((await api("/lembretes", "POST", { ...base, hora_inicio: "25:00" })).status).toBe(400);
+    expect((await api("/lembretes", "POST", { ...base, hora_inicio: "10:00", hora_fim: "09:00" })).status).toBe(400);
+    expect((await api("/lembretes", "POST", { ...base, hora_fim: "09:00" })).status).toBe(400);
+    expect((await api("/lembretes", "POST", { ...base, cor: "vermelho" })).status).toBe(400);
+  });
+
+  test("CA-LEM14 — PUT limpa horário (volta a dia inteiro) e remove os eventos criados", async () => {
+    const [id, id2] = (global as any).__eventoAgendaIds as string[];
+    const { status, data } = await api(`/lembretes/${id}`, "PUT", { hora_inicio: null, hora_fim: null, cor: null });
+    expect(status).toBe(200);
+    expect(data.hora_inicio).toBeNull();
+    expect(data.cor).toBeNull();
+    expect((await api(`/lembretes/${id}`, "DELETE")).status).toBe(200);
+    expect((await api(`/lembretes/${id2}`, "DELETE")).status).toBe(200);
+  });
+
+  // ── CA-LEM15..16 — Agenda: vários dias e repetição ─────────
+  test("CA-LEM15 — evento de vários dias e série semanal; PUT desloca a série", async () => {
+    const { status, data } = await api("/lembretes", "POST", {
+      data: dataFutura(20), data_fim: dataFutura(22), descricao: "Jest Evento Multidia",
+      hora_inicio: "22:00", hora_fim: "02:00", repete: "SEMANAL", repete_ate: dataFutura(60),
+    });
+    expect(status).toBe(201);
+    expect(data.data_fim).toBe(dataFutura(22));
+    expect(data.repete).toBe("SEMANAL");
+    const { status: s2, data: d2 } = await api(`/lembretes/${data.id}`, "PUT", {
+      data: dataFutura(21), data_fim: dataFutura(23), repete_ate: dataFutura(61),
+    });
+    expect(s2).toBe(200);
+    expect(d2.data).toBe(dataFutura(21));
+    // sem repetição, "repete_ate" some junto
+    const { data: d3 } = await api(`/lembretes/${data.id}`, "PUT", { repete: null });
+    expect(d3.repete).toBeNull();
+    expect(d3.repete_ate).toBeNull();
+    expect((await api(`/lembretes/${data.id}`, "DELETE")).status).toBe(200);
+  });
+
+  test("CA-LEM16 — data_fim/repete inválidos são rejeitados (400)", async () => {
+    const base = { data: dataFutura(20), descricao: "Jest Multidia Inválido" };
+    expect((await api("/lembretes", "POST", { ...base, data_fim: dataFutura(20) })).status).toBe(400);
+    expect((await api("/lembretes", "POST", { ...base, data_fim: "amanhã" })).status).toBe(400);
+    expect((await api("/lembretes", "POST", { ...base, repete: "QUINZENAL" })).status).toBe(400);
+    expect((await api("/lembretes", "POST", { ...base, repete: "MENSAL", repete_ate: dataFutura(5) })).status).toBe(400);
+  });
 });

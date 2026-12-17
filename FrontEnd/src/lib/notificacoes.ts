@@ -18,8 +18,10 @@ export function tiposMarcados(uid: string): TipoAviso[] {
     const salvo: unknown = JSON.parse(localStorage.getItem(chaveTipos(uid)) ?? 'null')
     // Lista pura = escolha salva antes de existir "proventos": o tipo novo entra ligado.
     if (Array.isArray(salvo)) return TIPOS_AVISO.filter((t) => salvo.includes(t) || (t === 'proventos' && salvo.length > 0))
-    const escolha = (salvo as { tipos?: unknown } | null)?.tipos
-    if (Array.isArray(escolha)) return TIPOS_AVISO.filter((t) => escolha.includes(t))
+    const obj = salvo as { tipos?: unknown; v?: number } | null
+    const escolha = obj?.tipos
+    // Escolha salva antes de existir "lembretes" (sem `v`): o tipo novo entra ligado, se havia algum aviso marcado.
+    if (Array.isArray(escolha)) return TIPOS_AVISO.filter((t) => escolha.includes(t) || (t === 'lembretes' && !obj?.v && escolha.length > 0))
   } catch { /* valor ilegível: volta ao padrão */ }
   return [...TIPOS_AVISO]
 }
@@ -66,7 +68,7 @@ export async function salvarHora(uid: string, hora: number): Promise<string | nu
 export async function salvarTipos(uid: string, tipos: TipoAviso[]): Promise<string | null> {
   const falha = await atualizarInscricao(tipos, horaDoAviso(uid))
   if (falha) return falha
-  localStorage.setItem(chaveTipos(uid), JSON.stringify({ tipos }))
+  localStorage.setItem(chaveTipos(uid), JSON.stringify({ tipos, v: 2 }))
   avisarMudanca()
   return null
 }

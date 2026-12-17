@@ -25,6 +25,10 @@ export const qk = {
 
   // Lembretes — chave inclui uid + mês para cache por período
   lembretes: (uid: Uid, f: { mes?: string }) => ['lembretes', uid, f] as const,
+  agendaFeed: (uid: Uid) => ['agenda-feed', uid] as const,
+  feriadosLocais: (uid: Uid) => ['feriados-locais', uid] as const,
+  agendasExternas: (uid: Uid) => ['agendas-externas', uid] as const,
+  agendasExternasEventos: (uid: Uid) => ['agendas-externas-eventos', uid] as const,
 
   // Assistente — lista completa de padrões do usuário
   assistente: (uid: Uid) => ['assistente', uid] as const,
