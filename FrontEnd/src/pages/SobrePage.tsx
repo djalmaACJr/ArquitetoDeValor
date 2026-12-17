@@ -719,6 +719,8 @@ export default function SobrePage() {
         <ul className="flex flex-col gap-2">
           {[
             { t: '📅 Módulo Agenda', d: 'calendário estilo Google/Outlook com visões Dia, Semana, Mês e Ano, eventos com horário, cor e local (clique num horário ou dia para criar) e os eventos da B3 junto. Fica no menu depois de Portfólio e antes de Murais. Eventos podem durar vários dias, repetir (diário, semanal, mensal, anual) e ser arrastados para outro horário ou dia (a alça no fim do evento muda a duração). Pelo botão "Publicar agenda" você assina sua Agenda em outro calendário (Google, Outlook/Hotmail, Apple e qualquer um que aceite link ICS) por um link privado e também importa um arquivo .ics; em "Agendas externas" você vê aqui, só para leitura, as agendas de lá. Os feriados nacionais (com Carnaval, Sexta-feira Santa e Corpus Christi) aparecem na Agenda e podem ser desligados no botão Feriados. Seus lembretes atuais aparecem como eventos de dia inteiro.' },
+            { t: '🌦️ Previsão do tempo na Agenda', d: 'escolha sua cidade no botão "Previsão do tempo" e os próximos 16 dias mostram temperatura, chance de chuva e uma imagem do tempo no fundo do dia. Só a localização da cidade é consultada (Open-Meteo); nada seu é enviado.' },
+            { t: '⌨️ Setas do teclado', d: 'na Agenda, ← e → mudam de ano, mês, semana ou dia, conforme a visão.' },
             { t: '🧭 Menu reorganizado', d: 'Ferramentas foi para o fim do menu, depois de Murais, separada dos demais módulos por uma linha em todos os estilos de menu.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>
