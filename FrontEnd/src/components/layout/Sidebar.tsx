@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronRight, ChevronDown, Settings, GitCompare, Repeat2, TrendingUp, X,
   Receipt, Calculator, CalendarClock, Newspaper, Scale, ArrowUp, ArrowDown, ArrowUpDown,
   Wallet, Sparkles, Trophy, Coins, ListFilter, Users, FileSearch, Landmark, Wrench,
-  StickyNote,
+  StickyNote, CalendarDays, CalendarPlus,
 } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuth } from '../../hooks/useAuth'
@@ -96,7 +96,7 @@ interface NavItem {
 // dentro de Orçamento — os itens servem os dois outros módulos por igual
 // (Calculadoras, por ex., não é exclusiva de nenhum), então ganham espaço
 // próprio em vez de ficar "hospedados" dentro de um dos dois.
-type ModuloApp = 'financeiro' | 'investimentos' | 'ferramentas' | 'murais'
+type ModuloApp = 'financeiro' | 'investimentos' | 'agenda' | 'murais' | 'ferramentas'
 
 const navPrincipalFinanceiro: (NavItem & { modulo: ModuloAgregado })[] = [
   { to: '/',            icon: <LayoutDashboard size={15}/>, label: 'Orçamento', modulo: 'EXTRATO'   },
@@ -128,9 +128,15 @@ const navPrincipalInvestimentos: (NavItem & { modulo: ModuloAgregado })[] = [
 const modulosApp: { id: ModuloApp; label: string; icon: React.ReactNode; modulo?: ModuloAgregado }[] = [
   { id: 'financeiro',    label: 'Orçamento',   icon: <Wallet size={18}/>      },
   { id: 'investimentos', label: 'Portfólio',   icon: <TrendingUp size={18}/>, modulo: 'INVESTIMENTOS' },
-  { id: 'ferramentas',   label: 'Ferramentas', icon: <Wrench size={18}/>      },
+  { id: 'agenda',        label: 'Agenda',      icon: <CalendarDays size={18}/> },
   { id: 'murais',        label: 'Murais',      icon: <StickyNote size={18}/>  },
+  // Ferramentas fica por último, separada dos demais por uma linha (ver
+  // `separadorAntes`) — são utilitários, não um espaço de trabalho.
+  { id: 'ferramentas',   label: 'Ferramentas', icon: <Wrench size={18}/>      },
 ]
+
+/** Módulo que abre um novo grupo visual na trilha/abas/seções. */
+const separadorAntes = (id: ModuloApp) => id === 'ferramentas'
 
 // Deduz o módulo pela URL (prefixos de cada um) — só pra manter a trilha
 // sincronizada com a rota atual. Rotas neutras (Perfil, Compartilhamento,
@@ -143,6 +149,9 @@ function deduzirModulo(pathname: string): ModuloApp | null {
   const prefixosFerramentas = ['/importexport', '/importar-fatura', '/calculadoras']
   if (prefixosFerramentas.some(p => pathname === p || pathname.startsWith(p + '/'))) {
     return 'ferramentas'
+  }
+  if (pathname === '/agenda' || pathname.startsWith('/agenda/')) {
+    return 'agenda'
   }
   if (pathname === '/murais' || pathname.startsWith('/murais/')) {
     return 'murais'
@@ -163,6 +172,10 @@ const navCadastros: NavItem[] = [
 ]
 // Módulo 100% pessoal — sem `modulo` (nunca some em "Conta de Fulano", igual
 // Cadastros), sem suporte a usuários agregados em lugar nenhum da feature.
+// Módulo 100% pessoal (lembretes), como Murais — some em "Conta de Fulano".
+const navAgenda: NavItem[] = [
+  { to: '/agenda', icon: <CalendarDays size={15}/>, label: 'Agenda' },
+]
 const navMurais: NavItem[] = [
   { to: '/murais', icon: <StickyNote size={15}/>, label: 'Murais' },
 ]
@@ -419,21 +432,23 @@ function ModuloRail({ modulos, ativo, onSelecionar }: {
   return (
     <div className="flex flex-col items-center gap-1.5 pt-1 pr-2 mr-1 border-r border-blue-400/15 flex-shrink-0">
       {modulos.map(m => (
-        <button
-          key={m.id}
-          type="button"
-          onClick={() => onSelecionar(m.id)}
-          title={m.label}
-          aria-label={m.label}
-          aria-pressed={ativo === m.id}
-          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
-            ativo === m.id
-              ? 'bg-av-green/15 text-av-green'
-              : 'text-white/45 hover:bg-blue-400/10 hover:text-white/80'
-          }`}
-        >
-          {m.icon}
-        </button>
+        <Fragment key={m.id}>
+          {separadorAntes(m.id) && <div className="w-6 h-px bg-blue-400/25 my-0.5" />}
+          <button
+            type="button"
+            onClick={() => onSelecionar(m.id)}
+            title={m.label}
+            aria-label={m.label}
+            aria-pressed={ativo === m.id}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+              ativo === m.id
+                ? 'bg-av-green/15 text-av-green'
+                : 'text-white/45 hover:bg-blue-400/10 hover:text-white/80'
+            }`}
+          >
+            {m.icon}
+          </button>
+        </Fragment>
       ))}
       {/* Espaço reservado — ilustra onde um novo módulo vai entrar; não navega */}
       <div
@@ -508,8 +523,9 @@ function ModuloRailColapsado({ modulos, moduloAtual, blocosPorModulo }: {
       {modulos.map(m => {
         const primeiro = blocosPorModulo[m.id].find(b => b.items.length > 0)?.items[0]
         return (
+          <Fragment key={m.id}>
+          {separadorAntes(m.id) && <div className="h-px bg-blue-400/25 mx-1 my-1.5" />}
           <div
-            key={m.id}
             onMouseEnter={e => handleEnterIcone(m.id, e.currentTarget)}
             onMouseLeave={handleLeaveIcone}
           >
@@ -525,6 +541,7 @@ function ModuloRailColapsado({ modulos, moduloAtual, blocosPorModulo }: {
               {m.icon}
             </NavLink>
           </div>
+          </Fragment>
         )
       })}
       {/* Espaço reservado — mesmo visual do rail expandido, ilustra onde um novo módulo entra */}
@@ -541,7 +558,7 @@ function ModuloRailColapsado({ modulos, moduloAtual, blocosPorModulo }: {
           pos={pos}
           label={moduloAberto.label}
           blocos={blocosAbertos}
-          extra={aberto === 'murais' ? <AcoesNotasMurais noFlyout /> : null}
+          extra={aberto === 'murais' ? <AcoesNotasMurais noFlyout /> : aberto === 'agenda' ? <AcoesAgenda noFlyout /> : null}
           onMouseEnter={handleEnterPainel}
           onMouseLeave={handleLeavePainel}
         />
@@ -657,6 +674,27 @@ function AcoesNotasMurais({ noFlyout, soIcone, onFecharMenuMobile }: { noFlyout?
   )
 }
 
+// Atalho "Novo evento" no menu Agenda: abre a Agenda já com o formulário de novo evento.
+// O módulo é 100% pessoal (some no espaço de agregado), então não há o que checar aqui.
+function AcoesAgenda({ noFlyout, soIcone, onFecharMenuMobile }: { noFlyout?: boolean; soIcone?: boolean; onFecharMenuMobile?: () => void }) {
+  const navigate = useNavigate()
+  const classe = soIcone
+    ? 'w-full flex items-center justify-center px-2 py-[7px] rounded-lg mb-[1px] transition-colors hover:bg-blue-400/8'
+    : noFlyout
+    ? 'w-full flex items-center gap-2 px-3 py-1.5 text-[16px] transition-colors text-white/70 hover:bg-blue-400/10 hover:text-white'
+    : 'w-full flex items-center gap-2 px-2 py-[7px] rounded-lg text-[17px] mb-[1px] transition-colors text-white/60 hover:bg-blue-400/8 hover:text-white/90'
+  return (
+    <>
+      {noFlyout && <div className="h-px bg-blue-400/15 mx-2 my-1" />}
+      <button type="button" onClick={() => { navigate('/agenda?novo=1'); onFecharMenuMobile?.() }} className={classe}
+        title={soIcone ? 'Novo evento' : undefined} aria-label={soIcone ? 'Novo evento' : undefined}>
+        <CalendarPlus size={15} style={{ color: 'var(--skin-acento, var(--av-green))' }} />
+        {!soIcone && <span className="flex-1 text-left">Novo evento</span>}
+      </button>
+    </>
+  )
+}
+
 // Itens de um módulo como coluna de ícones — barra recolhida nos estilos 'abas'
 // e 'secoes' (o nome de cada item fica no title).
 function IconesModulo({ modulo, blocos }: { modulo: ModuloApp; blocos: BlocoColapsado[] }) {
@@ -684,6 +722,7 @@ function IconesModulo({ modulo, blocos }: { modulo: ModuloApp; blocos: BlocoCola
         </Fragment>
       ))}
       {modulo === 'murais' && <AcoesNotasMurais soIcone />}
+      {modulo === 'agenda' && <AcoesAgenda soIcone />}
     </>
   )
 }
@@ -707,6 +746,7 @@ function MenuModulo({ modulo, blocos, comCabecalhos, colapsado = false, onFechar
     <>
       {modulo === 'investimentos' ? <div data-tutorial="investimentos-nav">{conteudo}</div> : conteudo}
       {modulo === 'murais' && !colapsado && <AcoesNotasMurais onFecharMenuMobile={onFecharMenuMobile} />}
+      {modulo === 'agenda' && !colapsado && <AcoesAgenda onFecharMenuMobile={onFecharMenuMobile} />}
     </>
   )
 }
@@ -726,11 +766,18 @@ function AbasModulos({ modulos, ativo, onSelecionar }: {
   onSelecionar: (id: ModuloApp) => void
 }) {
   if (modulos.length <= 1) return null
-  const linhas = [modulos.slice(0, 2), modulos.slice(2)].filter(l => l.length > 0)
+  // Linhas de até 2; o módulo que abre um novo grupo (Ferramentas) sempre
+  // começa linha própria, separada por uma linha fina.
+  const linhas: (typeof modulos)[] = []
+  for (const m of modulos) {
+    const ultima = linhas[linhas.length - 1]
+    if (!ultima || ultima.length >= 2 || separadorAntes(m.id)) linhas.push([m])
+    else ultima.push(m)
+  }
   return (
     <div className="flex flex-col gap-1 p-1 rounded-xl bg-black/20 border border-blue-400/10 flex-shrink-0">
       {linhas.map((linha, i) => (
-        <div key={i} className="flex items-center gap-1">
+        <div key={i} className={`flex items-center gap-1 ${separadorAntes(linha[0].id) ? 'pt-1 mt-0.5 border-t border-blue-400/20' : ''}`}>
           {linha.map(m => (
             <button
               key={m.id}
@@ -806,7 +853,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
   // Murais são 100% pessoais: somem do menu no espaço de um agregado.
   const emAgregado = useEmEspacoDeAgregado()
   const modulosVisiveis = modulosApp.filter(m =>
-    (!m.modulo || !liberados || liberados.has(m.modulo)) && !(emAgregado && m.id === 'murais'))
+    (!m.modulo || !liberados || liberados.has(m.modulo)) && !(emAgregado && (m.id === 'murais' || m.id === 'agenda')))
 
   // Trilha de módulos (Orçamento/Portfólio/Ferramentas): `moduloEscolhido`
   // guarda a última escolha (manual ou implícita pela rota) e persiste pra
@@ -827,7 +874,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     if (daRota) return daRota
     if (typeof window === 'undefined') return 'financeiro'
     const v = window.localStorage.getItem('arqvalor:sidebar-modulo-ativo')
-    return v === 'investimentos' || v === 'ferramentas' || v === 'murais' ? v : 'financeiro'
+    return v === 'investimentos' || v === 'ferramentas' || v === 'murais' || v === 'agenda' ? v : 'financeiro'
   })
   const [pathnameAnterior, setPathnameAnterior] = useState(pathname)
   if (pathname !== pathnameAnterior) {
@@ -841,7 +888,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
   // Espaço de agregado sem Investimentos liberado: nunca mostra o painel
   // daquele módulo, mesmo que tenha sido a última escolha.
   const moduloAtivo: ModuloApp =
-    (moduloEscolhido === 'investimentos' || moduloEscolhido === 'murais') &&
+    (moduloEscolhido === 'investimentos' || moduloEscolhido === 'murais' || moduloEscolhido === 'agenda') &&
     !modulosVisiveis.some(m => m.id === moduloEscolhido)
       ? 'financeiro'
       : moduloEscolhido
@@ -865,7 +912,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
 
   // Estilo 'secoes': cada módulo recolhe/expande independentemente — todos
   // abertos por padrão (tudo visível sem clicar, como no mockup aprovado).
-  const [secoesAbertas, setSecoesAbertas] = useState<Record<ModuloApp, boolean>>({ financeiro: true, investimentos: true, ferramentas: true, murais: true })
+  const [secoesAbertas, setSecoesAbertas] = useState<Record<ModuloApp, boolean>>({ financeiro: true, investimentos: true, agenda: true, murais: true, ferramentas: true })
   const toggleSecao = (id: ModuloApp) => setSecoesAbertas(s => ({ ...s, [id]: !s[id] }))
 
   // Itens de cada módulo — única fonte do menu, em qualquer estilo.
@@ -879,6 +926,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     ],
     investimentos: [{ label: 'Portfólio', items: navPrincipalInvestimentosVisivel }],
     ferramentas:   [{ label: 'Ferramentas', items: navFerramentasVisivel }],
+    agenda:        [{ label: 'Agenda', items: navAgenda }],
     murais:        [{ label: 'Murais', items: navMurais }],
   }
   // Flyout da barra recolhida: mesmos itens, achatados (submenu não cabe num
@@ -889,6 +937,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     financeiro:    achatar(blocos.financeiro),
     investimentos: achatar(blocos.investimentos),
     ferramentas:   achatar(blocos.ferramentas),
+    agenda:        achatar(blocos.agenda),
     murais:        achatar(blocos.murais),
   }
 
@@ -1017,8 +1066,9 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
           {modulosVisiveis.length > 1 && (
             <div className="flex flex-col gap-1 p-0.5 rounded-xl bg-black/20 border border-blue-400/10 flex-shrink-0">
               {modulosVisiveis.map(m => (
+                <Fragment key={m.id}>
+                {separadorAntes(m.id) && <div className="h-px bg-blue-400/25 mx-1" />}
                 <button
-                  key={m.id}
                   type="button"
                   onClick={() => setModuloEscolhido(m.id)}
                   title={m.label}
@@ -1030,6 +1080,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
                 >
                   {m.icon}
                 </button>
+                </Fragment>
               ))}
             </div>
           )}
@@ -1042,7 +1093,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         // recolhe/expande o seu bloco, como o cabeçalho na barra aberta.
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
           {modulosVisiveis.map(m => (
-            <div key={m.id} className="mb-2">
+            <div key={m.id} className={`mb-2 ${separadorAntes(m.id) ? 'pt-2 border-t border-blue-400/25' : ''}`}>
               <button
                 type="button"
                 onClick={() => toggleSecao(m.id)}
@@ -1080,9 +1131,12 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
         // por módulo — todos sempre visíveis, sem precisar alternar.
         <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 -mr-0.5">
           {modulosVisiveis.map(m => (
-            <SecaoModulo key={m.id} icon={m.icon} label={m.label} aberto={secoesAbertas[m.id]} onToggle={() => toggleSecao(m.id)}>
-              <MenuModulo modulo={m.id} blocos={blocos[m.id]} comCabecalhos={false} onFecharMenuMobile={onMobileClose} />
-            </SecaoModulo>
+            <Fragment key={m.id}>
+              {separadorAntes(m.id) && <div className="h-px bg-blue-400/25 mx-1 mt-3 mb-2" />}
+              <SecaoModulo icon={m.icon} label={m.label} aberto={secoesAbertas[m.id]} onToggle={() => toggleSecao(m.id)}>
+                <MenuModulo modulo={m.id} blocos={blocos[m.id]} comCabecalhos={false} onFecharMenuMobile={onMobileClose} />
+              </SecaoModulo>
+            </Fragment>
           ))}
           <div
             title="Novos módulos em breve"

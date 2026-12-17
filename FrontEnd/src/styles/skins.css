@@ -289,3 +289,33 @@ html[data-theme]:not([data-theme="classico"]) [data-mural="mini-coluna"] { filte
 html[data-theme="arquiteta"] [data-mural="mini-coluna"] { border-radius: 0; border-style: dashed; }
 html[data-theme="gato"] [data-mural="mini-coluna"] { border-radius: 999px 999px 3px 3px; }
 html[data-theme="raposa"] [data-mural="mini-coluna"] { border-radius: 8px 2px 8px 2px; }
+
+
+/* ═══ Agenda ═══════════════════════════════════════════════════════════════
+ * data-agenda: quadro (a moldura), friso (o desenho do ambiente no topo da
+ * moldura — a página não usa o friso global, ver abaixo), folha (o papel do
+ * mentor atrás da grade), evento e dia (formatos do mentor).
+ * ═══════════════════════════════════════════════════════════════════════════ */
+[data-agenda="friso"] { display: none; }
+html[data-theme]:not([data-theme="classico"]) .app-main:has([data-agenda="quadro"])::before { display: none; }
+html[data-theme]:not([data-theme="classico"]) [data-agenda="friso"] {
+  display: block;
+  height: 34px;
+  flex-shrink: 0;
+  background: var(--skin-acento);
+  -webkit-mask: var(--skin-cena) left bottom / auto 100% repeat-x;
+  mask: var(--skin-cena) left bottom / auto 100% repeat-x;
+  opacity: 0.48;
+  pointer-events: none;
+}
+html[data-theme]:not([data-theme="classico"]) [data-agenda="folha"] {
+  background-image: var(--skin-fundo);
+  background-size: var(--skin-fundo-tam);
+}
+html[data-theme="sabio"]     [data-agenda="evento"] { border-radius: 3px; }
+html[data-theme="arquiteta"] [data-agenda="evento"] { border-radius: 0; }
+html[data-theme="gato"]      [data-agenda="evento"] { border-radius: 8px 8px 3px 3px; }
+html[data-theme="raposa"]    [data-agenda="evento"] { border-radius: 7px 2px 7px 2px; }
+html[data-theme="sabio"]     [data-agenda="dia"] { border-radius: 6px; }
+html[data-theme="arquiteta"] [data-agenda="dia"] { border-radius: 0; }
+html[data-theme="raposa"]    [data-agenda="dia"] { border-radius: 8px 2px 8px 2px; }

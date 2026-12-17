@@ -115,6 +115,13 @@ interface LembreteBackup {
   descricao: string
   status?: string
   lancamento_id?: string | null
+  hora_inicio?: string | null
+  hora_fim?: string | null
+  cor?: string | null
+  local?: string | null
+  data_fim?: string | null
+  repete?: string | null
+  repete_ate?: string | null
   [key: string]: unknown
 }
 
@@ -180,6 +187,26 @@ interface NotaRapidaBackup {
   [key: string]: unknown
 }
 
+interface FeriadoLocalBackup {
+  id?: string
+  nome: string
+  mes: number
+  dia: number
+  ano?: number | null
+  municipio?: string | null
+  ativo?: boolean
+  [key: string]: unknown
+}
+
+interface AgendaExternaBackup {
+  id?: string
+  nome: string
+  url: string
+  cor?: string
+  ativo?: boolean
+  [key: string]: unknown
+}
+
 interface BackupPayload {
   gerado_em: string
   contas: ContaBackup[]
@@ -191,6 +218,8 @@ interface BackupPayload {
   objetivos?: ObjetivoBackup[]
   murais?: MuralBackup[]
   notas_rapidas?: NotaRapidaBackup[]
+  feriados_locais?: FeriadoLocalBackup[]   // backup antigo não tem o campo
+  agendas_externas?: AgendaExternaBackup[] // idem; a url é o endereço ICS (credencial da agenda — guarde o arquivo com cuidado)
 }
 
 interface LinhaImport {
@@ -3204,6 +3233,18 @@ function SecaoBackup() {
       const notas_rapidas = extrairLista<NotaRapidaBackup>(rNotasRapidas.dados)
       addLog('ok', `Notas rápidas: ${notas_rapidas.length} registros`)
 
+      // 10. Feriados locais da Agenda (municipais/estaduais cadastrados pelo usuário)
+      addLog('ok', 'Buscando feriados locais...')
+      const rFeriadosLocais = await apiFetch('/feriados_locais')
+      const feriados_locais = extrairLista<FeriadoLocalBackup>(rFeriadosLocais.dados)
+      addLog('ok', `Feriados locais: ${feriados_locais.length} registros`)
+
+      // 11. Agendas externas (Google/Outlook por endereço ICS)
+      addLog('ok', 'Buscando agendas externas...')
+      const rAgExt = await apiFetch('/agenda_externas')
+      const agendas_externas = extrairLista<AgendaExternaBackup>(rAgExt.dados)
+      addLog('ok', `Agendas externas: ${agendas_externas.length} registros`)
+
       // Montar payload
       const payload = {
         gerado_em: new Date().toISOString(),
@@ -3217,6 +3258,8 @@ function SecaoBackup() {
         objetivos,
         murais,
         notas_rapidas,
+        feriados_locais,
+        agendas_externas,
       }
 
       // Download do JSON
@@ -3553,7 +3596,12 @@ function SecaoRestore() {
           if (existentesLemb.has(k)) { avanco(); continue }
           existentesLemb.add(k)
           if (l.lancamento_id && !novoLanc) semVinculo++
-          const r = await apiComRetry('/lembretes', 'POST', { data: l.data, descricao: l.descricao, lancamento_id: novoLanc })
+          const r = await apiComRetry('/lembretes', 'POST', {
+            data: l.data, descricao: l.descricao, lancamento_id: novoLanc,
+            // Backup antigo (sem os campos de agenda) restaura como dia inteiro.
+            hora_inicio: l.hora_inicio ?? null, hora_fim: l.hora_fim ?? null, cor: l.cor ?? null, local: l.local ?? null,
+            data_fim: l.data_fim ?? null, repete: l.repete ?? null, repete_ate: l.repete_ate ?? null,
+          })
           if (r.ok) {
             okL++
             if (l.status === 'CONCLUIDO') { const id = (r.dados as { id?: string } | null)?.id; if (id) await apiComRetry(`/lembretes/${id}`, 'PUT', { status: 'CONCLUIDO' }) }
@@ -3779,6 +3827,47 @@ function SecaoRestore() {
         qc.invalidateQueries({ queryKey: ['murais'] })
       }
 
+      // ── 10b. Feriados locais da Agenda (escopos "Tudo" e "Somente lembretes") ──
+      // Dedup por nome+dia+mês+ano+município; backup antigo (sem o campo) não faz nada.
+      if (fazLembretes && payload.feriados_locais && payload.feriados_locais.length > 0) {
+        setProgressoLabel('Restaurando feriados locais...')
+        const chaveFl = (f: FeriadoLocalBackup) => `${normDesc(f.nome)}|${f.mes}|${f.dia}|${f.ano ?? ''}|${normDesc(f.municipio ?? '')}`
+        const rFlEx = await apiFetch('/feriados_locais')
+        if (!rFlEx.ok) addLog('erro', `Feriados locais não restaurados (falha ao listar os existentes): ${rFlEx.erro}`)
+        const existentesFl = new Set(extrairLista<FeriadoLocalBackup>(rFlEx.dados).map(chaveFl))
+        let okFl = 0, errFl = 0, dupFl = 0
+        for (const f of rFlEx.ok ? payload.feriados_locais : []) {
+          if (canceladoRef.current) break
+          if (existentesFl.has(chaveFl(f))) { dupFl++; continue }
+          existentesFl.add(chaveFl(f))
+          const r = await apiComRetry('/feriados_locais', 'POST', { nome: f.nome, mes: f.mes, dia: f.dia, ano: f.ano ?? null, municipio: f.municipio ?? null, ativo: f.ativo ?? true })
+          if (r.ok) okFl++; else { addLog('erro', `Feriado local "${f.nome}": ${r.erro}`); errFl++ }
+          await _sleep(40)
+        }
+        addLog('ok', `Feriados locais: ${okFl} restaurado(s), ${dupFl} já existia(m)${errFl ? `, ${errFl} erro(s)` : ''}`)
+        qc.invalidateQueries({ queryKey: ['feriados-locais'] })
+      }
+
+      // ── 10c. Agendas externas (Google/Outlook) — dedup pela url ──
+      if (fazLembretes && payload.agendas_externas && payload.agendas_externas.length > 0) {
+        setProgressoLabel('Restaurando agendas externas...')
+        const rAeEx = await apiFetch('/agenda_externas')
+        if (!rAeEx.ok) addLog('erro', `Agendas externas não restauradas (falha ao listar as existentes): ${rAeEx.erro}`)
+        const existentesAe = new Set(extrairLista<AgendaExternaBackup>(rAeEx.dados).map(a => a.url))
+        let okAe = 0, errAe = 0, dupAe = 0
+        for (const a of rAeEx.ok ? payload.agendas_externas : []) {
+          if (canceladoRef.current) break
+          if (existentesAe.has(a.url)) { dupAe++; continue }
+          existentesAe.add(a.url)
+          const r = await apiComRetry('/agenda_externas', 'POST', { nome: a.nome, url: a.url, cor: a.cor ?? '#4285f4', ativo: a.ativo ?? true })
+          if (r.ok) okAe++; else { addLog('erro', `Agenda externa "${a.nome}": ${r.erro}`); errAe++ }
+          await _sleep(40)
+        }
+        addLog('ok', `Agendas externas: ${okAe} restaurada(s), ${dupAe} já existia(m)${errAe ? `, ${errAe} erro(s)` : ''}`)
+        qc.invalidateQueries({ queryKey: ['agendas-externas'] })
+        qc.invalidateQueries({ queryKey: ['agendas-externas-eventos'] })
+      }
+
       // ── 11. Notas rápidas (post-it flutuante, fora de qualquer mural) ──
       // Mesmo critério de Murais: não recria nota com texto que já existe.
       if (fazNotasRapidas && payload.notas_rapidas && payload.notas_rapidas.length > 0) {
@@ -3865,6 +3954,8 @@ function SecaoRestore() {
                   ['Lembretes', payload.lembretes?.length ?? 0],
                   ['Murais', payload.murais?.length ?? 0],
                   ['Notas rápidas', payload.notas_rapidas?.length ?? 0],
+                  ['Feriados locais', payload.feriados_locais?.length ?? 0],
+                  ['Agendas externas', payload.agendas_externas?.length ?? 0],
                 ].map(([k, v]) => (
                   <div key={String(k)} className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2">
                     <span className="text-[15px] text-gray-400">{k}</span>

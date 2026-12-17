@@ -37,14 +37,18 @@ export async function rotaNotificacoesCron(req: Request, m: string): Promise<Res
   const hoje = hojeBR();
   let enviados = 0, removidos = 0, falhas = 0;
   for (const [userId, destinos] of porUsuario) {
-    const [contas, despesas, datasCom, proventos] = await Promise.all([
+    const [contas, despesas, datasCom, proventos, lembretes] = await Promise.all([
       admin.from("vw_saldo_contas").select("conta_id, nome, tipo, saldo_atual, ativa, dia_pagamento").eq("user_id", userId),
       admin.from("transacoes").select("data, descricao, valor, conta_id, tipo, status, id_par_transferencia")
         .eq("user_id", userId).eq("data", hoje).eq("tipo", "DESPESA"),
       admin.from("inv_dividendos").select("data_com, inv_ativos(ticker)").eq("user_id", userId).eq("data_com", hoje),
       admin.from("inv_dividendos").select("data_pagamento, valor, inv_ativos(ticker)").eq("user_id", userId).eq("data_pagamento", hoje),
+      // Lembretes da Agenda que podem cair hoje: o do dia, os de vários dias em curso e as séries que repetem.
+      admin.from("lembretes").select("data, data_fim, descricao, hora_inicio, status, repete, repete_ate")
+        .eq("user_id", userId).neq("status", "CONCLUIDO").lte("data", hoje)
+        .or(`data.eq.${hoje},repete.not.is.null,data_fim.gte.${hoje}`),
     ]);
-    const falha = contas.error ?? despesas.error ?? datasCom.error ?? proventos.error;
+    const falha = contas.error ?? despesas.error ?? datasCom.error ?? proventos.error ?? lembretes.error;
     if (falha) { logError("Notificações: leitura", falha); falhas++; continue; }
 
     const avisos = montarAvisos({
@@ -61,6 +65,7 @@ export async function rotaNotificacoesCron(req: Request, m: string): Promise<Res
         data_pagamento: d.data_pagamento as string, valor: Number(d.valor),
         ticker: (d.inv_ativos as unknown as { ticker?: string } | null)?.ticker ?? "ativo",
       })),
+      lembretes: lembretes.data ?? [],
     }, hoje);
 
     for (const aviso of avisos) {

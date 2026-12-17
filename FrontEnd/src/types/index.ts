@@ -58,8 +58,31 @@ export interface Lembrete {
   descricao:     string
   status:        'PENDENTE' | 'CONCLUIDO'
   lancamento_id: string | null
+  /** 'HH:MM:SS' — null = evento de dia inteiro. */
+  hora_inicio:   string | null
+  hora_fim:      string | null
+  cor:           string | null
+  local:         string | null
+  /** Último dia de um evento de vários dias — null = um dia só. */
+  data_fim:      string | null
+  repete:        'DIARIA' | 'SEMANAL' | 'MENSAL' | 'ANUAL' | null
+  /** Último dia em que a série repete — null = sem fim. */
+  repete_ate:    string | null
   criado_em:     string
   atualizado_em: string
+}
+
+/** Feriado municipal/estadual cadastrado pelo usuário (ano null = todo ano). */
+export interface FeriadoLocal {
+  id:        string
+  user_id:   string
+  nome:      string
+  mes:       number
+  dia:       number
+  ano:       number | null
+  municipio: string | null
+  ativo:     boolean
+  criado_em: string
 }
 
 // ── Transações ────────────────────────────────────────────
@@ -858,3 +881,14 @@ export interface Noticia {
   temas:  { grupo: GrupoNoticia; rotulo: string }[]
 }
 export interface RespostaNoticias { noticias: Noticia[]; falhas: number; temas: number }
+
+/** Agenda externa (Google/Outlook) vista só para leitura na Agenda, por endereço ICS. */
+export interface AgendaExterna {
+  id:      string
+  user_id: string
+  nome:    string
+  url:     string
+  cor:     string
+  ativo:   boolean
+  criado_em: string
+}

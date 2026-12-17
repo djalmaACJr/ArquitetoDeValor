@@ -166,6 +166,25 @@ describeComUserB("Segurança — RLS (isolamento entre usuários)", () => {
     }
   });
 
+  // ── SEG-RLS04b: feriados locais ────────────────────────────
+  test("SEG-RLS04b — feriados locais: User B não vê nem altera o de A", async () => {
+    const { status, data } = await api("/feriados_locais", "POST", {
+      nome: `fl-${SUF}`, mes: 12, dia: 8,
+    });
+    expect(status).toBe(201);
+    const id = data.dados.id as string;
+    try {
+      const { data: listaB } = await apiB("/feriados_locais");
+      expect((listaB?.dados ?? []).map((f: any) => f.id)).not.toContain(id);
+      const { status: stPut } = await apiB(`/feriados_locais/${id}`, "PUT", { nome: "invadido" });
+      expect([403, 404]).toContain(stPut);
+      const { status: stDel } = await apiB(`/feriados_locais/${id}`, "DELETE");
+      expect([403, 404]).toContain(stDel);
+    } finally {
+      await api(`/feriados_locais/${id}`, "DELETE");
+    }
+  });
+
   // ── SEG-RLS05: filtros salvos ──────────────────────────────
   test("SEG-RLS05 — filtros salvos: User B não vê filtro criado por A", async () => {
     const { status, data } = await api("/filtros", "POST", {

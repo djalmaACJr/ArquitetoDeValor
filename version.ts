@@ -5,7 +5,7 @@
 // 2º nível (Y): Correções/Hotfixes (ex: 1.0.0, 1.1.0, 1.2.0) 
 // 3º nível (Z): Tentativas (ex: 1.1.1, 1.1.2)
 
-export const APP_VERSION = "13.3.0"
+export const APP_VERSION = "14.0.0"
 
 export const getVersionInfo = () => ({
   version: APP_VERSION,
@@ -19,8 +19,8 @@ export const getVersionInfo = () => ({
     // Data de lançamento (AAAA-MM-DD) — exibida em Sobre › Versão atual.
     // Ao subir a versão, mova a data/descrição antigas para VERSOES_ANTERIORES
     // em FrontEnd/src/pages/SobrePage.tsx.
-    date: "2026-12-16",
-    description: "Você escolhe o horário das notificações, e a busca de proventos futuros ficou mais estável"
+    date: "2026-12-17",
+    description: "Novo módulo Agenda, e o menu ganhou uma nova ordem: Ferramentas passa para o fim, separada dos demais"
   }
 })
 

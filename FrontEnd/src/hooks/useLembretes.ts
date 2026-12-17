@@ -6,6 +6,17 @@ import type { Lembrete } from '../types'
 
 export type { Lembrete }
 
+/** Campos de agenda (null limpa). Horas em 'HH:MM'. */
+export interface CamposAgenda {
+  hora_inicio?: string | null
+  hora_fim?:    string | null
+  cor?:         string | null
+  local?:       string | null
+  data_fim?:    string | null
+  repete?:      'DIARIA' | 'SEMANAL' | 'MENSAL' | 'ANUAL' | null
+  repete_ate?:  string | null
+}
+
 interface OpResult { ok: boolean; erro: string | null }
 
 async function fetchLembretes(filtros: { mes?: string }): Promise<Lembrete[]> {
@@ -38,7 +49,7 @@ export function useLembretes(filtros: { mes?: string; enabled?: boolean } = {}) 
     data: string
     descricao: string
     lancamento_id?: string | null
-  }): Promise<OpResult> => {
+  } & CamposAgenda): Promise<OpResult> => {
     const res = await apiMutate('/lembretes', 'POST', payload)
     if (res.ok) await invalidar()
     return { ok: res.ok, erro: res.erro }
@@ -46,7 +57,7 @@ export function useLembretes(filtros: { mes?: string; enabled?: boolean } = {}) 
 
   const editar = async (
     id: string,
-    payload: { data?: string; descricao?: string; status?: 'PENDENTE' | 'CONCLUIDO' }
+    payload: { data?: string; descricao?: string; status?: 'PENDENTE' | 'CONCLUIDO' } & CamposAgenda
   ): Promise<OpResult> => {
     const res = await apiMutate(`/lembretes/${id}`, 'PUT', payload)
     if (res.ok) await invalidar()

@@ -304,7 +304,17 @@ Tabela criada por `20260505000004_filtros_salvos.sql`.
 `id`, `user_id → usuarios` (cascade DELETE), `data DATE`, `descricao (1..200)`, `status` (`PENDENTE` | `CONCLUIDO`), `lancamento_id → transacoes` (cascade DELETE, nullable), `criado_em`, `atualizado_em`.
 Índice: `(user_id, data)`.
 Trigger `trg_atualizar_lembrete` mantém `atualizado_em`.
+Agenda (`20261217000001_lembretes_agenda.sql`): `hora_inicio TIME`/`hora_fim TIME` (NULL = dia inteiro; `hora_fim` exige `hora_inicio` e é posterior — `chk_lembretes_horas`), `cor` (`#RRGGBB`, `chk_lembretes_cor`) e `local` (≤200). `20261217000002`: `data_fim DATE` (evento de vários dias, `> data`), `repete` (`DIARIA`|`SEMANAL`|`MENSAL`|`ANUAL`) e `repete_ate DATE` — a série não é materializada, o cliente expande na janela visível. Validados também na Edge Function. Os campos entram no backup/restore (backup antigo restaura como dia inteiro).
 Tabela criada por `20260511000001_lembretes.sql`.
+
+#### `agenda_feeds`
+`user_id → usuarios` (PK, cascade DELETE), `token` (64 hex, único, `chk_agenda_feeds_token`), `criado_em`. Um link ICS por usuário para assinar a Agenda no Google/Outlook. RLS: o dono só **lê**; criar/trocar/apagar é feito só pela Edge Function `agenda_feed` (service_role, depois de `autenticar`). Fora do backup (segredo regenerável). Migration `20261217000003_agenda_feeds.sql`.
+
+#### `feriados_locais`
+`id`, `user_id → auth.users` (cascade), `nome` (≤100), `mes`/`dia` (check de dia válido; fev aceita 29), `ano` (NULL = todo ano), `municipio` (rótulo livre ≤80), `ativo`, `criado_em`/`atualizado_em`. RLS só do dono, módulo pessoal, fora da auditoria. Migration `20261217000004` (também recria `_excluir_dados_usuario_interno`). No backup.
+
+#### `agenda_externas`
+`id`, `user_id → auth.users` (cascade), `nome` (≤80), `url` (`chk` começa com `https://`, ≤2000; é a credencial da agenda externa), `cor` (#RRGGBB), `ativo`, `criado_em`/`atualizado_em`. RLS só do dono, módulo pessoal, fora da auditoria. Migration `20261217000005` (também recria `_excluir_dados_usuario_interno`). A Edge Function `agenda_externas` busca a `url` no servidor com defesas contra SSRF. No backup.
 
 #### `assistente_lancamentos`
 `id`, `user_id → usuarios` (cascade DELETE), `descricao (2..200)`, `categoria_id → categorias` (ON DELETE SET NULL, nullable), `conta_origem_id → contas` (ON DELETE SET NULL, nullable), `conta_destino_id → contas` (ON DELETE SET NULL, nullable), `is_transferencia BOOLEAN NOT NULL DEFAULT FALSE`, `id_recorrencia_vinculo UUID` (nullable, adicionada por `20260530000001` — lembra a série de recorrência casada durante confirmação de fatura, para sugerir automaticamente a próxima parcela), `criado_em`, `atualizado_em`.

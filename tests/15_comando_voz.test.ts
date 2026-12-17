@@ -1,5 +1,5 @@
 // CA-VOZ — interpretação do lançamento falado (lib pura, sem rede).
-import { interpretarComando } from "../FrontEnd/src/lib/comandoVoz";
+import { interpretarComando, tipoDoComando, interpretarLembrete, interpretarNota } from "../FrontEnd/src/lib/comandoVoz";
 
 const contas = [{ id: "n", nome: "Nubank" }, { id: "cn", nome: "Cartão Nubank" }, { id: "c", nome: "Carteira" }];
 const ler = (f: string) => interpretarComando(f, contas, "2027-03-15");
@@ -43,5 +43,43 @@ describe("interpretarComando", () => {
   it("CA-VOZ04 — dia do mês e frase sem valor", () => {
     expect(ler("aluguel 900 dia 20")).toMatchObject({ valor: 900, descricao: "Aluguel", data: "2027-03-20" });
     expect(ler("cinema hoje")).toMatchObject({ valor: null, descricao: "Cinema" });
+  });
+});
+
+describe("comando de voz — lembretes e notas", () => {
+  // 2027-03-15 é segunda-feira.
+  const lem = (f: string) => interpretarLembrete(f, "2027-03-15");
+
+  it("CA-VOZ09 — decide entre lançamento, lembrete e nota", () => {
+    expect(tipoDoComando("me lembre de pagar o aluguel amanhã")).toBe("LEMBRETE");
+    expect(tipoDoComando("Lembrar de ligar para o João")).toBe("LEMBRETE");
+    expect(tipoDoComando("criar evento reunião sexta às 10")).toBe("LEMBRETE");
+    expect(tipoDoComando("nota: ideia de projeto")).toBe("NOTA");
+    expect(tipoDoComando("criar uma nota sobre a viagem")).toBe("NOTA");
+    expect(tipoDoComando("anotar comprar tinta")).toBe("NOTA");
+    expect(tipoDoComando("anotar 30 reais no mercado")).toBe("LANCAMENTO");
+    expect(tipoDoComando("gastei 45 reais no mercado")).toBe("LANCAMENTO");
+  });
+
+  it("CA-VOZ10 — lembrete com data e hora faladas", () => {
+    expect(lem("me lembre de pagar o aluguel amanhã às 15h")).toEqual({ descricao: "Pagar o aluguel", data: "2027-03-16", hora: "15:00" });
+    expect(lem("lembrar de ligar para o João às 9 e meia")).toEqual({ descricao: "Ligar para o João", data: "2027-03-15", hora: "09:30" });
+    expect(lem("lembrete dentista dia 20 de março às 14:45")).toEqual({ descricao: "Dentista", data: "2027-03-20", hora: "14:45" });
+    expect(lem("me avise de buscar o carro depois de amanhã às 3 da tarde")).toEqual({ descricao: "Buscar o carro", data: "2027-03-17", hora: "15:00" });
+  });
+
+  it("CA-VOZ11 — dia da semana vira a próxima ocorrência; sem hora fica nulo", () => {
+    expect(lem("criar evento reunião na sexta")).toEqual({ descricao: "Reunião", data: "2027-03-19", hora: null });
+    expect(lem("lembrar de ligar na segunda")).toMatchObject({ data: "2027-03-22" });   // hoje é segunda: semana que vem
+  });
+
+  it("CA-VOZ12 — nota: tira o gatilho e mantém o resto", () => {
+    expect(interpretarNota("nota: comprar tinta e pincel")).toBe("Comprar tinta e pincel");
+    expect(interpretarNota("criar uma nota sobre a reunião de amanhã")).toBe("A reunião de amanhã");
+    expect(interpretarNota("anotar ligar para o contador")).toBe("Ligar para o contador");
+  });
+
+  it("CA-VOZ13 — lançamento não é afetado por dia da semana ou por 'depois de amanhã'", () => {
+    expect(ler("gastei 40 reais no almoço de domingo")).toMatchObject({ descricao: "Almoço de domingo", data: "2027-03-15" });
   });
 });
