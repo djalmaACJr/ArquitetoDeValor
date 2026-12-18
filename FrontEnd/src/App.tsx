@@ -61,6 +61,8 @@ const NoticiasPage           = lazy(() => import('./pages/NoticiasPage'))
 const SobrePage              = lazy(() => import('./pages/SobrePage'))
 const AdminCronsPage         = lazy(() => import('./pages/AdminCronsPage'))
 const AdminAuditoriaPage     = lazy(() => import('./pages/AdminAuditoriaPage'))
+const AdminAfiliadosPage     = lazy(() => import('./pages/AdminAfiliadosPage'))
+const AssistenteComprasPage  = lazy(() => import('./pages/AssistenteComprasPage'))
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth()
@@ -186,6 +188,7 @@ export default function App() {
             <Route path="investimentos/ativos/:id" element={<DetalheInvestimentoPage/>}/>
             <Route path="investimentos/dividendos" element={<DividendosPage/>}/>
             <Route path="noticias"     element={<NoticiasPage/>}/>
+            <Route path="compras"      element={<AssistenteComprasPage/>}/>
             <Route path="importar-fatura"      element={<ImportarFaturaPage/>}/>
             <Route path="importar-fatura/:id"  element={<ImportarFaturaPage/>}/>
             <Route path="perfil"       element={<PerfilPage/>}/>
@@ -193,6 +196,7 @@ export default function App() {
             <Route path="sobre"        element={<SobrePage/>}/>
             <Route path="admin/crons"  element={<AdminCronsPage/>}/>
             <Route path="admin/auditoria" element={<AdminAuditoriaPage/>}/>
+            <Route path="admin/afiliados" element={<AdminAfiliadosPage/>}/>
           </Route>
           <Route path="*" element={<Navigate to="/" replace/>}/>
         </Routes>

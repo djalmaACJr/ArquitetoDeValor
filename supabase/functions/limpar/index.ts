@@ -199,7 +199,7 @@ async function limparMurais(c: ReturnType<typeof db>, userId: string) {
   }
 }
 
-async function excluirPorUsuario(c: ReturnType<typeof db>, tabela: "murais" | "notas_rapidas" | "feriados_locais" | "agenda_externas", userId: string) {
+async function excluirPorUsuario(c: ReturnType<typeof db>, tabela: "murais" | "notas_rapidas" | "feriados_locais" | "agenda_externas" | "compras_pesquisas" | "enderecos_entrega", userId: string) {
   const { count, error } = await c.from(tabela).delete({ count: "exact" }).eq("user_id", userId);
   if (error) throw error;
   return count ?? 0;
@@ -233,7 +233,7 @@ async function limparTudo(c: ReturnType<typeof db>, userId: string) {
 
   // 00. Murais (cascateia colunas/notas) e notas rápidas — antes de tudo,
   //     já que notas de mural podem apontar para lançamento/objetivo/ativo.
-  for (const tabela of ["murais", "notas_rapidas", "feriados_locais", "agenda_externas"] as const) {
+  for (const tabela of ["murais", "notas_rapidas", "feriados_locais", "agenda_externas", "compras_pesquisas", "enderecos_entrega"] as const) {
     try {
       logs.push({ entidade: tabela, excluidos: await excluirPorUsuario(c, tabela, userId) });
     } catch (e) {

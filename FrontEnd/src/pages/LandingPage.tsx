@@ -20,6 +20,7 @@ import {
   Target, TrendingUp, LineChart, Coins, Landmark, Sparkles, ArrowRight,
   Layers, FileText, Users, ShieldCheck, UserRound, Calculator,
   StickyNote, Table, Search, CalendarClock, Link2, Scale, Bell, Mic, Smartphone, Newspaper, Receipt,
+  CalendarDays, RefreshCw, Sun, PartyPopper, Repeat2, GitCompare, PiggyBank, Mail, Palette,
 } from 'lucide-react'
 import { APP_VERSION } from '../config/version'
 
@@ -66,7 +67,7 @@ function Mascote({ src, cor, delay = 0, duracao = 6, className = '' }: {
   }
   return (
     <div className={`relative ${className}`}>
-      <Blob cor={cor} className="inset-0 opacity-40" />
+      <Blob cor={cor} className="inset-0 opacity-25" />
       <img
         src={src}
         alt=""
@@ -75,21 +76,42 @@ function Mascote({ src, cor, delay = 0, duracao = 6, className = '' }: {
         decoding="async"
         className="relative w-full h-auto drop-shadow-2xl"
         style={style}
+        data-flutua
       />
     </div>
   )
 }
 
+// Títulos em Alegreya (serifa humanista já carregada pelo app); o corpo segue
+// em Space Grotesk, a fonte padrão do sistema.
+const DISPLAY = "font-['Alegreya',serif]"
+
 const bgGrid = 'repeating-linear-gradient(0deg,transparent,transparent 19px,#4da6ff 19px,#4da6ff 20px),repeating-linear-gradient(90deg,transparent,transparent 19px,#4da6ff 19px,#4da6ff 20px)'
 
-function CardFeature({ icon: Icon, titulo, descricao }: Feature) {
+// Recurso numa lista com filete no topo — sem caixa, sem elevação. O ícone
+// herda a cor do módulo; o filete é o "traço" da prancha.
+function ItemRecurso({ icon: Icon, titulo, descricao, cor }: Feature & { cor: string }) {
   return (
-    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 hover:border-white/20 hover:bg-white/[0.07] hover:-translate-y-0.5 transition-all">
-      <div className="w-10 h-10 rounded-xl bg-av-green/10 border border-av-green/30 flex items-center justify-center mb-3">
-        <Icon size={18} className="text-av-green" />
-      </div>
-      <h3 className="text-white font-semibold text-[16px] mb-1.5">{titulo}</h3>
-      <p className="text-white/50 text-[14px] leading-relaxed">{descricao}</p>
+    <div className="border-t border-white/10 pt-4 pb-2">
+      <h3 className="flex items-center gap-2 text-white font-semibold text-[16px] mb-1">
+        <Icon size={16} style={{ color: cor }} className="flex-shrink-0" aria-hidden="true" />
+        {titulo}
+      </h3>
+      <p className="text-white/60 text-[15px] leading-relaxed max-w-[44ch]">{descricao}</p>
+    </div>
+  )
+}
+
+// Cota: linha de dimensão de desenho técnico, com um texto que explica o que
+// está sendo "medido". É o único toque de planta da página (o nome é Arquiteto).
+function Cota({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 text-av-blue text-[13px] mb-2.5" aria-hidden="true">
+      <span className="h-3 w-px bg-current" />
+      <span className="h-px flex-1 bg-current opacity-40" />
+      <span className="whitespace-nowrap">{children}</span>
+      <span className="h-px flex-1 bg-current opacity-40" />
+      <span className="h-3 w-px bg-current" />
     </div>
   )
 }
@@ -264,9 +286,50 @@ function MockupPrevisao() {
   )
 }
 
-function Secao({ eyebrow, titulo, cor, features, mockup, mascote, reverso = false }: {
-  eyebrow: string
+function MockupAgenda() {
+  const dias = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
+  const eventos: Array<{ col: number; top: number; h: number; cor: string; txt: string }> = [
+    { col: 1, top: 8,  h: 26, cor: '#4da6ff', txt: 'Reunião' },
+    { col: 3, top: 30, h: 34, cor: '#00c896', txt: 'Dentista' },
+    { col: 4, top: 12, h: 22, cor: '#f0b429', txt: 'Fatura' },
+  ]
+  return (
+    <MockupFrame>
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-white text-[14px] font-semibold">Dezembro</p>
+        <span className="flex items-center gap-1.5 text-white/60 text-[12px]">
+          ☀️ 28° <span className="text-white/30">Previsão 16 dias</span>
+        </span>
+      </div>
+      <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] text-white/40 mb-1.5">
+        {dias.map((d, i) => <span key={i}>{d}</span>)}
+      </div>
+      <div className="relative grid grid-cols-7 gap-1.5 h-24">
+        {dias.map((_, i) => <div key={i} className="rounded-md bg-white/[0.04] border border-white/5" />)}
+        {eventos.map(e => (
+          <div key={e.txt}
+            className="absolute rounded-md px-1 text-[10px] font-semibold text-av-dark overflow-hidden"
+            style={{
+              left: `calc(${e.col} * (100% / 7) + 2px)`, width: 'calc(100% / 7 - 6px)',
+              top: `${e.top}%`, height: `${e.h}%`, background: e.cor,
+            }}>
+            {e.txt}
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between text-[13px] pt-3 mt-3 border-t border-white/10">
+        <span className="text-white/70">🎉 Natal · feriado nacional</span>
+        <span className="text-av-green text-[12px]">Google / Outlook</span>
+      </div>
+    </MockupFrame>
+  )
+}
+
+function Secao({ id, titulo, resumo, cota, cor, features, mockup, mascote, reverso = false }: {
+  id: string
   titulo: string
+  resumo: string
+  cota: string
   cor: string
   features: Feature[]
   mockup: ReactNode
@@ -274,24 +337,26 @@ function Secao({ eyebrow, titulo, cor, features, mockup, mascote, reverso = fals
   reverso?: boolean
 }) {
   return (
-    <section className="relative w-full max-w-5xl mx-auto px-4 py-14">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center mb-10">
+    <section aria-labelledby={id} className="w-full max-w-5xl mx-auto px-4 py-16">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14 items-center mb-10">
         <div className={reverso ? 'lg:order-2' : ''}>
-          <p className="text-[13px] font-semibold tracking-[2px] mb-1.5" style={{ color: cor }}>
-            {eyebrow}
-          </p>
-          <h2 className="text-white text-xl md:text-2xl font-bold">{titulo}</h2>
+          <span className="block h-1 w-10 rounded-full mb-5" style={{ background: cor }} aria-hidden="true" />
+          <h2 id={id} className={`${DISPLAY} text-white text-3xl md:text-[40px] font-bold leading-[1.1] mb-4`}>{titulo}</h2>
+          <p className="text-white/60 text-[17px] leading-relaxed max-w-[42ch]">{resumo}</p>
         </div>
         <div className={`relative flex items-center gap-4 ${reverso ? 'lg:order-1' : ''}`}>
           {/* Ordem SEM prefixo de breakpoint (ao contrário do wrapper acima):
               a mascote precisa ficar do lado certo do mockup — e portanto
               apontar pra ele — assim que aparece (sm:), não só a partir do lg. */}
-          <div className={`flex-1 min-w-0 ${reverso ? 'order-2' : ''}`}>{mockup}</div>
+          <div className={`flex-1 min-w-0 ${reverso ? 'order-2' : ''}`}>
+            <Cota>{cota}</Cota>
+            {mockup}
+          </div>
           <div className={`hidden sm:block w-24 md:w-28 flex-shrink-0 ${reverso ? 'order-1' : ''}`}>{mascote}</div>
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {features.map(f => <CardFeature key={f.titulo} {...f} />)}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-3">
+        {features.map(f => <ItemRecurso key={f.titulo} {...f} cor={cor} />)}
       </div>
     </section>
   )
@@ -311,102 +376,105 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen bg-av-dark overflow-x-hidden">
-      <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: bgGrid }} />
-      <Blob cor="#4da6ff" className="w-[420px] h-[420px] opacity-[0.12] -top-40 -left-32" />
-      <Blob cor="#00c896" className="w-[380px] h-[380px] opacity-[0.10] top-[520px] -right-40" />
-      <Blob cor="#f0b429" className="w-[340px] h-[340px] opacity-[0.08] top-[1200px] -left-28" />
+      <style>{`
+        @media (prefers-reduced-motion: reduce) { [data-flutua] { animation: none !important; } }
+        .lp-link:focus-visible { outline: 2px solid #4da6ff; outline-offset: 3px; }
+      `}</style>
+
+      {/* Grade de planta: só atrás do hero e esmaecendo para baixo (mais que isso vira cliché de "blueprint"). */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[640px] opacity-[0.07] pointer-events-none"
+        style={{
+          backgroundImage: bgGrid,
+          WebkitMaskImage: 'linear-gradient(to bottom, #000 30%, transparent)',
+          maskImage: 'linear-gradient(to bottom, #000 30%, transparent)',
+        }}
+      />
 
       {/* Header */}
-      <header className="sticky top-0 z-20 backdrop-blur-md bg-av-dark/70 border-b border-white/5">
+      <header className="sticky top-0 z-20 backdrop-blur-md bg-av-dark/80 border-b border-white/5">
         <div className="relative flex items-center justify-between max-w-5xl mx-auto px-4 py-4">
           <div className="flex items-center gap-2.5">
             <LogoSVG />
-            <span className="text-white font-bold text-[17px]">Arquiteto de Valor</span>
+            <span className={`${DISPLAY} text-white font-bold text-[17px] sm:text-[20px] whitespace-nowrap`}>Arquiteto de Valor</span>
           </div>
-          <div className="flex items-center gap-3">
-            <Link to="/login" className="text-white/70 hover:text-white text-[15px] font-medium transition-colors px-2">
+          <div className="flex items-center gap-1 sm:gap-3">
+            <Link to="/login" className="lp-link text-white/70 hover:text-white text-[15px] font-medium transition-colors px-2 rounded">
               Entrar
             </Link>
             <Link to="/cadastro"
-              className="bg-av-green text-av-dark font-semibold rounded-lg px-4 py-2 text-[15px] hover:bg-av-green/90 transition-colors">
+              className="lp-link bg-av-green text-av-dark font-semibold rounded-lg px-4 py-2 text-[15px] whitespace-nowrap hover:bg-av-green/90 transition-colors">
               Criar conta
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative max-w-5xl mx-auto px-4 pt-14 pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-10 items-center">
-          <div className="text-center lg:text-left flex flex-col items-center lg:items-start">
-            <p className="text-av-green text-[14px] font-semibold tracking-[3px] mb-3">
-              CONTROLE FINANCEIRO PESSOAL
-            </p>
-            <h1 className="text-3xl md:text-5xl font-bold leading-tight max-w-xl">
-              <span className="text-white">Organize suas contas, </span>
-              <span className="bg-gradient-to-r from-av-blue via-av-green to-av-green bg-clip-text text-transparent">
-                atinja objetivos
-              </span>
-              <span className="text-white"> e faça seu dinheiro render</span>
+      {/* Hero — o painel do app, "cotado" como numa planta */}
+      <section className="relative max-w-5xl mx-auto px-4 pt-16 pb-24 sm:pb-44">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-12 items-center">
+          <div>
+            <h1 className={`${DISPLAY} text-white text-[40px] md:text-6xl font-bold leading-[1.05] max-w-[15ch]`}>
+              Seu dinheiro, medido e desenhado com cuidado.
             </h1>
-            <p className="text-white/50 text-[16px] md:text-[18px] mt-5 max-w-lg leading-relaxed">
-              Lançamentos, transferências, metas e investimentos em um só lugar —
-              com relatórios claros e dados que mostram exatamente para onde vai
-              cada real.
+            <p className="text-white/70 text-[17px] md:text-[19px] mt-6 max-w-[38ch] leading-relaxed">
+              Lançamentos, metas, investimentos, agenda e notas no mesmo lugar,
+              com relatórios que mostram para onde vai cada real.
             </p>
-            <div className="flex flex-col sm:flex-row items-center gap-3 mt-8">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-9">
               <Link to="/cadastro"
-                className="w-full sm:w-auto flex items-center justify-center gap-2 bg-av-green text-av-dark font-semibold rounded-lg px-6 py-3 text-[16px] hover:bg-av-green/90 hover:-translate-y-0.5 transition-all">
+                className="lp-link flex items-center justify-center gap-2 bg-av-green text-av-dark font-semibold rounded-lg px-6 py-3 text-[16px] hover:bg-av-green/90 transition-colors">
                 Criar conta grátis
-                <ArrowRight size={17} />
               </Link>
               <Link to="/login"
-                className="w-full sm:w-auto text-center border border-white/15 text-white font-semibold rounded-lg px-6 py-3 text-[16px] hover:border-white/30 transition-colors">
+                className="lp-link text-center border border-white/20 text-white font-semibold rounded-lg px-6 py-3 text-[16px] hover:border-white/40 transition-colors">
                 Já tenho conta
               </Link>
             </div>
           </div>
 
-          {/* Mascote de boas-vindas + cartão flutuante, só decorativo. */}
-          <div className="relative flex justify-center lg:justify-end">
-            <div className="relative w-48 md:w-64">
-              <Blob cor="#00c896" className="inset-0 opacity-30" />
+          <div className="relative">
+            <Cota>saldo de todas as contas, num só número</Cota>
+            <MockupDashboard />
+            <div className="flex items-start gap-3 mt-3 text-av-blue text-[13px]" aria-hidden="true">
+              <span className="mt-1.5 w-8 h-px bg-current opacity-60 flex-shrink-0" />
+              <span>cada lançamento já entra na categoria certa</span>
+            </div>
+            <div className="hidden sm:block absolute right-2 top-full -mt-6 w-28 md:w-32 pointer-events-none">
               <img
                 src="/mascotes/arquiteta-comprimento-inicio.png"
                 alt="Mascote Arquiteta acenando, de boas-vindas"
-                className="relative w-full h-auto drop-shadow-2xl"
+                className="w-full h-auto drop-shadow-2xl"
                 style={{ animation: 'flutuar 7s ease-in-out infinite' }}
+                data-flutua
               />
-            </div>
-            <div
-              className="hidden sm:block absolute -left-4 bottom-8 bg-[#0d1220]/90 border border-white/10 rounded-xl px-3.5 py-2.5 shadow-2xl backdrop-blur-sm"
-              style={{ animation: 'flutuar 5s ease-in-out 0.5s infinite' }}
-            >
-              <p className="text-white/40 text-[11px]">Este mês</p>
-              <p className="text-av-green text-[15px] font-bold">+ R$ 2.140,00</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Diferenciais */}
-      <section className="relative max-w-5xl mx-auto px-4 pb-12">
-        <p className="text-av-green text-[13px] font-semibold tracking-[3px] mb-2 text-center">POR QUE O ARQUITETO DE VALOR</p>
-        <h2 className="text-white text-2xl md:text-3xl font-bold text-center mb-8">Seu dinheiro e seus investimentos, juntos e sem complicação</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section aria-labelledby="lp-porque" className="relative max-w-5xl mx-auto px-4 pb-8">
+        <h2 id="lp-porque" className={`${DISPLAY} text-white text-3xl md:text-[40px] font-bold leading-[1.1] mb-8 max-w-[22ch]`}>
+          Extrato, metas e carteira na mesma base
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-3">
           {([
-            { icon: Layers, titulo: 'Tudo em um lugar', descricao: 'Extrato, objetivos e carteira de investimentos na mesma base: um provento vira lançamento e entra no seu patrimônio.' },
-            { icon: FileText, titulo: 'IA que lê os relatórios', descricao: 'Lê os relatórios dos seus FIIs, ações e stocks e explica em português simples se vão bem — e o que isso significa para você.' },
-            { icon: Users, titulo: 'Conta conjunta', descricao: 'Compartilhe só o que quiser, escolhendo módulos, contas e se a pessoa apenas vê ou também edita.' },
-            { icon: ShieldCheck, titulo: 'Seus dados, só seus', descricao: 'Cada usuário enxerga apenas o que é seu. A IA usa a sua própria chave, e o app Android tem login por digital.' },
-          ] as Feature[]).map(f => <CardFeature key={f.titulo} {...f} />)}
+            { icon: Layers, titulo: 'Tudo em um lugar', descricao: 'Um provento vira lançamento e entra no seu patrimônio, sem digitar duas vezes.' },
+            { icon: FileText, titulo: 'IA que lê os relatórios', descricao: 'Resume em português simples os relatórios dos seus FIIs, ações e stocks, e diz o que significam para você.' },
+            { icon: Users, titulo: 'Conta conjunta', descricao: 'Compartilhe só o que quiser: módulos, contas, e se a pessoa apenas vê ou também edita.' },
+            { icon: ShieldCheck, titulo: 'Seus dados, só seus', descricao: 'Cada usuário enxerga apenas o que é seu. A IA usa a sua própria chave e o app Android tem login por digital.' },
+          ] as Feature[]).map(f => <ItemRecurso key={f.titulo} {...f} cor="#00c896" />)}
         </div>
       </section>
 
       {/* Financeiro básico */}
       <Secao
-        eyebrow="FINANCEIRO BÁSICO"
-        titulo="Tudo que você já usa numa planilha, só que automático"
+        id="lp-financeiro"
+        titulo="Financeiro"
+        resumo="Tudo o que você já controla numa planilha, só que automático: o sistema lança, soma e organiza."
+        cota="um painel para todas as contas"
         cor="#4da6ff"
         mockup={<MockupDashboard/>}
         mascote={
@@ -426,8 +494,10 @@ export default function LandingPage() {
 
       {/* Objetivos */}
       <Secao
-        eyebrow="OBJETIVOS"
-        titulo="Metas com progresso calculado automaticamente"
+        id="lp-objetivos"
+        titulo="Objetivos"
+        resumo="Defina a meta e acompanhe o progresso, que o sistema calcula sozinho a partir dos seus lançamentos."
+        cota="progresso medido, não estimado"
         cor="#f0b429"
         reverso
         mockup={<MockupObjetivos/>}
@@ -444,8 +514,10 @@ export default function LandingPage() {
 
       {/* Investimentos */}
       <Secao
-        eyebrow="INVESTIMENTOS"
-        titulo="Sua carteira, seus dividendos e uma IA que lê os relatórios por você"
+        id="lp-investimentos"
+        titulo="Investimentos"
+        resumo="Sua carteira, seus dividendos e uma IA que lê os relatórios por você."
+        cota="carteira por classe de ativo"
         cor="#00c896"
         mockup={<MockupInvestimentos/>}
         mascote={
@@ -461,14 +533,39 @@ export default function LandingPage() {
           { icon: Calculator, titulo: 'Preço Teto e Valor Justo', descricao: 'Para ações, o preço teto (Bazin) e o valor justo (Graham), calculados com os seus dividendos e os dados oficiais.' },
           { icon: Newspaper, titulo: 'Notícias da carteira', descricao: 'Manchetes sobre os seus ativos e setores, que o mentor pode resumir, interpretar e conversar com você.' },
           { icon: Receipt, titulo: 'Apoio ao Imposto de Renda', descricao: 'Apuração mensal das vendas, DARF, bens e direitos e proventos do ano. É um apoio, não a apuração oficial.' },
+          { icon: Mail, titulo: 'Assembleias e e-mails', descricao: 'Acompanhe assembleias dos fundos e encaminhe e-mails de corretoras e gestoras para um endereço seu, que o sistema organiza.' },
           { icon: Coins, titulo: 'Preço médio a cada operação', descricao: 'Veja a quantidade de cotas e o preço médio que ficaram depois de cada compra ou venda.' },
+        ]}
+      />
+
+      {/* Agenda */}
+      <Secao
+        id="lp-agenda"
+        titulo="Agenda"
+        resumo="Compromissos, vencimentos e datas de proventos no mesmo calendário."
+        cota="semana com compromissos e clima"
+        cor="#00c896"
+        reverso
+        mockup={<MockupAgenda/>}
+        mascote={
+          <Mascote src="/mascotes/sabio-apontando-direita.png" cor="#00c896" delay={0.2} duracao={6.4} />
+        }
+        features={[
+          { icon: CalendarDays, titulo: 'Dia, Semana, Mês e Ano', descricao: 'Calendário completo com horário, vários dias, cor, local e repetição. Arraste para mudar o dia, o horário ou a duração.' },
+          { icon: RefreshCw, titulo: 'Google Agenda e Outlook', descricao: 'Assine a sua agenda por link ou importe um arquivo .ics, e veja as agendas externas junto com as suas (só leitura).' },
+          { icon: Sun, titulo: 'Previsão do tempo', descricao: 'Previsão de 16 dias da cidade que você escolher, com o clima desenhado no fundo de cada dia.' },
+          { icon: PartyPopper, titulo: 'Feriados', descricao: 'Feriados nacionais já calculados e os feriados da sua cidade ou estado, que você mesmo cadastra.' },
+          { icon: Landmark, titulo: 'Datas da B3', descricao: 'Data COM e pagamento de proventos dos seus FIIs e ações aparecem no calendário, inclusive as datas previstas.' },
+          { icon: Bell, titulo: 'Avisos do dia', descricao: 'Receba no navegador ou no app os compromissos e lembretes do dia, na hora que você escolher.' },
         ]}
       />
 
       {/* Murais e notas */}
       <Secao
-        eyebrow="MURAIS E NOTAS"
-        titulo="Seus planos em post-its, ligados ao seu dinheiro"
+        id="lp-murais"
+        titulo="Murais e notas"
+        resumo="Seus planos em post-its, ligados aos seus lançamentos, objetivos e ativos."
+        cota="nota com tabela e total"
         cor="#f0b429"
         reverso
         mockup={<MockupMurais/>}
@@ -487,8 +584,10 @@ export default function LandingPage() {
 
       {/* Planejamento e ferramentas */}
       <Secao
-        eyebrow="PLANEJAMENTO E FERRAMENTAS"
-        titulo="Enxergue os próximos meses antes de eles chegarem"
+        id="lp-planejamento"
+        titulo="Planejamento e ferramentas"
+        resumo="Enxergue os próximos meses antes que eles cheguem."
+        cota="saldo real e saldo previsto"
         cor="#4da6ff"
         mockup={<MockupPrevisao/>}
         mascote={
@@ -497,35 +596,38 @@ export default function LandingPage() {
         features={[
           { icon: LineChart, titulo: 'Previsão de caixa', descricao: 'Veja quanto terá em conta de 1 a 12 meses à frente, com alerta do primeiro dia no vermelho.' },
           { icon: Scale, titulo: 'Previsto x Realizado', descricao: 'Compare o que foi projetado com o que foi pago ou recebido e exporte para Excel.' },
+          { icon: Repeat2, titulo: 'Gastos recorrentes', descricao: 'O sistema encontra assinaturas e cobranças que se repetem no seu extrato, mesmo as que você nunca cadastrou como recorrentes.' },
+          { icon: GitCompare, titulo: 'Comparativos e evolução', descricao: 'Compare períodos e acompanhe os mesmos meses em vários anos, em valor, % da receita ou corrigido pela inflação.' },
+          { icon: PiggyBank, titulo: 'Projeção de economia', descricao: 'Veja quanto você pode guardar nos próximos meses com base no seu próprio histórico.' },
           { icon: Calculator, titulo: 'Calculadoras', descricao: 'Renda fixa, à vista ou parcelado, alugar ou comprar, financeira e um simulador HP-12C.' },
           { icon: Bell, titulo: 'Notificações', descricao: 'Avisos de contas do dia, vencimento da fatura e Data COM, no navegador ou no app.' },
           { icon: Mic, titulo: 'Lançamento por voz', descricao: 'No app Android, fale o gasto e revise antes de salvar.' },
-          { icon: Smartphone, titulo: 'App Android', descricao: 'O mesmo sistema no celular, com login por digital.' },
+          { icon: Palette, titulo: 'Mentores e temas', descricao: 'Escolha o seu mascote e o tema do sistema, e ajuste o tamanho da letra para ficar confortável de ler.' },
+          { icon: Smartphone, titulo: 'App Android', descricao: 'O mesmo sistema no celular, com login por digital e atualização automática.' },
         ]}
       />
 
       {/* CTA final */}
-      <section className="relative max-w-3xl mx-auto px-4 py-20">
-        <div className="relative bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10 rounded-[28px] px-6 py-12 md:py-14 text-center overflow-hidden">
-          <Blob cor="#00c896" className="w-64 h-64 opacity-20 -top-20 -right-20" />
-          <div className="relative flex justify-center mb-2">
-            <div className="w-24 -mt-4">
-              <Mascote src="/mascotes/gato-feliz.png" cor="#4da6ff" duracao={5} />
-            </div>
+      <section aria-labelledby="lp-cta" className="relative max-w-5xl mx-auto px-4 py-20">
+        <div className="relative grid grid-cols-1 sm:grid-cols-[1fr_auto] items-center gap-8 border-t border-white/10 pt-12">
+          <div>
+            <h2 id="lp-cta" className={`${DISPLAY} text-white text-3xl md:text-[40px] font-bold leading-[1.1] mb-3 max-w-[20ch]`}>
+              Comece a organizar suas finanças hoje
+            </h2>
+            <p className="text-white/60 text-[17px] mb-7">É grátis e leva menos de um minuto.</p>
+            <Link to="/cadastro"
+              className="lp-link inline-flex items-center justify-center gap-2 bg-av-green text-av-dark font-semibold rounded-lg px-7 py-3 text-[16px] hover:bg-av-green/90 transition-colors">
+              Criar conta grátis
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
           </div>
-          <h2 className="relative text-white text-2xl md:text-3xl font-bold mb-3">
-            Comece a organizar sua vida financeira hoje
-          </h2>
-          <p className="relative text-white/50 text-[16px] mb-7">Grátis para começar. Leva menos de um minuto.</p>
-          <Link to="/cadastro"
-            className="relative inline-flex items-center justify-center gap-2 bg-av-green text-av-dark font-semibold rounded-lg px-7 py-3 text-[16px] hover:bg-av-green/90 hover:-translate-y-0.5 transition-all">
-            Criar conta grátis
-            <ArrowRight size={17} />
-          </Link>
+          <div className="hidden sm:block w-32">
+            <Mascote src="/mascotes/gato-feliz.png" cor="#4da6ff" duracao={5} />
+          </div>
         </div>
       </section>
 
-      <footer className="relative text-center text-white/20 text-[14px] py-6 border-t border-white/5">
+      <footer className="relative text-center text-white/40 text-[14px] py-6 border-t border-white/5">
         Arquiteto de Valor · v{APP_VERSION}
       </footer>
     </div>

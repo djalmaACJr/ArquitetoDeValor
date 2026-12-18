@@ -363,7 +363,7 @@ export default function QuestionariosInvestimentosPage() {
             <div className="flex items-start gap-1.5 mt-3 rounded-lg border p-2.5 text-[12px]"
               style={{ borderColor: 'rgba(255,107,107,0.4)', background: 'rgba(255,107,107,0.08)', color: '#ffb3b3' }}>
               <AlertTriangle size={14} className="shrink-0 mt-0.5" />
-              <span>{erroIA} <Link to="/perfil" className="underline hover:text-white">Abrir Integração com IA</Link></span>
+              <span>{erroIA} <Link to="/perfil#integracao-ia" className="underline hover:text-white">Abrir Integração com IA</Link></span>
             </div>
           )}
           {erroSalvar && (

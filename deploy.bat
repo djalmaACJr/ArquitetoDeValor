@@ -34,6 +34,8 @@ echo  28 - notas_rapidas (post-it flutuante fora de murais)
 echo  29 - agenda_feed (link ICS da Agenda para Google/Outlook)
 echo  30 - feriados_locais (feriados municipais cadastrados na Agenda)
 echo  31 - agenda_externas (agendas Google/Outlook vistas na Agenda)
+echo  32 - afiliados (links de afiliados do assistente de compras)
+echo  33 - compras (assistente de compras: enderecos e pesquisas de preco)
 echo.
 echo  ---------------- CONFIGURACAO / OPCOES ----------------
 echo  21 - [CONFIG] Configurar nivel de logs
@@ -42,7 +44,7 @@ echo  23 - [CONFIG] Deploy com --debug (usar nesta maquina)
 echo  24 - [CONFIG] Definir secrets do Resend (RESEND_API_KEY / RESEND_WEBHOOK_SECRET)
 echo  -------------------------------------------------------
 echo.
-set /p opcao="Digite a opcao desejada (1-31): "
+set /p opcao="Digite a opcao desejada (1-33): "
 
 if "%opcao%"=="1"  goto todos
 if "%opcao%"=="2"  goto contas
@@ -75,6 +77,8 @@ if "%opcao%"=="28" goto notas_rapidas
 if "%opcao%"=="29" goto agenda_feed
 if "%opcao%"=="30" goto feriados_locais
 if "%opcao%"=="31" goto agenda_externas
+if "%opcao%"=="32" goto afiliados
+if "%opcao%"=="33" goto compras
 echo Opcao invalida! & pause & exit /b
 
 :config_resend
@@ -618,6 +622,20 @@ call supabase functions deploy agenda_externas --project-ref ftpelncgrakpphytfrf
 echo [OK] agenda_externas deployed
 goto fim
 
+:afiliados
+echo.
+echo [DEPLOY] afiliados...
+call supabase functions deploy afiliados --project-ref ftpelncgrakpphytfrfo
+echo [OK] afiliados deployed
+goto fim
+
+:compras
+echo.
+echo [DEPLOY] compras...
+call supabase functions deploy compras --project-ref ftpelncgrakpphytfrfo
+echo [OK] compras deployed
+goto fim
+
 :crons
 echo.
 echo [DEPLOY] crons...
@@ -712,6 +730,12 @@ call supabase functions deploy feriados_locais --project-ref ftpelncgrakpphytfrf
 echo.
 echo [DEPLOY] agenda_externas...
 call supabase functions deploy agenda_externas --project-ref ftpelncgrakpphytfrfo
+echo.
+echo [DEPLOY] afiliados...
+call supabase functions deploy afiliados --project-ref ftpelncgrakpphytfrfo
+echo.
+echo [DEPLOY] compras...
+call supabase functions deploy compras --project-ref ftpelncgrakpphytfrfo
 echo.
 echo [OK] Todos os modulos deployados
 goto fim

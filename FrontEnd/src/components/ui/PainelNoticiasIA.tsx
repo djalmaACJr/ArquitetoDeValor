@@ -141,7 +141,7 @@ export default function PainelNoticiasIA({ noticias, marcadas, aoLimpar, filtro 
   if (configs.length === 0) {
     return (
       <p className="text-[13px] mb-4" style={{ color: MUTED }} data-tutorial="noticias-ia">
-        Para pedir ao mentor que resuma as notícias, cadastre uma chave em <Link to="/perfil" className="text-blue-300">Perfil → Integração com IA</Link>.
+        Para pedir ao mentor que resuma as notícias, cadastre uma chave em <Link to="/perfil#integracao-ia" className="text-blue-300">Perfil → Integração com IA</Link>.
       </p>
     )
   }
@@ -223,7 +223,7 @@ export default function PainelNoticiasIA({ noticias, marcadas, aoLimpar, filtro 
               <p className="text-[12px] mt-2" style={{ color: MUTED }}>
                 {configs.find((c) => c.id === (configId || ativa?.id))?.busca_web
                   ? 'Busca na web ligada: o mentor pode pesquisar a notícia para responder (usa mais da sua chave).'
-                  : <>O mentor conhece só os títulos. Para ele pesquisar a notícia, ligue a busca na web em <Link to="/perfil" className="text-blue-300">Perfil → Integração com IA</Link> (Claude, GPT ou Gemini).</>}
+                  : <>O mentor conhece só os títulos. Para ele pesquisar a notícia, ligue a busca na web em <Link to="/perfil#integracao-ia" className="text-blue-300">Perfil → Integração com IA</Link> (Claude, GPT ou Gemini).</>}
               </p>
               <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); perguntar(resposta) }}>
                 <input aria-label="Pergunta ao mentor" value={pergunta} maxLength={1000} onChange={(e) => setPergunta(e.target.value)}

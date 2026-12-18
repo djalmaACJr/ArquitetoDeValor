@@ -30,6 +30,8 @@ export interface IAProvedor {
   id:          string
   label:       string
   url:         string
+  /** Onde adicionar crédito / ver o saldo e a cobrança desse provedor. */
+  urlCredito?: string
   custo:       string
   /** true = tem tier 100% grátis e usável (sem cartão). false = exige pagamento ou só crédito de trial. */
   gratuito:    boolean
@@ -51,6 +53,7 @@ export const PROVEDORES: IAProvedor[] = [
     id:    'claude',
     label: 'Anthropic Claude',
     url:   'https://console.anthropic.com/settings/keys',
+    urlCredito: 'https://console.anthropic.com/settings/billing',
     custo: 'US$5 de crédito grátis no cadastro · depois pague por uso (modelo Haiku é o mais barato).',
     gratuito: false,
     modelo:  'claude-haiku-4-5',
@@ -73,6 +76,7 @@ export const PROVEDORES: IAProvedor[] = [
     id:    'gpt',
     label: 'OpenAI GPT',
     url:   'https://platform.openai.com/api-keys',
+    urlCredito: 'https://platform.openai.com/settings/organization/billing/overview',
     custo: 'Pago desde o início — exige cartão e crédito mínimo de US$5. Sem tier gratuito.',
     gratuito: false,
     modelo:  'gpt-4o-mini',
@@ -96,12 +100,14 @@ export const PROVEDORES: IAProvedor[] = [
     id:    'gemini',
     label: 'Google Gemini',
     url:   'https://aistudio.google.com/app/apikey',
-    custo: 'Tier gratuito generoso (15 requests/min · 1500/dia). Ideal pra começar sem cartão.',
+    // No AI Studio cada chave pertence a um projeto: é lá que se vê se o projeto está no plano pago.
+    urlCredito: 'https://aistudio.google.com/app/apikey',
+    custo: 'Tier gratuito generoso (15 requests/min · 1500/dia). Crédito/plano pago só vale depois de ligar o faturamento ao PROJETO da chave (em aistudio.google.com/apikey, "Set up billing") — sem isso a chave continua no plano gratuito.',
     gratuito: true,
     modelo:  'gemini-2.5-flash',
     modelos: [
       { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', nota: 'Rápido e com tier gratuito generoso', gratuito: true },
-      { id: 'gemini-2.5-pro',   label: 'Gemini 2.5 Pro',   nota: 'Raciocínio mais forte — melhor para finanças (pode exigir billing)', financas: true },
+      { id: 'gemini-2.5-pro',   label: 'Gemini 2.5 Pro',   nota: 'Raciocínio mais forte — melhor para finanças. PAGO: exige faturamento ligado ao projeto da chave', financas: true, gratuito: false },
       { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash', nota: 'Alternativa estável caso o 2.5 falhe', gratuito: true },
     ],
     visao:   true,
@@ -119,6 +125,7 @@ export const PROVEDORES: IAProvedor[] = [
     id:    'deepseek',
     label: 'DeepSeek',
     url:   'https://platform.deepseek.com/api_keys',
+    urlCredito: 'https://platform.deepseek.com/top_up',
     custo: 'Tarifas muito baixas (~10x mais barato que o GPT-4o-mini), mas exige saldo: adicione US$2 pré-pago para começar.',
     gratuito: false,
     modelo:  'deepseek-chat',
@@ -142,6 +149,7 @@ export const PROVEDORES: IAProvedor[] = [
     id:    'openrouter',
     label: 'OpenRouter',
     url:   'https://openrouter.ai/keys',
+    urlCredito: 'https://openrouter.ai/credits',
     custo: 'Acesso unificado a modelos que você NÃO tem direto aqui (Meta Llama, Qwen, Grok…). Inclui opções ":free" sem cartão.',
     gratuito: true,
     modelo:  'meta-llama/llama-3.3-70b-instruct:free',
@@ -176,6 +184,7 @@ export const PROVEDORES: IAProvedor[] = [
     id:    'mistral',
     label: 'Mistral',
     url:   'https://console.mistral.ai/api-keys',
+    urlCredito: 'https://console.mistral.ai/billing',
     custo: 'Modelos franceses de qualidade. Tier "experimental" grátis (1 req/seg) — sem cartão para começar.',
     gratuito: true,
     modelo:  'mistral-small-latest',
@@ -199,6 +208,7 @@ export const PROVEDORES: IAProvedor[] = [
     id:    'cohere',
     label: 'Cohere',
     url:   'https://dashboard.cohere.com/api-keys',
+    urlCredito: 'https://dashboard.cohere.com/billing',
     custo: 'Trial key grátis com 1000 calls/mês. Sem cartão. Bom pra uso ocasional.',
     gratuito: true,
     modelo:  'command-r-08-2024',

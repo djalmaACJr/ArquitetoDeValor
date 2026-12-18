@@ -207,6 +207,28 @@ interface AgendaExternaBackup {
   [key: string]: unknown
 }
 
+interface EnderecoEntregaBackup {
+  id?: string
+  apelido: string
+  cep: string
+  cidade: string
+  uf: string
+  logradouro?: string | null
+  numero?: string | null
+  complemento?: string | null
+  principal?: boolean
+  [key: string]: unknown
+}
+
+// Só o pedido (a "entrevista"): as ofertas ficam de fora porque preço e prazo envelhecem.
+interface PesquisaCompraBackup {
+  id?: string
+  titulo: string
+  criterios: Record<string, unknown>
+  endereco_id?: string | null
+  [key: string]: unknown
+}
+
 interface BackupPayload {
   gerado_em: string
   contas: ContaBackup[]
@@ -220,6 +242,8 @@ interface BackupPayload {
   notas_rapidas?: NotaRapidaBackup[]
   feriados_locais?: FeriadoLocalBackup[]   // backup antigo não tem o campo
   agendas_externas?: AgendaExternaBackup[] // idem; a url é o endereço ICS (credencial da agenda — guarde o arquivo com cuidado)
+  enderecos_entrega?: EnderecoEntregaBackup[] // assistente de compras; backup antigo não tem
+  compras_pesquisas?: PesquisaCompraBackup[]  // só os critérios; ofertas não entram (preço envelhece)
 }
 
 interface LinhaImport {
@@ -3245,6 +3269,15 @@ function SecaoBackup() {
       const agendas_externas = extrairLista<AgendaExternaBackup>(rAgExt.dados)
       addLog('ok', `Agendas externas: ${agendas_externas.length} registros`)
 
+      // 12. Assistente de compras: endereços de entrega e pedidos de pesquisa (sem as ofertas)
+      addLog('ok', 'Buscando endereços de entrega e pesquisas de compra...')
+      const rEnd = await apiFetch('/compras/enderecos')
+      const enderecos_entrega = extrairLista<EnderecoEntregaBackup>(rEnd.dados)
+      const rPes = await apiFetch('/compras/pesquisas')
+      const compras_pesquisas = extrairLista<PesquisaCompraBackup & { endereco_id?: string | null }>(rPes.dados)
+        .map(p => ({ id: p.id, titulo: p.titulo, criterios: p.criterios, endereco_id: p.endereco_id ?? null }))
+      addLog('ok', `Compras: ${enderecos_entrega.length} endereço(s), ${compras_pesquisas.length} pesquisa(s)`)
+
       // Montar payload
       const payload = {
         gerado_em: new Date().toISOString(),
@@ -3260,6 +3293,8 @@ function SecaoBackup() {
         notas_rapidas,
         feriados_locais,
         agendas_externas,
+        enderecos_entrega,
+        compras_pesquisas,
       }
 
       // Download do JSON
@@ -3293,6 +3328,7 @@ function SecaoBackup() {
               'Objetivos (metas, sonhos e projetos)',
               'Murais (notas em quadros kanban)',
               'Notas rápidas (post-it flutuante, fora de qualquer mural)',
+              'Assistente de compras (endereços de entrega e pedidos de pesquisa, sem as ofertas)',
             ].map((item, i) => (
               <li key={i} className="flex items-center gap-2 text-[16px] text-gray-400">
                 <CheckCircle2 size={12} className="text-blue-400 flex-shrink-0" />
@@ -3387,6 +3423,7 @@ function SecaoRestore() {
     const fazExtrato    = escopo === 'tudo' || escopo === 'extrato'
     const fazInvest     = escopo === 'tudo' || escopo === 'investimentos'
     const fazLembretes  = escopo === 'tudo' || escopo === 'lembretes'
+    const fazCompras    = escopo === 'tudo'
     const fazObjetivos  = escopo === 'tudo' || escopo === 'objetivos'
     const fazMurais       = escopo === 'tudo' || escopo === 'murais'
     const fazNotasRapidas = escopo === 'tudo' || escopo === 'notas_rapidas'
@@ -3868,6 +3905,45 @@ function SecaoRestore() {
         qc.invalidateQueries({ queryKey: ['agendas-externas-eventos'] })
       }
 
+      // ── 10d. Assistente de compras (escopo "Tudo") ──
+      // Endereços: dedup por CEP+apelido. Pesquisas: voltam como "não executadas" (as ofertas não vão no
+      // backup) com o endereço remapeado pelo CEP+apelido; dedup por título.
+      if (fazCompras && ((payload.enderecos_entrega?.length ?? 0) > 0 || (payload.compras_pesquisas?.length ?? 0) > 0)) {
+        setProgressoLabel('Restaurando endereços e pesquisas de compra...')
+        const chaveEnd = (e: { cep: string; apelido: string }) => `${e.cep}|${normDesc(e.apelido)}`
+        const rEndEx = await apiFetch('/compras/enderecos')
+        if (!rEndEx.ok) addLog('erro', `Compras não restauradas (falha ao listar os endereços existentes): ${rEndEx.erro}`)
+        const idPorChave = new Map(extrairLista<{ id: string; cep: string; apelido: string }>(rEndEx.dados).map(e => [chaveEnd(e), e.id]))
+        const chavePorIdBackup = new Map((payload.enderecos_entrega ?? []).filter(e => e.id).map(e => [e.id as string, chaveEnd(e)]))
+        let okEn = 0, errEn = 0, dupEn = 0
+        for (const e of rEndEx.ok ? (payload.enderecos_entrega ?? []) : []) {
+          if (canceladoRef.current) break
+          if (idPorChave.has(chaveEnd(e))) { dupEn++; continue }
+          const r = await apiComRetry('/compras/enderecos', 'POST', { apelido: e.apelido, cep: e.cep, cidade: e.cidade, uf: e.uf, logradouro: e.logradouro ?? null, numero: e.numero ?? null, complemento: e.complemento ?? null, principal: e.principal ?? false })
+          const novoId = (r.dados as { id?: string } | null)?.id
+          if (r.ok && novoId) { idPorChave.set(chaveEnd(e), novoId); okEn++ } else { addLog('erro', `Endereço "${e.apelido}": ${r.erro}`); errEn++ }
+          await _sleep(40)
+        }
+        addLog('ok', `Endereços de entrega: ${okEn} restaurado(s), ${dupEn} já existia(m)${errEn ? `, ${errEn} erro(s)` : ''}`)
+
+        const rPesEx = await apiFetch('/compras/pesquisas')
+        const titulosEx = new Set(extrairLista<{ titulo: string }>(rPesEx.dados).map(p => normDesc(p.titulo)))
+        let okPe = 0, errPe = 0, dupPe = 0
+        for (const p of rPesEx.ok ? (payload.compras_pesquisas ?? []) : []) {
+          if (canceladoRef.current) break
+          if (titulosEx.has(normDesc(p.titulo))) { dupPe++; continue }
+          const enderecoId = p.endereco_id ? idPorChave.get(chavePorIdBackup.get(p.endereco_id) ?? '') : undefined
+          if (!enderecoId) { addLog('erro', `Pesquisa "${p.titulo}": endereço de entrega não encontrado`); errPe++; continue }
+          titulosEx.add(normDesc(p.titulo))
+          const r = await apiComRetry('/compras/pesquisas', 'POST', { ...p.criterios, endereco_id: enderecoId })
+          if (r.ok) okPe++; else { addLog('erro', `Pesquisa "${p.titulo}": ${r.erro}`); errPe++ }
+          await _sleep(40)
+        }
+        addLog('ok', `Pesquisas de compra: ${okPe} restaurada(s), ${dupPe} já existia(m)${errPe ? `, ${errPe} erro(s)` : ''}`)
+        qc.invalidateQueries({ queryKey: ['compras-enderecos'] })
+        qc.invalidateQueries({ queryKey: ['compras-pesquisas'] })
+      }
+
       // ── 11. Notas rápidas (post-it flutuante, fora de qualquer mural) ──
       // Mesmo critério de Murais: não recria nota com texto que já existe.
       if (fazNotasRapidas && payload.notas_rapidas && payload.notas_rapidas.length > 0) {
@@ -3956,6 +4032,8 @@ function SecaoRestore() {
                   ['Notas rápidas', payload.notas_rapidas?.length ?? 0],
                   ['Feriados locais', payload.feriados_locais?.length ?? 0],
                   ['Agendas externas', payload.agendas_externas?.length ?? 0],
+                  ['Endereços de entrega', payload.enderecos_entrega?.length ?? 0],
+                  ['Pesquisas de compra', payload.compras_pesquisas?.length ?? 0],
                 ].map(([k, v]) => (
                   <div key={String(k)} className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2">
                     <span className="text-[15px] text-gray-400">{k}</span>

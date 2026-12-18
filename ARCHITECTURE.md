@@ -611,6 +611,16 @@ Motivação original: a única tabela de auditoria que o sistema já teve (`arqv
 #### Consulta — `GET /auditoria` (`supabase/functions/auditoria/index.ts`)
 Filtros via querystring: `tabela`, `operacao` (`INSERT|UPDATE|DELETE`), `registro_id`, `user_id`, `desde`/`ate` (`YYYY-MM-DD` sobre `alterado_em`), `limit` (padrão 100, máx. 500). A proteção real é a RLS acima — o handler roda com o client do próprio usuário (`db(req)`, não `dbAdmin()`) e só formata a resposta, mesmo padrão de `investimentos/admin.ts::rotaCronExecucoes`: usuário comum só recebe a própria trilha, admin recebe a de todos. Consumida por `useTrilhaAuditoria` e exibida em `AdminAuditoriaPage.tsx` (`/admin/auditoria`, só visível/populada para admin).
 
+#### Assistente de compras (`enderecos_entrega`, `compras_pesquisas`, `compras_resultados`, `20261218000003_compras.sql`)
+
+Dados do usuário, RLS de dono com `(SELECT auth.uid())`, sem policy de agregado. `enderecos_entrega` (CEP 8 dígitos, UF, um principal por usuário via índice único parcial), `compras_pesquisas` (`criterios` JSONB = entrevista; `status` PENDENTE/EXECUTANDO/CONCLUIDA/ERRO; `endereco_id` ON DELETE SET NULL) e `compras_resultados` (ofertas; `url_original`/`url_afiliado` só https; CASCADE da pesquisa). `_excluir_dados_usuario_interno` e `limpar` apagam as três. Backup/restore: endereços e pedidos de pesquisa (as ofertas ficam de fora: preço envelhece).
+
+Fontes de ofertas da Edge Function `compras` (`fontes.ts` puro, `fontesRede.ts` rede): APIs do Mercado Livre (token `client_credentials`; busca e frete por CEP) e da Amazon (Creators API; o link de afiliado vem pronto do `detailPageURL`), com credenciais em secrets (`ML_CLIENT_ID`/`ML_CLIENT_SECRET`, `AMAZON_CREATORS_ID`/`AMAZON_CREATORS_SECRET`, opcional `AMAZON_CREATORS_TOKEN_URL`; script `definir_secrets_lojas.bat`), e a IA ativa do usuário com busca na web. Rodam em paralelo; token em cache no isolate; resposta externa sempre revalidada (só https do domínio da própria loja).
+
+#### Links de afiliados (`config_afiliados`, `20261218000001_config_afiliados.sql`)
+
+Configuração global do assistente de compras: uma linha por marketplace (`marketplace` PK com CHECK de formato, `identificador`, `modelo_link` com marcadores `{url}`/`{url_codificada}`/`{id}`, `ativo`, `peso` (1–10, `20261218000002`), `atualizado_por`). RLS: SELECT para todo `authenticated`; INSERT/UPDATE/DELETE só admin (padrão EXISTS em `usuarios.admin`, com `(SELECT auth.uid())`). Sem `user_id`: não entra em backup nem em `fn_excluir_dados_usuario`. Edge Function `afiliados`; página `/admin/afiliados`.
+
 #### Retenção rotativa (`config_auditoria`, `20260820000002_trilha_auditoria_retencao.sql`)
 `trilha_auditoria` é append-only e cresce indefinidamente sem expurgo — esta migration adiciona um período de retenção configurável (padrão 365 dias).
 - **`config_auditoria`** — tabela singleton (`id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1)`, 1 linha fixa): `retencao_dias INTEGER CHECK (BETWEEN 30 AND 3650)`, `atualizado_em`, `atualizado_por → usuarios`. RLS: `SELECT`/`UPDATE` só pra `usuarios.admin = true` (mesmo padrão EXISTS de `cron_execucoes`); sem policy de INSERT/DELETE — a linha já nasce semeada e nunca é recriada pela API.

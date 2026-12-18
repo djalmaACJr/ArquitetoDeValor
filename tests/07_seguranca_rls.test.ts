@@ -166,6 +166,30 @@ describeComUserB("Segurança — RLS (isolamento entre usuários)", () => {
     }
   });
 
+  // ── SEG-RLS04c: assistente de compras ──────────────────────
+  test("SEG-RLS04c — compras: User B não vê nem mexe em endereço/pesquisa de A", async () => {
+    const { status: st1, data: end } = await api("/compras/enderecos", "POST", { apelido: `end-${SUF}`, cep: "40015970", cidade: "Salvador", uf: "BA" });
+    expect(st1).toBe(201);
+    const enderecoId = end.dados.id as string;
+    const { data: pes } = await api("/compras/pesquisas", "POST", { produto: `pq-${SUF}`, endereco_id: enderecoId });
+    const pesquisaId = pes.dados.id as string;
+    try {
+      const { data: lEnd } = await apiB("/compras/enderecos");
+      expect((lEnd?.dados ?? []).map((e: any) => e.id)).not.toContain(enderecoId);
+      const { data: lPes } = await apiB("/compras/pesquisas");
+      expect((lPes?.dados ?? []).map((p: any) => p.id)).not.toContain(pesquisaId);
+      expect([403, 404]).toContain((await apiB(`/compras/enderecos/${enderecoId}`, "PUT", { apelido: "invadido" })).status);
+      expect([403, 404]).toContain((await apiB(`/compras/enderecos/${enderecoId}`, "DELETE")).status);
+      expect([403, 404]).toContain((await apiB(`/compras/pesquisas/${pesquisaId}`, "DELETE")).status);
+      expect([403, 404]).toContain((await apiB(`/compras/pesquisas/${pesquisaId}/executar`, "POST")).status);
+      // B também não consegue criar pesquisa apontando para o endereço de A
+      expect((await apiB("/compras/pesquisas", "POST", { produto: "x", endereco_id: enderecoId })).status).toBe(404);
+    } finally {
+      await api(`/compras/pesquisas/${pesquisaId}`, "DELETE");
+      await api(`/compras/enderecos/${enderecoId}`, "DELETE");
+    }
+  });
+
   // ── SEG-RLS04b: feriados locais ────────────────────────────
   test("SEG-RLS04b — feriados locais: User B não vê nem altera o de A", async () => {
     const { status, data } = await api("/feriados_locais", "POST", {

@@ -7,7 +7,7 @@ import {
   ChevronLeft, ChevronRight, ChevronDown, Settings, GitCompare, Repeat2, TrendingUp, X,
   Receipt, Calculator, CalendarClock, Newspaper, Scale, ArrowUp, ArrowDown, ArrowUpDown,
   Wallet, Sparkles, Trophy, Coins, ListFilter, Users, FileSearch, Landmark, Wrench,
-  StickyNote, CalendarDays, CalendarPlus,
+  StickyNote, CalendarDays, CalendarPlus, ShoppingCart,
 } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuth } from '../../hooks/useAuth'
@@ -96,7 +96,7 @@ interface NavItem {
 // dentro de Orçamento — os itens servem os dois outros módulos por igual
 // (Calculadoras, por ex., não é exclusiva de nenhum), então ganham espaço
 // próprio em vez de ficar "hospedados" dentro de um dos dois.
-type ModuloApp = 'financeiro' | 'investimentos' | 'agenda' | 'murais' | 'ferramentas'
+type ModuloApp = 'financeiro' | 'investimentos' | 'agenda' | 'murais' | 'compras' | 'ferramentas'
 
 const navPrincipalFinanceiro: (NavItem & { modulo: ModuloAgregado })[] = [
   { to: '/',            icon: <LayoutDashboard size={15}/>, label: 'Orçamento', modulo: 'EXTRATO'   },
@@ -130,6 +130,7 @@ const modulosApp: { id: ModuloApp; label: string; icon: React.ReactNode; modulo?
   { id: 'investimentos', label: 'Portfólio',   icon: <TrendingUp size={18}/>, modulo: 'INVESTIMENTOS' },
   { id: 'agenda',        label: 'Agenda',      icon: <CalendarDays size={18}/> },
   { id: 'murais',        label: 'Murais',      icon: <StickyNote size={18}/>  },
+  { id: 'compras',       label: 'Compras',     icon: <ShoppingCart size={18}/> },
   // Ferramentas fica por último, separada dos demais por uma linha (ver
   // `separadorAntes`) — são utilitários, não um espaço de trabalho.
   { id: 'ferramentas',   label: 'Ferramentas', icon: <Wrench size={18}/>      },
@@ -156,6 +157,9 @@ function deduzirModulo(pathname: string): ModuloApp | null {
   if (pathname === '/murais' || pathname.startsWith('/murais/')) {
     return 'murais'
   }
+  if (pathname === '/compras' || pathname.startsWith('/compras/')) {
+    return 'compras'
+  }
   const prefixosFinanceiro = [
     '/lancamentos', '/objetivos', '/contas', '/categorias', '/relatorios',
     '/comparativo', '/progressao', '/assinaturas', '/projecao',
@@ -178,6 +182,10 @@ const navAgenda: NavItem[] = [
 ]
 const navMurais: NavItem[] = [
   { to: '/murais', icon: <StickyNote size={15}/>, label: 'Murais' },
+]
+// Assistente de compras: módulo 100% pessoal (como Murais/Agenda) — some em "Conta de Fulano".
+const navCompras: NavItem[] = [
+  { to: '/compras', icon: <ShoppingCart size={15}/>, label: 'Assistente de compras' },
 ]
 const navRelatorios: NavItem[] = [ // todo o grupo exige EXTRATO
   {
@@ -853,7 +861,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
   // Murais são 100% pessoais: somem do menu no espaço de um agregado.
   const emAgregado = useEmEspacoDeAgregado()
   const modulosVisiveis = modulosApp.filter(m =>
-    (!m.modulo || !liberados || liberados.has(m.modulo)) && !(emAgregado && (m.id === 'murais' || m.id === 'agenda')))
+    (!m.modulo || !liberados || liberados.has(m.modulo)) && !(emAgregado && (m.id === 'murais' || m.id === 'agenda' || m.id === 'compras')))
 
   // Trilha de módulos (Orçamento/Portfólio/Ferramentas): `moduloEscolhido`
   // guarda a última escolha (manual ou implícita pela rota) e persiste pra
@@ -874,7 +882,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     if (daRota) return daRota
     if (typeof window === 'undefined') return 'financeiro'
     const v = window.localStorage.getItem('arqvalor:sidebar-modulo-ativo')
-    return v === 'investimentos' || v === 'ferramentas' || v === 'murais' || v === 'agenda' ? v : 'financeiro'
+    return v === 'investimentos' || v === 'ferramentas' || v === 'murais' || v === 'agenda' || v === 'compras' ? v : 'financeiro'
   })
   const [pathnameAnterior, setPathnameAnterior] = useState(pathname)
   if (pathname !== pathnameAnterior) {
@@ -888,7 +896,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
   // Espaço de agregado sem Investimentos liberado: nunca mostra o painel
   // daquele módulo, mesmo que tenha sido a última escolha.
   const moduloAtivo: ModuloApp =
-    (moduloEscolhido === 'investimentos' || moduloEscolhido === 'murais' || moduloEscolhido === 'agenda') &&
+    (moduloEscolhido === 'investimentos' || moduloEscolhido === 'murais' || moduloEscolhido === 'agenda' || moduloEscolhido === 'compras') &&
     !modulosVisiveis.some(m => m.id === moduloEscolhido)
       ? 'financeiro'
       : moduloEscolhido
@@ -912,7 +920,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
 
   // Estilo 'secoes': cada módulo recolhe/expande independentemente — todos
   // abertos por padrão (tudo visível sem clicar, como no mockup aprovado).
-  const [secoesAbertas, setSecoesAbertas] = useState<Record<ModuloApp, boolean>>({ financeiro: true, investimentos: true, agenda: true, murais: true, ferramentas: true })
+  const [secoesAbertas, setSecoesAbertas] = useState<Record<ModuloApp, boolean>>({ financeiro: true, investimentos: true, agenda: true, murais: true, compras: true, ferramentas: true })
   const toggleSecao = (id: ModuloApp) => setSecoesAbertas(s => ({ ...s, [id]: !s[id] }))
 
   // Itens de cada módulo — única fonte do menu, em qualquer estilo.
@@ -928,6 +936,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     ferramentas:   [{ label: 'Ferramentas', items: navFerramentasVisivel }],
     agenda:        [{ label: 'Agenda', items: navAgenda }],
     murais:        [{ label: 'Murais', items: navMurais }],
+    compras:       [{ label: 'Compras', items: navCompras }],
   }
   // Flyout da barra recolhida: mesmos itens, achatados (submenu não cabe num
   // flyout já aberto por hover); o 1º bloco não repete o nome do módulo.
@@ -939,6 +948,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: SidebarPr
     ferramentas:   achatar(blocos.ferramentas),
     agenda:        achatar(blocos.agenda),
     murais:        achatar(blocos.murais),
+    compras:       achatar(blocos.compras),
   }
 
   return (

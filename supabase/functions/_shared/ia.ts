@@ -162,8 +162,25 @@ export function erroHttpIA(provedor: string, status: number, corpo: string): Err
   const detalhe = detalheProvedor(corpo);
   const comDetalhe = (msg: string) => msg + (detalhe ? ` Detalhe: ${detalhe.slice(0, 160)}` : "");
 
-  if (status !== 402 && ehSemSaldo(corpo)) {
-    return new ErroIA(msgSemSaldo(nome), 402);
+  // Gemini: "exceeded your current quota" também é usado para limite POR MINUTO e para a cota do
+  // plano GRATUITO — nenhum dos dois é "sem saldo". Crédito comprado no Google Cloud só vale
+  // quando o faturamento está ligado ao projeto da chave; antes disso a chave segue como gratuita.
+  if (provedor === "gemini" && status === 429) {
+    const s = corpo.toLowerCase();
+    if (s.includes("free_tier")) {
+      return new ErroIA(
+        comDetalhe(
+          "O Gemini ainda trata esta chave como plano GRATUITO e a cota dela acabou. Crédito só vale quando o " +
+          "faturamento está ligado ao projeto da chave: abra aistudio.google.com/apikey, veja o projeto dela e " +
+          "confirme que está como plano pago. Se acabou de ligar, pode levar alguns minutos.",
+        ),
+        429,
+      );
+    }
+  }
+  const cotaPorMinuto = provedor === "gemini" && /perminute|per minute|retrydelay/i.test(corpo);
+  if (status !== 402 && !cotaPorMinuto && ehSemSaldo(corpo)) {
+    return new ErroIA(comDetalhe(msgSemSaldo(nome)), 402);
   }
   if (status === 429) {
     // ":free" só existe como convenção de nome de modelo no OpenRouter —
@@ -279,6 +296,32 @@ async function chamarOpenAICompat(provedor: string, url: string, model: string, 
   return (data.choices?.[0]?.message?.content ?? "").trim();
 }
 
+async function chamarGPTComBusca(c: ChamadaIA): Promise<string> {
+  const resp = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${c.apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: modeloDe("gpt", c),
+      instructions: c.persona,
+      input: c.mensagens.map(m => ({ role: m.role, content: m.content })),
+      tools: [{ type: "web_search" }],
+      max_output_tokens: tokens(c),
+    }),
+  });
+  if (!resp.ok) throw erroHttpIA("gpt", resp.status, await resp.text());
+  const data = await resp.json() as { output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string; annotations?: Array<{ type?: string; url?: string; title?: string }> }> }> };
+  let texto = "";
+  for (const item of data.output ?? []) {
+    if (item.type !== "message") continue;
+    for (const parte of item.content ?? []) {
+      if (parte.type !== "output_text") continue;
+      texto += parte.text ?? "";
+      for (const an of parte.annotations ?? []) if (an.type === "url_citation") anotarFonte(c, an.url, an.title);
+    }
+  }
+  return texto.trim();
+}
+
 async function chamarGPT(c: ChamadaIA): Promise<string> {
   const { apiKey, persona, mensagens, imagem } = c;
   const msgs: unknown[] = [
@@ -296,6 +339,10 @@ async function chamarGPT(c: ChamadaIA): Promise<string> {
       return m;
     }),
   ];
+  // Busca na web: a OpenAI descontinuou os modelos "-search-preview" do Chat Completions;
+  // hoje a busca é a ferramenta `web_search` da Responses API, que funciona com os modelos
+  // normais (gpt-4o, gpt-4.1, gpt-5…), então usa o modelo configurado pelo usuário.
+  if (c.buscaWeb) return await chamarGPTComBusca(c);
   const resp = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -303,11 +350,6 @@ async function chamarGPT(c: ChamadaIA): Promise<string> {
       model: modeloDe("gpt", c),
       max_tokens: tokens(c),
       messages: msgs,
-      // `web_search_options` só tem efeito nos modelos "-search-preview"
-      // da OpenAI (Chat Completions) — em outros modelos a API ignora o
-      // campo. Documentado na UI (Perfil → Integração com IA) pro usuário
-      // saber que precisa trocar de modelo pra fazer efeito.
-      ...(c.buscaWeb ? { web_search_options: {} } : {}),
     }),
   });
   if (!resp.ok) throw erroHttpIA("gpt", resp.status, await resp.text());

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import type { FormEvent } from 'react'
 import {
   User, Lock, Check, AlertCircle, Trash2, Bookmark, X, ChevronDown,
@@ -19,7 +19,7 @@ import { useMascotePreferido } from '../hooks/useMascotePreferido'
 import Mascote, { srcMascote, type MascoteNome, type MascotePose } from '../components/ui/Mascote'
 import { useIAPreferencia } from '../hooks/useIAPreferencia'
 import { PROVEDORES, PROVEDOR_PADRAO, SUPORTA_BUSCA_WEB, modeloSugerido, rotuloModelo } from '../lib/iaProvedores'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAdmin } from '../hooks/useAdmin'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
@@ -733,6 +733,14 @@ function SecaoIA() {
   const { mascote, apelidoDe } = useMascotePreferido()
   const [chatAberto, setChatAberto] = useState(false)
   const [conversarId, setConversarId] = useState<string | null>(null)
+  const { hash } = useLocation()
+  const raizIA = useRef<HTMLDivElement>(null)
+  // Links de erro de IA ("/perfil#integracao-ia") levam direto a este quadro.
+  useEffect(() => {
+    if (hash !== '#integracao-ia') return
+    const t = setTimeout(() => raizIA.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
+    return () => clearTimeout(t)
+  }, [hash])
 
   /** Abre o chat usando a config clicada — SEM trocar qual está ativa. */
   const aoConversar = (configId: string) => {
@@ -839,7 +847,14 @@ function SecaoIA() {
 
   const editandoFormulario = adicionando || editando !== null
 
+  // A lista de IAs pode ser longa e o formulário nasce abaixo dela: ao abrir (Editar / Conectar), leva a tela até ele.
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (editandoFormulario) formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [editandoFormulario, editando])
+
   return (
+    <div id="integracao-ia" ref={raizIA} className="scroll-mt-4">
     <Secao titulo="Conversa com IA" icone={<Sparkles size={15}/>}>
       <p className="text-[15px] mb-2 leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
         Quer poder <strong style={{ color: 'var(--text-primary)' }}>conversar com o seu mentor</strong> e
@@ -942,6 +957,18 @@ function SecaoIA() {
                           <MessageCircle size={13}/>
                           Conversar
                         </button>
+                        {p?.urlCredito && !p.gratuito && (
+                          <a
+                            href={p.urlCredito}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2.5 py-1 rounded-lg text-[14px] font-medium transition-colors"
+                            style={{ color: '#f0b429', border: '1px solid rgba(240,180,41,0.3)', background: 'rgba(240,180,41,0.08)' }}
+                            title={`Adicionar crédito ou ver o saldo no ${p.label} (abre o site)`}
+                          >
+                            Crédito
+                          </a>
+                        )}
                         <button
                           type="button"
                           onClick={() => abrirEditar(c.id)}
@@ -1009,6 +1036,7 @@ function SecaoIA() {
           {/* Formulário (criar / editar) */}
           {editandoFormulario && (
             <form
+              ref={formRef}
               onSubmit={aoSalvar}
               className="space-y-3 rounded-xl p-3 mt-1"
               style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-subtle)' }}
@@ -1205,6 +1233,18 @@ function SecaoIA() {
                 )}
               </div>
 
+              {provedorAtual.urlCredito && (
+                <a
+                  href={provedorAtual.urlCredito}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[13px] hover:opacity-80"
+                  style={{ color: 'var(--av-blue)' }}
+                >
+                  <ArrowRight size={12}/> {provedorAtual.gratuito ? `Plano pago e cobrança do ${provedorAtual.label}` : `Adicionar crédito no ${provedorAtual.label}`}
+                </a>
+              )}
+
               <div>
                 <label className="block text-[14px] mb-1" style={{ color: 'var(--text-muted)' }}>
                   Cole aqui a chave que você criou
@@ -1268,6 +1308,7 @@ function SecaoIA() {
         onFechar={() => { setChatAberto(false); setConversarId(null) }}
       />
     </Secao>
+    </div>
   )
 }
 
@@ -2117,6 +2158,12 @@ export default function PerfilPage() {
                 <p className="text-[16px] text-white/50">Trilha de auditoria (quem mudou o quê, quando).</p>
                 <Link to="/admin/auditoria" className={`${btn} bg-white/5 text-white/70 hover:bg-white/10 shrink-0`}>
                   Ver auditoria
+                </Link>
+              </div>
+              <div className="flex items-center justify-between gap-3 mt-3">
+                <p className="text-[16px] text-white/50">Links de afiliados do assistente de compras.</p>
+                <Link to="/admin/afiliados" className={`${btn} bg-white/5 text-white/70 hover:bg-white/10 shrink-0`}>
+                  Configurar links
                 </Link>
               </div>
             </Secao>

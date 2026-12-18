@@ -1392,7 +1392,7 @@ export default function AvaliacoesInvestimentosPage() {
             As avaliações usam as IAs que você cadastrar. Configure ao menos um mentor em
             Perfil → Integração com IA para liberar esta página.
           </p>
-          <Link to="/perfil"
+          <Link to="/perfil#integracao-ia"
             className="inline-flex items-center gap-1.5 mt-4 px-3.5 py-2 rounded-lg text-[13px] font-medium text-white"
             style={{ background: '#3b82f6' }}>
             <Settings size={15} /> Configurar mentores

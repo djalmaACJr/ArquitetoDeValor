@@ -44,4 +44,4 @@ jobs:
       # --no-check: evita baixar/checar tipos de imports remotos (jsr/npm) só
       # pra testar lógica pura; o tipo já é conferido no deploy das funções.
       - name: Rodar testes
-        run: deno test --allow-env --allow-read --no-check --node-modules-dir=none investimentos/ entrada_email/ crons/ agenda_feed/ agenda_externas/
+        run: deno test --allow-env --allow-read --no-check --node-modules-dir=none investimentos/ entrada_email/ crons/ agenda_feed/ agenda_externas/ afiliados/ compras/ _shared/

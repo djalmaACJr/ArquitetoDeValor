@@ -582,3 +582,15 @@ enabled = true
 verify_jwt = false
 import_map = "./functions/agenda_externas/deno.json"
 entrypoint = "./functions/agenda_externas/index.ts"
+
+[functions.afiliados]
+enabled = true
+verify_jwt = false
+import_map = "./functions/afiliados/deno.json"
+entrypoint = "./functions/afiliados/index.ts"
+
+[functions.compras]
+enabled = true
+verify_jwt = false
+import_map = "./functions/compras/deno.json"
+entrypoint = "./functions/compras/index.ts"

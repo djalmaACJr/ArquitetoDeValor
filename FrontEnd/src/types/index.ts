@@ -892,3 +892,71 @@ export interface AgendaExterna {
   ativo:   boolean
   criado_em: string
 }
+
+// ── Assistente de compras ─────────────────────────────────────────────────────
+export interface EnderecoEntrega {
+  id:          string
+  apelido:     string
+  cep:         string          // 8 dígitos
+  cidade:      string
+  uf:          string
+  logradouro:  string | null
+  numero:      string | null
+  complemento: string | null
+  principal:   boolean
+}
+
+export type CondicaoCompra = 'NOVO' | 'USADO' | 'QUALQUER'
+export type PrioridadeCompra = 'PRECO' | 'PRAZO' | 'EQUILIBRIO'
+
+/** A "entrevista": o que o usuário quer comprar e o que mais pesa na escolha. */
+export interface CriteriosCompra {
+  produto:         string
+  detalhes?:       string
+  preco_min?:      number
+  preco_max?:      number
+  condicao:        CondicaoCompra
+  prioridade:      PrioridadeCompra
+  prazo_max_dias?: number
+  lojas?:          string[]
+}
+
+export interface ResultadoCompra {
+  id:           string
+  ordem:        number
+  titulo:       string
+  loja:         string | null
+  marketplace:  string | null
+  url_original: string
+  url_afiliado: string | null
+  preco:        number | null
+  frete:        number | null
+  prazo_dias:   number | null
+  observacao:   string | null
+  imagem_url:   string | null
+  marca:        string | null
+  modelo:       string | null
+}
+
+/** Preço de uma oferta numa execução da pesquisa (base do gráfico de preços). */
+export interface PontoHistoricoCompra {
+  coletado_em:  string
+  url_original: string
+  titulo:       string
+  loja:         string | null
+  preco:        number
+  frete:        number | null
+}
+
+export interface PesquisaCompra {
+  id:           string
+  titulo:       string
+  criterios:    CriteriosCompra
+  endereco_id:  string | null
+  status:       'PENDENTE' | 'EXECUTANDO' | 'CONCLUIDA' | 'ERRO'
+  resumo:       string | null
+  erro:         string | null
+  executado_em: string | null
+  criado_em:    string
+  resultados:   ResultadoCompra[]
+}
