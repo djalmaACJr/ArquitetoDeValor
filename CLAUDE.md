@@ -93,7 +93,7 @@ Permite:
 
 | Pasta | Conteúdo |
 |---|---|
-| `functions/_shared/` | `utils.ts` (CORS, JSON helpers, `db()`, `autenticar()`, `extrairId()`, validações), `logger.ts`, `mascotes.ts` (personas dos mascotes, usadas por `chat_mascote` e pelas notícias), `variacaoDiaria.ts` (fechamentos diários dos ativos cotados via Yahoo, injetados como contexto nas IAs — Conselho/`chat_mascote` quando a pergunta fala de queda/alta, e avaliação dos mentores; filtra sempre por `user_id`), `frequencia.ts` (`detectarFrequencia`: frequência de uma série pelas datas das parcelas; pura) |
+| `functions/_shared/` | `utils.ts` (CORS, JSON helpers, `db()`, `autenticar()`, `extrairId()`, validações), `logger.ts`, `mascotes.ts` (personas dos mascotes, usadas por `chat_mascote` e pelas notícias), `variacaoDiaria.ts` (fechamentos diários dos ativos cotados via Yahoo, injetados como contexto nas IAs — Conselho/`chat_mascote` quando a pergunta fala de queda/alta, e avaliação dos mentores; filtra sempre por `user_id`), `frequencia.ts` (`detectarFrequencia`, `calcularDataParcela` e `diaAncora`: frequência e datas das parcelas; pura) |
 | `functions/contas/` | CRUD de contas |
 | `functions/categorias/` | CRUD de categorias hierárquicas |
 | `functions/transacoes/` | CRUD + recorrência + `POST /:id/antecipar` |
@@ -159,7 +159,7 @@ Permite:
 
 - Uma única tabela/API para 4 tipos: **SONHO** (saldo acumulado de contas), **OBJETIVO** (receita média por categoria/período), **PROJETO** (orçamento de despesas — ainda oculto na UI), **CRESCIMENTO** (% de evolução anual líquida por categoria)
 - Progresso (`valor_atingido`/`percentual`/`status`) é **sempre calculado por trigger**, nunca setado manualmente pela API
-- Detalhe completo (inclusive uma divergência conhecida no cálculo de CRESCIMENTO) em `BUSINESS_RULES.md`
+- Detalhe completo em `BUSINESS_RULES.md`
 
 ### Investimentos
 
@@ -300,7 +300,7 @@ Antes da migration `20260505000001`, qualquer UPDATE em `transacoes` revalidava 
 |---|---|
 | `01_contas.test.ts` | CA-CONTA01..19 |
 | `02_categorias.test.ts` | CA-CAT01..16 |
-| `03_transacoes.test.ts` | CA-TX01..30 |
+| `03_transacoes.test.ts` | CA-TX01..36 |
 | `04_transferencias.test.ts` | CA-TRF01..22 |
 | `05_lembretes.test.ts` | CA-LEM01..11 |
 | `06_assistente.test.ts` | CA-ASS01..09 |
@@ -326,7 +326,7 @@ Antes da migration `20260505000001`, qualquer UPDATE em `transacoes` revalidava 
 | `15_tabela_nota.test.ts` | CA-TAB01..07 — tabelas no texto da nota e soma de coluna (`lib/tabelaNota.ts`; lib pura) |
 | `15_previsao_tempo.test.ts` | CA-TMP01..05 — leitura da resposta Open-Meteo, títulos e desenho de fundo do dia (lib pura, roda no `api-base`) |
 | `15_projecao_proventos_fii.test.ts` | CA-PFI01..06 — datas "fixas" de proventos de FII: a regra (dia fixo, último dia útil, n-ésimo dia útil, periodicidade) sai do histórico de `inv_dividendos` e projeta Data COM/pagamento (`lib/projecaoProventosFii.ts`, estimativa; aparece na Agenda como "(previsto)" e em `ProximasDatasFii` na página do FII; lib pura, roda no `api-base`) |
-| `15_frequencia.test.ts` | CA-FRQ01..06 — detecção da frequência de uma série (`_shared/frequencia.ts`; lib pura, roda no `api-base`) |
+| `15_frequencia.test.ts` | CA-FRQ01..12 — frequência, datas das parcelas (dia 31 em mês curto) e dia de referência de uma série (`_shared/frequencia.ts`; lib pura, roda no `api-base`) |
 | `15_comando_voz.test.ts` | CA-VOZ01..13 — interpretação do comando falado: lançamento, lembrete (data/hora/dia da semana) e nota (lib pura) |
 | `15_notificacoes.test.ts` | CA-NOT01..05 — montagem dos avisos e endpoints de push aceitos (puro) |
 | `15_preco_medio.test.ts` | CA-PM01..04 — preço médio e quantidade após cada operação (`lib/precoMedio.ts`; lib pura) |
@@ -424,6 +424,8 @@ Projeto extra **`mobile`** (`npm run test:e2e:mobile`) roda a MESMA suíte em vi
 
 ## 🚀 Comandos úteis
 
+> Cada `.bat` da raiz (Windows) tem um `.sh` equivalente (Linux), com a mesma numeração de menu; funções comuns em `scripts/comum.sh`. **Mudou um, mude o outro.** Exceção de nome: `executa Site modo dev.bat` → `executar_site_dev.sh`.
+
 ### Frontend
 
 ```bash
@@ -438,8 +440,9 @@ npm run lint
 ```bash
 # raiz do projeto
 npx jest --runInBand
-# ou via menu interativo
+# ou via menu interativo (Windows / Linux)
 ./rodar_testes.bat
+./rodar_testes.sh
 ```
 
 ### Testes E2E
@@ -449,8 +452,9 @@ cd FrontEnd
 npm run test:e2e          # headless
 npm run test:e2e:ui       # modo visual (debug)
 npm run test:e2e:report   # abre relatório HTML
-# ou via menu interativo
+# ou via menu interativo (Windows / Linux)
 ./rodar_testes_e2e.bat
+./rodar_testes_e2e.sh
 ```
 
 > **Storage da sessão em E2E**: Playwright roda em navegador desktop (Firefox/Chromium), então `Capacitor.isNativePlatform()` é sempre `false` e o app usa `localStorage` para a sessão Supabase (compartilhada entre abas — ver seção "🔐 Sessão + biometria (Android)"), que é exatamente o que o `storageState` do Playwright persiste entre specs. **Não precisa de comando separado nem de detectar `navigator.webdriver`**.

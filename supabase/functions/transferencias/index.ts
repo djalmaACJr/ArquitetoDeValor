@@ -5,7 +5,7 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import {
   json, erro, db, autenticar, extrairId,
-  validarStatus, calcularDataParcela, detectarFrequencia, corsPreFlight, hojeBR, comIdempotencia,
+  validarStatus, calcularDataParcela, diaAncora, detectarFrequencia, corsPreFlight, hojeBR, comIdempotencia,
   resolverContexto, FREQUENCIAS } from "../_shared/utils.ts";
 import { comOrigem } from "../_shared/utils.ts";
 import { logError, logSuccess, logRequest, logResponse } from "../_shared/logger.ts";
@@ -403,7 +403,9 @@ async function editarSerie(
   const escolhido = body.status ?? atual.status;
   const statusDe  = (data: string) =>
     data <= p.hoje ? "PAGO" : (escolhido === "PROJECAO" ? "PROJECAO" : "PENDENTE");
-  const dataDe    = (nr: number) => calcularDataParcela(dataBase, frequencia ?? "MENSAL", (nr - nrAtual) * intervalo);
+  // Data mantida: preserva o dia original da série (31 → 28/02 → 31). Data nova: vale o dia dela.
+  const diaBase   = dataMudou ? undefined : diaAncora(dataBase, serie);
+  const dataDe    = (nr: number) => calcularDataParcela(dataBase, frequencia ?? "MENSAL", (nr - nrAtual) * intervalo, diaBase);
 
   const { data: _data, ...camposSerie } = p.camposComuns;
   const mudouOrigem  = p.novaOrigem  !== par.debito.conta_id;
@@ -436,7 +438,7 @@ async function editarSerie(
     for (let nr = (atual.total_parcelas ?? ultima.nr_parcela) + 1; nr <= novoTotal; nr++) {
       const data = reagendar
         ? dataDe(nr)
-        : calcularDataParcela(ultima.data, frequencia ?? "MENSAL", (nr - ultima.nr_parcela) * intervalo);
+        : calcularDataParcela(ultima.data, frequencia ?? "MENSAL", (nr - ultima.nr_parcela) * intervalo, diaAncora(ultima.data, serie));
       const comum = {
         user_id: atual.user_id, categoria_id: atual.categoria_id,
         valor: p.camposComuns.valor ?? atual.valor,

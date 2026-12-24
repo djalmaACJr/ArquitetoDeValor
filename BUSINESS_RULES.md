@@ -63,7 +63,7 @@
 
 - Hierarquia de **2 níveis**: pai (`id_pai = NULL`) → filho (`id_pai = <pai>`).
 - Não há suporte para níveis adicionais.
-- `descricao` — 1 a 20 caracteres.
+- `descricao` — 1 a 50 caracteres.
 - `ativa` — soft delete.
 - `protegida` — boolean. Quando `true`, não pode ser editada nem removida.
 
@@ -129,10 +129,10 @@ Cada uma com 2–4 subcategorias (ex.: Moradia → Aluguel, Condomínio, IPTU, M
 |---|---|
 | `DIARIA` | a cada `intervalo` dia(s) |
 | `SEMANAL` | a cada `intervalo` semana(s) |
-| `MENSAL` | a cada `intervalo` mês(es) — mesmo dia do mês |
-| `ANUAL` | a cada `intervalo` ano(s) — mesmo dia/mês |
+| `MENSAL` | a cada `intervalo` mês(es) — mesmo dia do mês; se o mês não tem o dia, o último dia dele (31/01 → 28/02 → 31/03) |
+| `ANUAL` | a cada `intervalo` ano(s) — mesmo dia/mês (29/02 → 28/02 fora do bissexto) |
 
-⚠️ A frequência **não é persistida no banco**. As parcelas armazenam apenas `data` calculada. Quando o usuário edita escopo `ESTE_E_SEGUINTES`, o backend infere a frequência analisando a diferença em dias entre as duas primeiras parcelas (ex.: 30 dias → MENSAL/1).
+⚠️ A frequência **não é persistida no banco**. As parcelas armazenam apenas `data` calculada. Quando o usuário edita escopo `ESTE_E_SEGUINTES`, o backend infere a frequência pelo intervalo mais comum entre parcelas vizinhas (ex.: 30 dias → MENSAL/1) e, se a base é uma parcela encurtada (28/02 de uma série do dia 31), recupera o dia original (`diaAncora`, `_shared/frequencia.ts`).
 
 #### Coluna `tipo_recorrencia` (ENUM `tipo_recorrencia`)
 
@@ -166,7 +166,7 @@ Escopo (ENUM `escopo_recorr`, recebido na querystring `?escopo=`):
 | `ESTE_E_SEGUINTES` | Altera/remove a atual e todas posteriores na série |
 | `TODOS` | Altera/remove a série inteira |
 
-**Quantidade de parcelas** (só em `ESTE_E_SEGUINTES`): nunca menor que a parcela editada (422). Em **transferências**, aumentar/reduzir cria ou exclui pares, contas alteradas valem para todo o escopo e as datas só são recalculadas se a data ou a frequência mudarem — tudo numa única transação (`fn_editar_serie_transferencia`). `PUT /transacoes/:id` numa perna não pode mudar `total_parcelas` (422). A frequência só é enviada quando o usuário a altera; sem ela o backend a deduz pelo intervalo mais comum entre parcelas vizinhas (mês/ano antes de semana).
+**Quantidade de parcelas** (só em `ESTE_E_SEGUINTES`): nunca menor que a parcela editada (422). Em **transferências**, aumentar/reduzir cria ou exclui pares, contas alteradas valem para todo o escopo e as datas só são recalculadas se a data ou a frequência mudarem — tudo numa única transação (`fn_editar_serie_transferencia`). Nos **lançamentos comuns**, mudar a quantidade também é tudo ou nada (`fn_editar_serie_transacoes`). `PUT /transacoes/:id` numa perna não pode mudar `total_parcelas` (422). A frequência só é enviada quando o usuário a altera; sem ela o backend a deduz pelo intervalo mais comum entre parcelas vizinhas (mês/ano antes de semana).
 
 **Estimativa de IR na simulação de venda** (detalhe do ativo, só exibição): ações 15% sobre o lucro, isento se as vendas do mês ≤ R$ 20 mil; FII 20%; ETF 15%; cripto em reais 15%, isenta até R$ 35 mil/mês; exterior 15% anual, sem isenção. **Resgate de renda fixa/tesouro** (só ativos em reais): um lote por aporte (FIFO), IOF antes de 30 dias e IR regressivo de 22,5% a 15%, salvo título isento.
 
@@ -405,7 +405,7 @@ Não são 4 métricas diferentes, mas melhorias sucessivas na mesma fórmula, ap
 
 ### Conceito e tipos de ativo
 
-Carteira de investimentos com tipos: `ACOES`, `ETF`, `FII`, `STOCKS` (ações internacionais), `ETF_INTERNACIONAL`, `RENDA_FIXA`, `CRIPTOMOEDAS`, `TESOURO_DIRETO` (ENUM `tipo_ativo_inv`). ⚠️ Código (Edge Function e frontend) também referencia `REIT`, que **não existe** neste ENUM — tratar como não suportado até confirmação.
+Carteira de investimentos com tipos: `ACOES`, `ETF`, `FII`, `REIT` (fundos imobiliários dos EUA), `STOCKS` (ações internacionais), `ETF_INTERNACIONAL`, `RENDA_FIXA`, `CRIPTOMOEDAS`, `TESOURO_DIRETO` (ENUM `tipo_ativo_inv`).
 
 ### Modelo posição = soma das operações
 
@@ -586,7 +586,6 @@ Cron `snapshot-diario` (ver `ARCHITECTURE.md`) fecha posições de RF/Tesouro ve
 ### Ressalvas conhecidas
 
 - `inv_etf_holdings` (composição de ETF) tem schema criado mas **nenhum consumidor** — não decompor ETFs em holdings ao documentar ou construir features novas sobre essa tabela sem antes verificar se ela foi conectada.
-- Tipo `REIT` usado no código não existe no ENUM do banco.
 
 ---
 
