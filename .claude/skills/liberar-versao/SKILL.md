@@ -23,6 +23,7 @@ Execute **antes de qualquer outra etapa**; se falhar (exceto os casos "à frente
 3. Working tree com mudanças não commitadas não bloqueia (entram no commit da etapa 3), mas cite no aviso/relato.
 
 ## 0. Revisão de segurança e performance (antes de qualquer bump)
+**Agentes de apoio (`.claude/agents/`)**: nesta etapa, invoque via Agent, em paralelo e só leitura, `revisor-rls` (RLS, agregados, backup/restore, performance do diff) e `caca-lixo-de-teste` (teardown e prefixos de limpeza dos testes novos/alterados). Passe a última tag no prompt. Os achados entram no relato final; o parecer deles não substitui `/security-review` e `/code-review`.
 Revisar o diff desde a última tag (`git diff <última tag>...HEAD`) **antes** de mexer em versão. Se achar problema, corrija ou relate e pergunte ao usuário se segue; não prossiga em silêncio com achado aberto.
 - **Segurança**: invocar `/security-review` e `/code-review` sobre o diff. Checklist do projeto:
   - toda tabela/rota nova respeita `user_id`/RLS; nenhum `service_role`/`dbAdmin()` em rota de usuário; nada de policy de SELECT em `usuarios` para outro usuário;
@@ -57,6 +58,7 @@ Revisar o diff desde a última tag (`git diff <última tag>...HEAD`) **antes** d
 - `version.ts` (raiz): `APP_VERSION`, `current.date` (AAAA-MM-DD, **hoje**), `current.description` (1 frase).
 - `FrontEnd/src/pages/SobrePage.tsx`: mover o detalhe da versão antiga (bloco `{/* Detalhe das novidades desta versão (...) */}`) para o **topo** de `VERSOES_ANTERIORES` (`versao: 'X.Y'`, `data`, `titulo`, `icone`, `itens`) e reescrever o bloco da versão atual (itens `{ t: 'emoji título', d: 'descrição' }`, linguagem de usuário).
 - **Documentação (obrigatório, não é condicional)**:
+  0. Invoque o agente `guardiao-docs` (só leitura) para levantar o que falta documentar, citações obsoletas e tutoriais/landing desatualizados; use o relatório dele como ponto de partida dos itens abaixo e confirme por busca.
   1. Liste o que mudou desde a última tag: `git diff --name-status <última tag>` (inclui o não commitado; some os arquivos não rastreados do `git status`). Procure páginas, hooks, libs, componentes, Edge Functions, migrations/tabelas, testes, secrets (`Deno.env.get`), workflows e opções de `.bat` criados, removidos, renomeados ou com comportamento alterado.
   2. Atualize o documento de cada item: `CLAUDE.md` (inventário, testes, variáveis, comandos), `ARCHITECTURE.md` (tabelas, rotas, migrations, crons), `BUSINESS_RULES.md` (regras), `README.md`, `FrontEnd/README.md` e `FrontEnd/README_E2E.md` (funcionalidades, estrutura, testes, scripts) e, em `SobrePage.tsx`, também os "Principais recursos" (`RECURSOS`) e o texto de privacidade/segurança. **Atualize também a página pública `FrontEnd/src/pages/LandingPage.tsx`** (seção/mockup para módulo novo, cards para recurso novo): é a vitrine de quem ainda não tem conta e não se atualiza sozinha.
   3. Confira por busca que cada nome **novo** aparece no `CLAUDE.md` ou no `ARCHITECTURE.md`, e que nenhum nome removido/renomeado continua citado nos documentos.
@@ -96,6 +98,7 @@ Os testes de API/E2E rodam contra o Supabase real; sem o backend novo no ar eles
 - Registrar no relato final: contagem por tipo/nível, o que é novo vs baseline.
 
 ## 6. Gate: esperar a CI inteira
+Em qualquer falha ou cancelamento, invoque o agente `analista-ci` (só leitura) com o id do run para classificar a causa (infraestrutura, bug real, concorrência ou instabilidade externa) antes de decidir entre esperar/repetir ou corrigir. A decisão e o aviso ao usuário continuam sendo seus.
 ```bash
 gh run list --branch develop --limit 6
 gh run watch <id> --exit-status      # um por workflow do SHA da etapa 4

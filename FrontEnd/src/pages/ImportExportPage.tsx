@@ -3928,18 +3928,22 @@ function SecaoRestore() {
 
         const rPesEx = await apiFetch('/compras/pesquisas')
         const titulosEx = new Set(extrairLista<{ titulo: string }>(rPesEx.dados).map(p => normDesc(p.titulo)))
-        let okPe = 0, errPe = 0, dupPe = 0
+        let okPe = 0, errPe = 0, dupPe = 0, ignPe = 0
         for (const p of rPesEx.ok ? (payload.compras_pesquisas ?? []) : []) {
           if (canceladoRef.current) break
           if (titulosEx.has(normDesc(p.titulo))) { dupPe++; continue }
           const enderecoId = p.endereco_id ? idPorChave.get(chavePorIdBackup.get(p.endereco_id) ?? '') : undefined
-          if (!enderecoId) { addLog('erro', `Pesquisa "${p.titulo}": endereço de entrega não encontrado`); errPe++; continue }
+          if (!enderecoId) {
+            // Endereço excluído depois da pesquisa (FK ON DELETE SET NULL): não é falha do restore, só não há onde entregar.
+            if (!p.endereco_id) { addLog('aviso', `Pesquisa "${p.titulo}" ignorada: o endereço de entrega dela já havia sido excluído`); ignPe++; continue }
+            addLog('erro', `Pesquisa "${p.titulo}": endereço de entrega não encontrado`); errPe++; continue
+          }
           titulosEx.add(normDesc(p.titulo))
           const r = await apiComRetry('/compras/pesquisas', 'POST', { ...p.criterios, endereco_id: enderecoId })
           if (r.ok) okPe++; else { addLog('erro', `Pesquisa "${p.titulo}": ${r.erro}`); errPe++ }
           await _sleep(40)
         }
-        addLog('ok', `Pesquisas de compra: ${okPe} restaurada(s), ${dupPe} já existia(m)${errPe ? `, ${errPe} erro(s)` : ''}`)
+        addLog('ok', `Pesquisas de compra: ${okPe} restaurada(s), ${dupPe} já existia(m)${ignPe ? `, ${ignPe} ignorada(s) (sem endereço)` : ''}${errPe ? `, ${errPe} erro(s)` : ''}`)
         qc.invalidateQueries({ queryKey: ['compras-enderecos'] })
         qc.invalidateQueries({ queryKey: ['compras-pesquisas'] })
       }
