@@ -9,7 +9,7 @@ argument-hint: "<X.Y.Z> [resumo das mudanças]"
 Argumento: a nova versão (`X.Y.Z`). Se faltar, pergunte. Formato: X = features, Y = correções/hotfixes, Z = tentativas (ver `version.ts`).
 
 **Regra de ouro: nada entra na `main` sem a CI da `develop` 100% verde.** A `main` publica o web automaticamente, então o merge nela é o ponto de liberação. Nunca force-push, nunca pule hooks, nunca relance a CI às cegas.
-O pedido "liberar a versão" autoriza as etapas 0–8; `publish:ota` (etapa 9) pede confirmação.
+O pedido "liberar a versão" autoriza as etapas 0–8 e a limpeza da branch (etapa 10). **O OTA Android é independente da liberação**: não faz parte do fluxo, não bloqueia a limpeza da branch nem o relato final, e só roda quando o usuário pedir (ver etapa 9).
 
 ## Passo inicial — Guarda de branch (antes de tudo)
 Execute **antes de qualquer outra etapa**; se falhar (exceto os casos "à frente" e "branch inexistente no remoto" abaixo, resolvidos com push), emita o aviso e **pare o processo** (nada de revisão, bump ou commit):
@@ -127,11 +127,12 @@ O push na `main` publica o web automaticamente. Se `--ff-only` falhar (main rece
 - Acompanhar o workflow/hosting disparado pela `main` (`gh run list --branch main`).
 - Smoke: tela Sobre mostra a nova versão; abrir a tela afetada.
 
-## 9. Android OTA (se houver mudança de React)
-`cd FrontEnd && npm run publish:ota` — usa a `service_role` do `.env` da raiz; **peça confirmação** antes. Mudanças nativas exigem APK novo (`instalar_android.bat`/`.sh`, que também publica o OTA).
+## 9. Android OTA — fora do fluxo (independente da liberação)
+Não execute nem espere por esta etapa. Ao terminar a liberação, apenas **informe** se há mudança de React que ainda não foi publicada no OTA e que o usuário pode pedir `publish:ota` quando quiser, a qualquer tempo, também sem liberar versão. Quando ele pedir: `cd FrontEnd && npm run publish:ota` — usa a `service_role` do `.env` da raiz e vai para todos os aparelhos. Mudanças nativas exigem APK novo (`instalar_android.bat`/`.sh`, que também publica o OTA).
 
 ## 10. Limpeza da branch de release
+Faça logo após a etapa 8 (web publicado), sem esperar pelo OTA.
 Se a versão saiu de uma `release/*` já mergeada na `main`, exclua-a local e remotamente: `git branch -d <branch>` e `git push origin --delete <branch>`. Só a branch desta versão; não apague outras sem pedir.
 
 ## 11. Relato final
-Achados da revisão (etapa 0), versão, SHA/tag, o que foi deployado (migrations, funções), resultado de CADA workflow da CI, estado da publicação do web e do OTA. Não afirmar "no ar" sem ter confirmado cada etapa; listar o que ficou pendente.
+Achados da revisão (etapa 0), versão, SHA/tag, o que foi deployado (migrations, funções), resultado de CADA workflow da CI, estado da publicação do web. OTA: só diga se há mudança de React pendente de publicação (não é parte da liberação). Não afirmar "no ar" sem ter confirmado cada etapa; listar o que ficou pendente.
