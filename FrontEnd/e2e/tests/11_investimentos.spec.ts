@@ -117,7 +117,8 @@ test.describe('Investimentos (E2E)', () => {
     await expect(page).toHaveURL(/\/investimentos$/)
     await expect(page.getByRole('heading', { name: /^portfólio$/i })).toBeVisible({ timeout: 10_000 })
 
-    await page.getByRole('link', { name: /proventos/i }).click()
+    // exact: um comunicado da CVM exibido na tela também tem "Proventos" no texto do link
+    await page.getByRole('link', { name: 'Proventos', exact: true }).click()
     await expect(page).toHaveURL(/\/investimentos\/dividendos/)
     await expect(page.getByRole('heading', { name: 'Proventos', exact: true })).toBeVisible({ timeout: 10_000 })
 
