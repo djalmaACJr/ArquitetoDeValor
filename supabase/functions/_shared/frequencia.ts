@@ -30,3 +30,45 @@ export function detectarFrequencia(
   if (dias > 0 && dias % 7 === 0) return { frequencia: "SEMANAL", intervalo: dias / 7 };
   return { frequencia: "MENSAL", intervalo: 1 };
 }
+
+const ultimoDia = (ano: number, mes: number) => new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+
+// Data da parcela a `offset` períodos da base. Em MENSAL/ANUAL, quando o mês
+// não tem o dia, usa o último dia do mês (31/01 → 28/02 → 31/03).
+// `dia` é o dia pretendido da série, quando a base já é uma parcela encurtada
+// (ver diaAncora); por padrão, o dia da própria base.
+export function calcularDataParcela(base: string, frequencia: string, offset: number, dia?: number): string {
+  const d = new Date(base + "T12:00:00Z");
+  if (frequencia === "DIARIA" || frequencia === "SEMANAL") {
+    d.setUTCDate(d.getUTCDate() + offset * (frequencia === "SEMANAL" ? 7 : 1));
+  } else if ((frequencia === "MENSAL" || frequencia === "ANUAL") && offset !== 0) {
+    const alvo = dia ?? d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + offset * (frequencia === "ANUAL" ? 12 : 1));
+    d.setUTCDate(Math.min(alvo, ultimoDia(d.getUTCFullYear(), d.getUTCMonth())));
+  }
+  return d.toISOString().split("T")[0];
+}
+
+// Dia pretendido de uma série mensal/anual, para continuar a contar a partir de
+// `base` sem perder o dia original: numa série do dia 31, a base 28/02 devolve
+// 31. Só há dúvida quando a base cai no último dia do mês; aí vale o dia da
+// parcela mais próxima num mês mais longo (de 31 dias, se houver) — a mais
+// próxima, e não a maioria, porque o dia pode ter mudado no meio da série.
+export function diaAncora(base: string, serie: { nr_parcela: number; data: string }[]): number {
+  const partes = (data: string) => {
+    const [ano, mes, dia] = data.split("-").map(Number);
+    return { dia, ultimo: ultimoDia(ano, mes - 1) };
+  };
+  const { dia, ultimo } = partes(base);
+  if (dia !== ultimo) return dia;
+  const freq = detectarFrequencia(serie)?.frequencia;
+  if (freq !== "MENSAL" && freq !== "ANUAL") return dia;
+
+  const distancia = (data: string) => Math.abs(Date.parse(data) - Date.parse(base));
+  const longas = serie
+    .filter((p) => partes(p.data).ultimo > ultimo)
+    .sort((a, b) => distancia(a.data) - distancia(b.data) || b.nr_parcela - a.nr_parcela);
+  const ref = longas.find((p) => partes(p.data).ultimo === 31) ?? longas[0];
+  return ref ? Math.max(dia, partes(ref.data).dia) : dia;
+}

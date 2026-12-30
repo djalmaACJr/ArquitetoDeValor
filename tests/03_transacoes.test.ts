@@ -434,6 +434,46 @@ describe("Transações — CA-TX01 a CA-TX30", () => {
     for (const id of restantes.map(t => t.id as string)) await limparTransacao(id).catch(() => {});
   });
 
+  // ── CA-TX36 — Dia 31 e mudança de quantidade ──────────────
+  test("CA-TX36 — série do dia 31 usa o último dia dos meses curtos, inclusive ao estender e reduzir", async () => {
+    const ano = new Date().getFullYear() + 1;
+    const fev = new Date(Date.UTC(ano, 2, 0)).getUTCDate();
+    const { status: st, data: dRes } = await api("/transacoes", "POST", {
+      ...TX_VALIDA(),
+      data: `${ano}-01-31`,
+      status: "PENDENTE",
+      total_parcelas: 2,
+      tipo_recorrencia: "MENSAL",
+      intervalo_recorrencia: 1,
+    }) as { status: number; data: Record<string, unknown> };
+    expect(st).toBe(201);
+    const ids = ((dRes as any).parcelas as any[]).map((p: any) => p.id as string);
+    const idRec = (dRes as any).id_recorrencia as string;
+    const serie = async () => {
+      const { data } = await api(`/transacoes?id_recorrencia=${idRec}&per_page=200`) as { data: { dados: Record<string, unknown>[] } };
+      return data.dados.sort((a, b) => Number(a.nr_parcela) - Number(b.nr_parcela));
+    };
+
+    try {
+      // Estende a partir da parcela encurtada (fevereiro), mudando também a descrição
+      const mais = await api(`/transacoes/${ids[1]}?escopo=ESTE_E_SEGUINTES`, "PUT", {
+        total_parcelas: 4, descricao: "Jest dia 31 estendida",
+      }) as { status: number };
+      expect(mais.status).toBe(200);
+      let s = await serie();
+      expect(s.map(t => t.data)).toEqual([`${ano}-01-31`, `${ano}-02-${fev}`, `${ano}-03-31`, `${ano}-04-30`]);
+      expect(s.every(t => t.total_parcelas === 4)).toBe(true);
+      expect(s.slice(1).every(t => t.descricao === "Jest dia 31 estendida")).toBe(true);
+
+      const menos = await api(`/transacoes/${ids[1]}?escopo=ESTE_E_SEGUINTES`, "PUT", { total_parcelas: 3 }) as { status: number };
+      expect(menos.status).toBe(200);
+      s = await serie();
+      expect(s.length).toBe(3);
+      expect(s.every(t => t.total_parcelas === 3)).toBe(true);
+    } finally {
+      for (const t of await serie()) await limparTransacao(t.id as string).catch(() => {});
+    }
+  });
 
   // ── CA-TX25 — Filtro por conta_id ────────────────────────
   test("CA-TX25 — GET /transacoes?conta_id filtra somente lançamentos da conta", async () => {

@@ -18,6 +18,7 @@
 - [Rodando o projeto](#rodando-o-projeto)
 - [Testes automatizados](#testes-automatizados)
 - [Scripts de automação (.bat)](#scripts-de-automação-bat--windows)
+- [Scripts de automação (.sh)](#scripts-de-automação-sh--linux)
 - [CI/CD](#cicd)
 - [Funcionalidades](#funcionalidades)
 
@@ -43,7 +44,7 @@ A aplicação é composta por:
 | App Android | Capacitor 8 (`@capacitor/app`, `@capgo/capacitor-native-biometric`, `@capgo/capacitor-updater`) |
 | Testes API | Jest + ts-jest |
 | Testes E2E | Playwright (Firefox padrão + Chromium/Android opcional) |
-| CI/CD | GitHub Actions (3 workflows) |
+| CI/CD | GitHub Actions (7 workflows) |
 
 ---
 
@@ -120,6 +121,7 @@ ArquitetoDeValor/
 ├── limpar_test.bat                  # Limpeza do usuário de teste (99_limpar) — com cuidado
 ├── executa Site modo dev.bat        # Sobe o frontend em dev e abre no Firefox
 ├── instalar_android.bat             # Build + instala o APK debug via USB
+├── *.sh                             # Equivalentes Linux dos .bat acima (funções comuns em scripts/comum.sh)
 ├── version.ts                       # APP_VERSION — versão única do app (web + Android)
 ├── CLAUDE.md                        # Contexto principal para assistentes de IA
 ├── ARCHITECTURE.md                  # Detalhe técnico de arquitetura/banco (sob demanda)
@@ -294,6 +296,7 @@ Cobrem as Edge Functions do Supabase e as libs de cálculo puro do frontend.
 **Via menu interativo (Windows):**
 ```bash
 rodar_testes.bat   # menu numerado: domínio, segurança, manutenção
+./rodar_testes.sh  # o mesmo menu no Linux
 ```
 
 **Via linha de comando:**
@@ -334,6 +337,7 @@ npm run test:e2e:report   # abre relatório HTML
 **Via menu interativo (Windows):**
 ```bash
 rodar_testes_e2e.bat
+./rodar_testes_e2e.sh   # Linux
 ```
 
 > Em CI, o `webServer` do Playwright sobe o Vite automaticamente.
@@ -383,17 +387,33 @@ Na raiz do repositório há `.bat` que reúnem as tarefas repetitivas do dia a d
 
 > Os `.bat` assumem a pasta do projeto em `C:\Pessoal\ArquitetoDeValor` (alguns têm esse caminho fixo no início). Se clonar em outro lugar, ajuste a linha `cd /d ...` de cada um.
 
+## Scripts de automação (.sh — Linux)
+
+Cada `.bat` tem um equivalente `.sh` na raiz, com o mesmo nome e a **mesma numeração de menu** (testados no Ubuntu 26.04). Funcionam em qualquer pasta e são chamados com `./nome.sh`. As funções comuns ficam em `scripts/comum.sh`. **Ao mudar um `.bat`, mude o `.sh` correspondente (e vice-versa).**
+
+Diferenças em relação aos `.bat`:
+
+- `executa Site modo dev.bat` → `executar_site_dev.sh` (o servidor roda no próprio terminal; Ctrl+C encerra).
+- `deploy.sh` aceita a opção direto (`./deploy.sh 16`), oferece todos os módulos no modo `--debug` e termina com erro listando os módulos que falharam.
+- `rodar_testes_e2e.sh` encerra, ao sair, o Vite que ele mesmo iniciou.
+- `instalar_android.sh` confere Java, SDK e celular conectado **antes** de publicar o OTA.
+- No Ubuntu 26.04, que o Playwright do projeto ainda não reconhece, `comum.sh` usa os navegadores do 24.04. Para rodar o Playwright fora do menu: `export PLAYWRIGHT_HOST_PLATFORM_OVERRIDE=ubuntu24.04-x64`.
+
 ---
 
 ## CI/CD
 
-O projeto usa **3 workflows GitHub Actions**, disparados em push ou pull request para `develop` (o `frontend-quality` também em PR para `main`):
+O projeto usa **7 workflows GitHub Actions**. Quatro são de teste, disparados em push ou pull request para `develop` (o `frontend-quality` também em PR para `main`); os outros três cuidam do backup:
 
 | Workflow | O que faz |
 |---|---|
 | `backend-api-tests.yml` | Executa os testes Jest (Edge Functions) em 2 jobs em sequência: suítes 01–10, 14 e 15 e, após uma pausa de 5 min para o banco de testes recuperar CPU, as pesadas 11–13 |
 | `frontend-quality.yml` | ESLint (`npm run lint`) + build de produção com verificação TypeScript (`npm run build`) — o antigo `frontend-lint.yml` foi incorporado aqui |
 | `frontend-e2e.yml` | Testes Playwright Firefox (apenas quando `FrontEnd/**` muda) |
+| `backend-deno-unit.yml` | Testes unitários Deno das Edge Functions (sem Supabase) |
+| `backup-db.yml` | Dump do banco, cifrado e enviado ao repositório privado de backups |
+| `backup-restore-test.yml` | Teste semanal de restauração do backup |
+| `lembrete-token-github.yml` | Lembra de renovar o token que dispara o backup |
 
 Configure os seguintes **Secrets** no repositório (`Settings → Secrets and variables → Actions`):
 

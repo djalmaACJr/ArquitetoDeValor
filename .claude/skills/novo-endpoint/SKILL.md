@@ -27,7 +27,7 @@ Modelo: `supabase/functions/lembretes/index.ts` (CRUD simples) e `contas/` (com 
 - Se precisar de tabela/coluna nova → skill `nova-tabela`.
 
 ## 3. Deploy
-- Adicione o módulo ao `deploy.bat` (opção numerada no menu, bloco `:label`, e no submenu `--debug`), seguindo o padrão de `lembretes`. Atualize a numeração citada no CLAUDE.md.
+- Adicione o módulo ao `deploy.bat` (opção numerada no menu, bloco `:label`, e no submenu `--debug`), seguindo o padrão de `lembretes`, e também à lista `MODULOS` do `deploy.sh` (Linux), com o mesmo número. Atualize a numeração citada no CLAUDE.md.
 - Não faça deploy sem o usuário pedir: `supabase functions deploy <modulo> --project-ref <ref>`.
 
 ## 4. Frontend

@@ -490,19 +490,8 @@ export function validarStatus(status: unknown): string | null {
 // ── Frequências de recorrência ────────────────────────────────
 export const FREQUENCIAS = ["DIARIA", "SEMANAL", "MENSAL", "ANUAL"];
 
-// ── Calcula data de parcela com base na frequência e offset ───
-export { detectarFrequencia } from "./frequencia.ts";
-
-export function calcularDataParcela(base: string, frequencia: string, offset: number): string {
-  const d = new Date(base + "T12:00:00Z");
-  switch (frequencia) {
-    case "DIARIA":  d.setDate(d.getDate() + offset); break;
-    case "SEMANAL": d.setDate(d.getDate() + offset * 7); break;
-    case "MENSAL":  d.setMonth(d.getMonth() + offset); break;
-    case "ANUAL":   d.setFullYear(d.getFullYear() + offset); break;
-  }
-  return d.toISOString().split("T")[0];
-}
+// ── Datas e frequência das parcelas (funções puras) ───────────
+export { detectarFrequencia, calcularDataParcela, diaAncora } from "./frequencia.ts";
 
 // ── Monta objeto de atualização com campos presentes no body ───
 export function camposParaAtualizar(
