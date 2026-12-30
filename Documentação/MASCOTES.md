@@ -6,11 +6,11 @@ Os quatro mascotes do **Arquiteto de Valor** são personagens recorrentes do sit
 
 ---
 
-## 1. Sábio — *o mentor*
+## 1. Conselheiro — *o mentor*
 
 > 👨‍🦳 *"O tempo é o melhor sócio que você pode ter. Compre paciência antes de comprar qualquer ativo."*
 
-> **Nota de nomenclatura**: o `id` interno deste mascote é sempre `sabio`; na interface do app ele é exibido como **"Conselheiro"**. O rótulo mudou, a persona/arquétipo abaixo não.
+> **Nota de nomenclatura**: o `id` interno deste mascote é sempre `sabio` (em código e no banco); na interface e neste guia ele é o **Conselheiro** (antes "Sábio"). A persona/arquétipo não mudou.
 
 ### Arquétipo
 Mentor financeiro experiente. Viveu várias crises, juros de 30% ao ano e euforias de bolsa. Ensina por experiência, não por moda. Defende a **disciplina** acima da habilidade.
@@ -256,7 +256,7 @@ Os mascotes ocasionalmente "conversam" — reforça os arquétipos e quebra a mo
 >
 > 🐈 **Mago Gato**: "R$ 200 por mês! Em 30 anos, com juros, vira mais de R$ 300 mil. *Pchsst* — pura mágica."
 >
-> 👨‍🦳 **Sábio**: "E mais que isso. Vira um hábito. E hábito é a verdadeira riqueza."
+> 👨‍🦳 **Conselheiro**: "E mais que isso. Vira um hábito. E hábito é a verdadeira riqueza."
 >
 > 👷‍♀️ **Arquiteta**: "Faz mais sentido ainda se você categorizar onde estão indo os outros R$ 1.800 da sua renda."
 >
@@ -265,7 +265,7 @@ Os mascotes ocasionalmente "conversam" — reforça os arquétipos e quebra a mo
 ### Cena 2 — O usuário gastou demais este mês
 > 👷‍♀️ **Arquiteta**: "Vamos olhar onde vazou. Os números falam por si — e me dizem que foi 'Restaurante': R$ 1.430."
 >
-> 👨‍🦳 **Sábio**: "Não se culpe. Errar uma vez é experiência. Errar duas é padrão. Vamos olhar pro próximo mês."
+> 👨‍🦳 **Conselheiro**: "Não se culpe. Errar uma vez é experiência. Errar duas é padrão. Vamos olhar pro próximo mês."
 >
 > 🐈 **Mago Gato**: "E se você cortasse só metade disso? Os R$ 715 economizados, investidos, viram R$ 1.080 em 5 anos."
 >
@@ -274,7 +274,7 @@ Os mascotes ocasionalmente "conversam" — reforça os arquétipos e quebra a mo
 ### Cena 3 — Mercado em queda
 > 🦊 **Raposa**: "A bolsa caiu 15% no trimestre. É quando os iniciantes vendem e os experientes compram."
 >
-> 👨‍🦳 **Sábio**: "Calma. Já vi isso quatro vezes. Toda vez voltou. Quem se mexeu no susto, perdeu."
+> 👨‍🦳 **Conselheiro**: "Calma. Já vi isso quatro vezes. Toda vez voltou. Quem se mexeu no susto, perdeu."
 >
 > 🐈 **Mago Gato**: "É como se o universo desse desconto. Eu adoro promoção."
 >
@@ -285,14 +285,14 @@ Os mascotes ocasionalmente "conversam" — reforça os arquétipos e quebra a mo
 >
 > 🐈 **Mago Gato**: "*Voilà!* Eu sabia que ia dar certo. O feitiço da consistência nunca falha."
 >
-> 👨‍🦳 **Sábio**: "Agora que você sentiu o gosto, vai querer de novo. A primeira é a mais difícil."
+> 👨‍🦳 **Conselheiro**: "Agora que você sentiu o gosto, vai querer de novo. A primeira é a mais difícil."
 >
 > 🦊 **Raposa**: "Próximo objetivo: faça esse capital trabalhar. Parado, ele perde pra inflação."
 
 ### Cena 5 — Despesa nova (suspeita)
 > 🦊 **Raposa**: "Apareceu um débito de R$ 49,90 que você não tinha. Identificou?"
 >
-> 👨‍🦳 **Sábio**: "Esses pequenos esquecidos somam. R$ 49,90 por mês são R$ 600 por ano."
+> 👨‍🦳 **Conselheiro**: "Esses pequenos esquecidos somam. R$ 49,90 por mês são R$ 600 por ano."
 >
 > 🐈 **Mago Gato**: "Os juros compostos funcionam dos *dois lados*. Pra cima e pra baixo."
 >
@@ -304,14 +304,14 @@ Os mascotes ocasionalmente "conversam" — reforça os arquétipos e quebra a mo
 
 | Local | Mascote primário | Pose mais comum | Função do conteúdo |
 |---|---|---|---|
-| **Dashboard** — dica do mês | Sábio | `sentado` / `feliz` / `espantado` | Lição contextual ao resultado |
+| **Dashboard** — dica do mês | Conselheiro | `sentado` / `feliz` / `espantado` | Lição contextual ao resultado |
 | **Comparativo Períodos** — insights | Raposa | `curioso` / `espantada` | Análise estratégica de variação |
 | **Assinaturas & Recorrências** | Raposa | `curioso` | Identificação de padrões e revisão |
 | **Projeção de Economia** | Mago Gato | `feliz` / `espantado` | Visualização do efeito do tempo |
 | **Relatórios** — narrativa | Arquiteta | `pensando` / `sentada` | Leitura dos números |
 | **Empty states** | (mascote preferido) | `curioso` | "Ainda não tem dado — comece por…" |
 | **Loading** | (mascote preferido) | `andando` | Transição |
-| **Onboarding / cadastro** | Sábio | `feliz` | Boas-vindas ao novo usuário |
+| **Onboarding / cadastro** | Conselheiro | `feliz` | Boas-vindas ao novo usuário |
 | **Erro / negativo** | Arquiteta | `triste` | Empatia + próximo passo |
 
 ---
@@ -333,4 +333,4 @@ A biblioteca de conteúdo viva está em [`FrontEnd/src/lib/conteudoMascotes.ts`]
 - `licoes[]` — lições mais longas (3-5 frases) com mascote autor
 - `falas(contexto)` — falas contextuais usadas pelos `MascoteDica` do app
 
-Para adicionar uma fala nova, escolha o mascote pela **personalidade** (não pelo tema): a Raposa não diz "Abracadinheiro", o Sábio não usa gírias de mago. Se a fala não soa natural na voz do personagem escolhido, é a fala que está errada — não o personagem.
+Para adicionar uma fala nova, escolha o mascote pela **personalidade** (não pelo tema): a Raposa não diz "Abracadinheiro", o Conselheiro não usa gírias de mago. Se a fala não soa natural na voz do personagem escolhido, é a fala que está errada — não o personagem.

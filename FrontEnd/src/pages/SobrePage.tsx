@@ -732,6 +732,9 @@ export default function SobrePage() {
           {[
             { t: '📆 Parcelas no fim do mês', d: 'lançamentos, transferências e faturas parcelados nos dias 29, 30 ou 31 agora usam o último dia dos meses mais curtos (31/01, 28/02, 31/03), sem pular um mês nem repetir outro. As séries já lançadas continuam com as datas que têm.' },
             { t: '🔁 Quantidade de parcelas', d: 'aumentar ou reduzir as parcelas de uma série grava tudo de uma vez: se algo falhar, nada muda.' },
+            { t: '📅 Um só filtro de período', d: 'na página do ativo, o “Período de análise” fica no cabeçalho fixo, sempre visível, e vale para os gráficos e para a posição nos destaques. Operações recentes e Últimos dividendos mostram todo o histórico.' },
+            { t: '🧾 Operações recentes', d: 'a data de cada operação não é mais cortada: sem espaço, a linha quebra em duas.' },
+            { t: '🧭 Relatórios sempre à vista', d: 'no menu lateral, os itens de Relatórios ficam sempre abertos, sem o botão de expandir.' },
             { t: '🛡️ Componentes atualizados', d: 'bibliotecas do sistema atualizadas com correções de segurança.' },
           ].map(x => (
             <li key={x.t} className="text-[13px] leading-snug" style={{ color: '#8b92a8' }}>

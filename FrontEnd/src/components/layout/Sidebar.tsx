@@ -84,6 +84,8 @@ interface NavItem {
    * do mesmo grupo (ex.: `/investimentos` é prefixo de `/investimentos/ativos`). */
   end?:     boolean
   children?: NavChild[]
+  /** Submenu sempre visível: sem botão de expandir/recolher. */
+  sempreAberto?: boolean
 }
 
 // `modulo`: módulo de agregado exigido pelo item — oculto em "Conta de Fulano"
@@ -184,6 +186,7 @@ const navRelatorios: NavItem[] = [ // todo o grupo exige EXTRATO
     to: '/relatorios',
     icon: <FileText size={15}/>,
     label: 'Relatórios',
+    sempreAberto: true,
     children: [
       { to: '/relatorios',   icon: <FileText size={13}/>,   label: 'Resumo geral' },
       { to: '/comparativo',  icon: <GitCompare size={13}/>, label: 'Comparativo Períodos' },
@@ -223,7 +226,8 @@ function NavExpandable({ item, collapsed, onMover }: {
   const { pathname } = useLocation()
   const [ordenando, setOrdenando] = useState(false)
   const anyActive = item.children.some(c => pathname === c.to || pathname.startsWith(c.to + '/'))
-  const [open, setOpen] = useState(anyActive)
+  const [aberto, setOpen] = useState(anyActive)
+  const open = aberto || !!item.sempreAberto
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const cancelarTimer = () => {
@@ -318,7 +322,7 @@ function NavExpandable({ item, collapsed, onMover }: {
           {item.icon}
           <span className="flex-1 text-left">{item.label}</span>
         </NavLink>
-        <button
+        {!item.sempreAberto && <button
           onClick={() => { cancelarTimer(); setOpen(v => !v) }}
           title={open ? 'Recolher' : 'Expandir'}
           className="p-1 rounded text-white/40 hover:text-white/80 hover:bg-blue-400/8 transition-colors"
@@ -326,7 +330,7 @@ function NavExpandable({ item, collapsed, onMover }: {
           aria-label={open ? 'Recolher submenu' : 'Expandir submenu'}
         >
           {open ? <ChevronDown size={11}/> : <ChevronRight size={11}/>}
-        </button>
+        </button>}
       </div>
       {open && (
         <div className="ml-3 border-l border-blue-400/15 pl-2 mb-1">

@@ -759,7 +759,7 @@ export const TUTORIAL_INVESTIMENTOS_DETALHE: PassoTutorial[] = [
   },
   {
     titulo: 'Ações do ativo',
-    texto: 'Dê uma nota pessoal ao ativo (usada nas avaliações), registre uma nova movimentação, edite os dados cadastrais ou exclua o ativo — a exclusão remove também posições, operações e dividendos vinculados.\nO botão Notas anota algo sobre o ativo: a anotação vai para o mural "B3" e aparece logo abaixo, nesta página.',
+    texto: 'O filtro "Período de análise" fica aqui, no cabeçalho fixo, e vale para os gráficos e para a posição nos destaques (não para Operações recentes nem Últimos dividendos).\nDê uma nota pessoal ao ativo (usada nas avaliações), registre uma nova movimentação, edite os dados cadastrais ou exclua o ativo — a exclusão remove também posições, operações e dividendos vinculados.\nO botão Notas anota algo sobre o ativo: a anotação vai para o mural "B3" e aparece logo abaixo, nesta página.',
     seletor: '[data-tutorial="detalhe-header"]',
   },
   {
@@ -769,7 +769,7 @@ export const TUTORIAL_INVESTIMENTOS_DETALHE: PassoTutorial[] = [
   },
   {
     titulo: 'Gráficos e histórico',
-    texto: 'Escolha o período no seletor acima. Evolução mensal, rentabilidade (mês e acumulada), dividendos e dividend yield por mês — os gráficos de proventos não aparecem para Renda Fixa, Tesouro Direto e Criptomoedas.\nOs quadros podem ser reordenados pela alça no canto superior esquerdo, inclusive o de Notas, quando houver.',
+    texto: 'O período vem do filtro "Período de análise", no cabeçalho. Evolução mensal, rentabilidade (mês e acumulada), dividendos e dividend yield por mês — os gráficos de proventos não aparecem para Renda Fixa, Tesouro Direto e Criptomoedas.\nOs quadros podem ser reordenados pela alça no canto superior esquerdo, inclusive o de Notas, quando houver.',
     seletor: '[data-tutorial="detalhe-graficos"]',
     posicao: 'acima',
   },
@@ -787,7 +787,7 @@ export const TUTORIAL_INVESTIMENTOS_DETALHE: PassoTutorial[] = [
   },
   {
     titulo: 'Operações recentes',
-    texto: 'Totais por tipo de operação no período selecionado, seguidos da lista das últimas movimentações registradas. Em telas largas, as colunas "Qtde após" e "PM após" mostram a quantidade e o preço médio logo depois de cada uma.',
+    texto: 'Totais por tipo de operação de todo o histórico do ativo, seguidos da lista das últimas movimentações registradas. Em telas largas, as colunas "Qtde após" e "PM após" mostram a quantidade e o preço médio logo depois de cada uma.',
     seletor: '[data-tutorial="detalhe-operacoes"]',
     posicao: 'acima',
   },
