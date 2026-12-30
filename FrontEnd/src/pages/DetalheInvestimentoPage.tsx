@@ -16,6 +16,7 @@ import { useInvestimentosDashboard, useInvestimentosRanking } from '../hooks/use
 import EstimativaIRVenda from '../components/ui/EstimativaIRVenda'
 import EstimativaResgateRF from '../components/ui/EstimativaResgateRF'
 import PosicaoNosDestaques from '../components/ui/PosicaoNosDestaques'
+import { PERIODOS_ANALISE } from '../lib/destaquesRanking'
 import { usePtax } from '../hooks/usePtax'
 import { useIndicesEconomicos } from '../hooks/useIndicesEconomicos'
 import { Drawer, BtnSalvar, BtnCancelar, Toast, ModalExcluir, LogoAtivo, SelectDark, Field, Input, InputMoeda } from '../components/ui/shared'
@@ -53,7 +54,7 @@ import QuadroAvaliacaoMentores from '../components/ui/QuadroAvaliacaoMentores'
 import { useOrdemReordenavel, AlcaArrastar } from '../hooks/useOrdemReordenavel'
 import { usePreferenciasOrdemQuadros } from '../hooks/usePreferenciasOrdemQuadros'
 import { useEmEspacoDeAgregado, usePermissaoModulo } from '../hooks/useEspacoAtivo'
-import type { InvestimentoAtivo, QuestionarioRespostas, PerguntaAvaliacao, CriterioQuestao, TipoAtivoInvestimento } from '../types'
+import type { InvestimentoAtivo, QuestionarioRespostas, PerguntaAvaliacao, CriterioQuestao, TipoAtivoInvestimento, PeriodoRanking } from '../types'
 import type { CategoriaFII } from '../lib/constants'
 
 ChartJS.register(Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement, Filler, BarElement)
@@ -108,13 +109,6 @@ function linkInvestidor10(ativo: InvestimentoAtivo): string | null {
   return `https://investidor10.com.br/${caminho}/${ativo.ticker.toLowerCase()}/`
 }
 
-const PERIODOS_GRAFICO = [
-  { value: 'mes_atual', label: 'Mês atual' },
-  { value: '6',         label: '6 Meses' },
-  { value: '12',        label: '12 Meses' },
-  { value: 'tudo',      label: 'Tudo' },
-]
-
 // Altura do CORPO dos quadros de gráfico e das listas (Últimos dividendos /
 // Operações recentes): igual nos dois pra os quadros ficarem do mesmo tamanho.
 const CORPO_QUADRO = 'h-64'
@@ -159,7 +153,9 @@ export default function DetalheInvestimentoPage() {
   // Toggle do gráfico de rentabilidade: somar os proventos do mês (total return)
   const [rentComDividendos, setRentComDividendos] = useState(false)
   // Período exibido nos gráficos mensais desta página (6/12 meses ou tudo)
-  const [periodoGraficos, setPeriodoGraficos] = useState('12')
+  // Período de análise único da página: vale para os gráficos e para a posição nos
+  // destaques (não para Operações recentes nem Últimos dividendos).
+  const [periodoGraficos, setPeriodoGraficos] = useState<PeriodoRanking>('ANO')
   const [editandoNota, setEditandoNota] = useState(false)
   const [editandoAtivo, setEditandoAtivo] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
@@ -428,18 +424,18 @@ export default function DetalheInvestimentoPage() {
   const janela = useMemo(() => {
     const hoje = new Date()
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`
-    if (periodoGraficos === 'tudo') return { mesInicio: null as string | null, mesAtual }
-    if (periodoGraficos === 'mes_atual') return { mesInicio: mesAtual, mesAtual }
-    const n = Number(periodoGraficos)
+    if (periodoGraficos === 'TUDO') return { mesInicio: null as string | null, mesAtual }
+    if (periodoGraficos === 'ANO_ATUAL') return { mesInicio: `${hoje.getFullYear()}-01`, mesAtual }
+    // Períodos curtos (semana/30 dias) não cabem em gráficos mensais: usam meses inteiros.
+    const MESES: Record<string, number> = { SEMANA: 1, MES_ATUAL: 1, MES: 2, SEMESTRE: 6, ANO: 12, DOIS_ANOS: 24, CINCO_ANOS: 60 }
+    const n = MESES[periodoGraficos] ?? 12
     const inicio = new Date(hoje.getFullYear(), hoje.getMonth() - (n - 1), 1)
     const mesInicio = `${inicio.getFullYear()}-${String(inicio.getMonth() + 1).padStart(2, '0')}`
     return { mesInicio, mesAtual }
   }, [periodoGraficos])
   const dentroJanela = (mes: string) =>
     mes <= janela.mesAtual && (janela.mesInicio == null || mes >= janela.mesInicio)
-  const labelSemDados = periodoGraficos === 'tudo' ? 'no período'
-    : periodoGraficos === 'mes_atual' ? 'no mês atual'
-    : `nos últimos ${periodoGraficos} meses`
+  const labelSemDados = 'no período'
 
   // Evolução mensal (soma de todas as contas por mês, ordem cronológica)
   const evolucao = useMemo(() => {
@@ -527,20 +523,27 @@ export default function DetalheInvestimentoPage() {
     [dividendos, janela],
   )
 
+  // Lista "Últimos dividendos": não segue o período de análise — todo o histórico
+  // até o mês atual (projeções de meses futuros ficam de fora).
+  const divListados = useMemo(
+    () => dividendos.filter((d) => d.data_pagamento.slice(0, 7) <= janela.mesAtual),
+    [dividendos, janela.mesAtual],
+  )
+
   // Paginação do quadro "Últimos dividendos": POR_PAGINA_DIVIDENDOS registros
   // (mais recente primeiro) — número fixo, pra a lista caber no corpo do
   // quadro sem barra de rolagem. Reinicia na página mais recente ao trocar de
   // ativo/período.
   const POR_PAGINA_DIVIDENDOS = 5
   const [paginaDividendos, setPaginaDividendos] = useState(0)
-  useEffect(() => { setPaginaDividendos(0) }, [ativoId, periodoGraficos])
+  useEffect(() => { setPaginaDividendos(0) }, [ativoId])
   const divPaginacao = useMemo(() => {
-    const ordenados = [...divFiltrados].sort((x, y) => y.data_pagamento.localeCompare(x.data_pagamento))
+    const ordenados = [...divListados].sort((x, y) => y.data_pagamento.localeCompare(x.data_pagamento))
     const totalPaginas = Math.ceil(ordenados.length / POR_PAGINA_DIVIDENDOS)
     const pagina = Math.max(0, Math.min(paginaDividendos, totalPaginas - 1))
     const itens = ordenados.slice(pagina * POR_PAGINA_DIVIDENDOS, (pagina + 1) * POR_PAGINA_DIVIDENDOS)
     return { itens, pagina, totalPaginas }
-  }, [divFiltrados, paginaDividendos])
+  }, [divListados, paginaDividendos])
 
   // Dividendos agregados por mês (período selecionado)
   const divPorMes = useMemo(() => {
@@ -887,6 +890,15 @@ export default function DetalheInvestimentoPage() {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap" data-tutorial="detalhe-header">
+          {/* Filtro único de período — no cabeçalho fixo, visível ao rolar. Vale pra gráficos
+              e posição nos destaques (não pra Operações recentes/Últimos dividendos). */}
+          <div className="flex items-center gap-2">
+            <span className="text-[12px]" style={{ color: MUTED }}>Período de análise:</span>
+            <SelectDark value={periodoGraficos} onChange={(e) => setPeriodoGraficos(e.target.value as PeriodoRanking)}
+              style={{ width: 'auto' }} className="!text-[13px] !py-1.5">
+              {PERIODOS_ANALISE.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+            </SelectDark>
+          </div>
           {recomendacao && (
             <span title={recomendacao.motivo}
               className="inline-flex items-center text-[12px] px-2.5 py-1 rounded-full font-medium"
@@ -1001,16 +1013,6 @@ export default function DetalheInvestimentoPage() {
         <div className="mb-3"><BannerFiiMigracao alertas={alertasPorAtivo.get(ativo.id) ?? []} ehPosicaoDoUsuario={!emEspacoAgregado} /></div>
       )}
 
-      {/* Controle fixo (não é um quadro, não é arrastável) — vale pra todos
-          os quadros de gráfico, onde quer que tenham sido movidos. */}
-      <div className="flex items-center justify-end gap-2 mb-3">
-        <span className="text-[12px]" style={{ color: MUTED }}>Período dos gráficos:</span>
-        <SelectDark value={periodoGraficos} onChange={(e) => setPeriodoGraficos(e.target.value)}
-          style={{ width: 'auto' }} className="!text-[13px] !py-1.5">
-          {PERIODOS_GRAFICO.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-        </SelectDark>
-      </div>
-
       {/* Quadros da página — ordem arrastável (ver useOrdemReordenavel acima),
           persistida por tipo de ativo. Cada `if` devolve UM quadro; a ordem
           de exibição vem de `ordemQuadros`, não da ordem destes `if`s. Grid de
@@ -1080,7 +1082,7 @@ export default function DetalheInvestimentoPage() {
         if (chave === 'posicao_destaques') return (
           <Quadro key={chave} dragHandleProps={alcaQuadro(chave)} dropTargetProps={alvoQuadro(chave)} contorno={contornoQuadro(chave)}
             largura={quadrosMetade.includes(chave) ? 'metade' : 'total'} onToggleLargura={() => toggleLarguraQuadro(chave)}>
-            <PosicaoNosDestaques ativoId={ativo.id} />
+            <PosicaoNosDestaques ativoId={ativo.id} periodo={periodoGraficos} />
           </Quadro>
         )
 
@@ -1819,10 +1821,14 @@ export default function DetalheInvestimentoPage() {
                         <p className="flex items-center gap-2 min-w-0">
                           <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: corOperacao }} />
                           <span className="font-medium" style={{ color: corOperacao }}>{TIPO_OPERACAO_LABEL[o.tipo_operacao]}</span>
-                          <span className="truncate" style={{ color: MUTED }}>
-                            {ativo.tipo_ativo === 'RENDA_FIXA'
-                              ? formatData(o.data_operacao)
-                              : `${o.quantidade} × ${fmtNativo(o.preco_unitario)} · ${formatData(o.data_operacao)}`}
+                          {/* Sem espaço, quebra em 2 linhas (qtd × preço / data) em vez de cortar. */}
+                          <span className="min-w-0 whitespace-normal" style={{ color: MUTED }}>
+                            {ativo.tipo_ativo !== 'RENDA_FIXA' && (
+                              <span className="whitespace-nowrap">{o.quantidade} × {fmtNativo(o.preco_unitario)} </span>
+                            )}
+                            <span className="whitespace-nowrap">
+                              {ativo.tipo_ativo !== 'RENDA_FIXA' && '· '}{formatData(o.data_operacao)}
+                            </span>
                           </span>
                         </p>
                         <span className="flex items-center gap-2 shrink-0">

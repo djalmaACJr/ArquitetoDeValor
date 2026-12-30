@@ -3,7 +3,7 @@
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { json, erro, db, autenticar, extrairId, extrairAcao, buscarTodasLinhas,
-         verificarExistencia, validarStatus, calcularDataParcela, detectarFrequencia, corsPreFlight, hojeBR,
+         verificarExistencia, validarStatus, calcularDataParcela, diaAncora, detectarFrequencia, corsPreFlight, hojeBR,
          comIdempotencia, resolverContexto, FREQUENCIAS } from "../_shared/utils.ts";
 import { comOrigem } from "../_shared/utils.ts";
 import { logDebug, logError, logInfo, logRequest, logResponse, logSuccess } from "../_shared/logger.ts";
@@ -720,116 +720,10 @@ async function editar(
     );
   }
 
-  // Processar alteração de total_parcelas se for recorrência com escopo ESTE_E_SEGUINTES
-  if (atual.id_recorrencia && escopo === "ESTE_E_SEGUINTES" && novoTotalParcelas && atual.total_parcelas !== novoTotalParcelas) {
-    logDebug(`Alterando total_parcelas de ${atual.total_parcelas} para ${novoTotalParcelas}`);
-    
-    if (novoTotalParcelas < atual.total_parcelas) {
-      // REDUÇÃO: Excluir parcelas excedentes
-      const parcelasParaExcluir = await c.from("transacoes")
-        .select("id")
-        .eq("id_recorrencia", atual.id_recorrencia)
-        .gt("nr_parcela", novoTotalParcelas)
-        .gte("nr_parcela", atual.nr_parcela);
-      
-      if (parcelasParaExcluir.data && parcelasParaExcluir.data.length > 0) {
-        const idsParaExcluir = parcelasParaExcluir.data.map((p: { id: string }) => p.id);
-        // Remove parcelas + inv_dividendos espelhados atomicamente (RPC) —
-        // a FK é ON DELETE SET NULL, então sem isto sobrariam órfãos.
-        const { error: eExcluir } = await c.rpc("fn_excluir_transacoes_e_dividendos", { p_ids: idsParaExcluir });
-        if (eExcluir) {
-          logError("Erro ao excluir parcelas excedentes", eExcluir);
-          return erro("Erro ao excluir parcelas excedentes");
-        }
-        logSuccess(`Excluídas ${idsParaExcluir.length} parcelas excedentes`);
-      }
-    } else if (novoTotalParcelas > atual.total_parcelas) {
-      // EXTENSÃO: Criar novas parcelas
-      const ultimaParcelaResult = await c.from("transacoes")
-        .select("nr_parcela, data")
-        .eq("id_recorrencia", atual.id_recorrencia)
-        .order("nr_parcela", { ascending: false })
-        .limit(1)
-        .single();
-      
-      if (ultimaParcelaResult.data) {
-        const ultimaParcela = ultimaParcelaResult.data as { nr_parcela: number; data: string };
-        // Sem frequência no body (usuário não mexeu): detectar pela série.
-        let detectada: { frequencia: string; intervalo: number } | null = null;
-        if (!novaFrequenciaBody) {
-          const { data: serie } = await c.from("transacoes")
-            .select("nr_parcela, data")
-            .eq("id_recorrencia", atual.id_recorrencia);
-          detectada = detectarFrequencia(serie ?? []);
-        }
-        const frequenciaFinal = novaFrequenciaBody || detectada?.frequencia || 'MENSAL';
-        const intervaloFinal = novoIntervaloBody || detectada?.intervalo || 1;
-        
-        // tipo_recorrencia no banco: PROJECAO ou PARCELA
-        const tipoRecBanco = atual.status === "PROJECAO" ? "PROJECAO" : "PARCELA";
-        
-        // Criar novas parcelas
-        const novasParcelas = [];
-        for (let i = atual.total_parcelas + 1; i <= novoTotalParcelas; i++) {
-          const offset = i - (ultimaParcela.nr_parcela ?? 1);
-          const novaData = calcularDataParcela(ultimaParcela.data, frequenciaFinal, offset * intervaloFinal);
-          
-          // Status da nova parcela baseado na data
-          const hoje = hojeBR();
-          let statusParcela: string;
-          if (novaData <= hoje) {
-            statusParcela = "PAGO";
-          } else if (atual.status === "PROJECAO") {
-            statusParcela = "PROJECAO";
-          } else {
-            statusParcela = "PENDENTE";
-          }
-          
-          novasParcelas.push({
-            user_id: atual.user_id,
-            id_recorrencia: atual.id_recorrencia,
-            nr_parcela: i,
-            total_parcelas: novoTotalParcelas,
-            tipo: atual.tipo,
-            descricao: atual.descricao,
-            valor: atual.valor,
-            conta_id: atual.conta_id,
-            categoria_id: atual.categoria_id,
-            status: statusParcela,
-            data: novaData,
-            observacao: atual.observacao,
-            tipo_recorrencia: tipoRecBanco,
-            criado_por: criadoPor,
-          });
-        }
-        
-        if (novasParcelas.length > 0) {
-          logDebug(`Tentando criar ${novasParcelas.length} novas parcelas:`, novasParcelas);
-          const { error: eCriar } = await c.from("transacoes").insert(novasParcelas);
-          if (eCriar) {
-            logError("Erro ao criar novas parcelas", eCriar);
-            logError("Detalhes do erro:", { 
-              message: eCriar.message,
-              details: eCriar.details,
-              hint: eCriar.hint,
-              code: eCriar.code
-            });
-            return erro(`Erro ao criar novas parcelas: ${eCriar.message}`);
-          }
-          logSuccess(`Criadas ${novasParcelas.length} novas parcelas`);
-        }
-      }
-    }
-    
-    // Atualizar total_parcelas em todas as parcelas da recorrência
-    const { error: eTotalParcelas } = await c.from("transacoes")
-      .update({ total_parcelas: novoTotalParcelas })
-      .eq("id_recorrencia", atual.id_recorrencia);
-    if (eTotalParcelas) {
-      logError("Atualizar total_parcelas da série", eTotalParcelas);
-      return erro("Erro ao atualizar total_parcelas da série: " + eTotalParcelas.message);
-    }
-  }
+  // Mudança de quantidade (só ESTE_E_SEGUINTES): aplicada no fim, junto com os
+  // demais campos, numa única transação (fn_editar_serie_transacoes).
+  const novoTotal = atual.id_recorrencia && escopo === "ESTE_E_SEGUINTES"
+    && novoTotalParcelas && novoTotalParcelas !== atual.total_parcelas ? novoTotalParcelas : null;
 
   // Perna de transferência: nunca editar isoladamente campos que diferem por
   // natureza entre as pernas (conta_id/categoria_id/tipo/descricao) — o par
@@ -877,16 +771,19 @@ async function editar(
   }
 
   // ── Escopo ESTE_E_SEGUINTES ou TODOS ─────────────────────────
-  // Buscar todas as parcelas do escopo com seus metadados
-  let q = c.from("transacoes")
+  // Série inteira: o escopo sai dela, e a frequência/dia são deduzidos do conjunto
+  // (paginada: transferência longa passa do limite de 1000 linhas).
+  const { data: serieData, error: eParcelas } = await buscarTodasLinhas((de, ate) => c.from("transacoes")
     .select("id, nr_parcela, data")
     .eq("id_recorrencia", atual.id_recorrencia)
-    .order("nr_parcela", { ascending: true });
+    .order("nr_parcela", { ascending: true })
+    .order("id", { ascending: true })
+    .range(de, ate));
+  if (eParcelas || !serieData || serieData.length === 0) return erro("Erro ao buscar parcelas da série");
 
-  if (escopo === "ESTE_E_SEGUINTES") q = q.gte("nr_parcela", atual.nr_parcela);
-
-  const { data: parcelas, error: eParcelas } = await q;
-  if (eParcelas || !parcelas) return erro("Erro ao buscar parcelas da série");
+  const serie    = serieData as { id: string; nr_parcela: number; data: string }[];
+  const parcelas = serie.filter((p) =>
+    (escopo === "TODOS" || p.nr_parcela >= atual.nr_parcela) && (novoTotal === null || p.nr_parcela <= novoTotal));
 
   logDebug(`Escopo ${escopo}: atualizando ${parcelas.length} transações`);
 
@@ -899,13 +796,9 @@ async function editar(
   let frequencia: string | null = novaFrequenciaBody && FREQUENCIAS.includes(novaFrequenciaBody) ? novaFrequenciaBody : null;
   let intervalo = novoIntervaloBody && novoIntervaloBody > 0 ? novoIntervaloBody : 1;
 
-  // Se não veio no body, detectar via datas existentes (necessário para recalcular após mudança de data)
-  if (!frequencia && parcelas.length > 1) {
-    const { data: meta } = await c.from("transacoes")
-      .select("nr_parcela, data")
-      .eq("id_recorrencia", atual.id_recorrencia);
-
-    const detectada = detectarFrequencia(meta ?? []);
+  // Se não veio no body, detectar pelas datas da série
+  if (!frequencia) {
+    const detectada = detectarFrequencia(serie);
     if (detectada) ({ frequencia, intervalo } = detectada);
   }
 
@@ -915,9 +808,12 @@ async function editar(
 
   // ── Atualizar as parcelas ────────────────────────────────────
   const nrAtual = atual.nr_parcela ?? 1;
+  // Data mantida: preserva o dia original da série (31 → 28/02 → 31). Data nova: vale o dia dela.
+  const diaBase = dataFoiAlterada ? undefined : diaAncora(novaDataBase, serie);
   let atualizados = 0;
+  let idsNovas: string[] = [];
 
-  if (!precisaRecalcularDatas) {
+  if (!precisaRecalcularDatas && novoTotal === null) {
     // Sem recálculo de data, o update é idêntico para toda a série —
     // um único UPDATE ... IN (ids) no lugar de N round-trips.
     // `data` sai do payload: aqui ela não mudou (senão estaríamos no branch
@@ -933,6 +829,7 @@ async function editar(
     }
   } else {
     // Data/frequência mudaram: cada parcela recebe data (e status) próprios.
+    // Se só a quantidade mudou, as parcelas mantêm as datas que já têm.
     // Os updates são calculados em memória e gravados com UMA chamada RPC
     // atômica (fn_atualizar_transacoes_lote) em vez de um UPDATE por parcela
     // dentro de um loop — antes, uma falha isolada era só logada e o loop
@@ -940,11 +837,12 @@ async function editar(
     // sem informar ao chamador quais parcelas falharam.
     const updates = parcelas.map((parcela) => {
       const update: Record<string, unknown> = { ...dadosUpdate };
+      if (!precisaRecalcularDatas) { delete update.data; return { id: parcela.id, campos: update }; }
 
       // Recalcular data proporcional ao offset desta parcela na série
       if (frequencia) {
         const offset = (parcela.nr_parcela - nrAtual);
-        const novaData = calcularDataParcela(novaDataBase, frequencia, offset * intervalo);
+        const novaData = calcularDataParcela(novaDataBase, frequencia, offset * intervalo, diaBase);
         update.data = novaData;
         update.status = novaData <= hoje ? "PAGO" : (atual.status === "PROJECAO" ? "PROJECAO" : "PENDENTE");
         logDebug(`Parcela ${parcela.nr_parcela}: novaData=${novaData}, status=${update.status}`);
@@ -964,16 +862,46 @@ async function editar(
       return { id: parcela.id, campos: update };
     });
 
-    const { data: linhasAtualizadas, error: eUpLote } = await c.rpc("fn_atualizar_transacoes_lote", { p_updates: updates });
-    if (eUpLote || !linhasAtualizadas) {
-      logError("Editar série (recálculo de datas)", eUpLote);
-      return erro("Erro ao atualizar série: " + (eUpLote?.message ?? ""));
+    if (novoTotal !== null) {
+      // Parcelas novas (aumento): copiam a editada, já com os campos do payload.
+      const ultima = serie[serie.length - 1];
+      const novas: Record<string, unknown>[] = [];
+      for (let nr = atual.total_parcelas + 1; nr <= novoTotal; nr++) {
+        const data = precisaRecalcularDatas
+          ? calcularDataParcela(novaDataBase, frequencia ?? "MENSAL", (nr - nrAtual) * intervalo, diaBase)
+          : calcularDataParcela(ultima.data, frequencia ?? "MENSAL", (nr - ultima.nr_parcela) * intervalo, diaAncora(ultima.data, serie));
+        const statusPorData = data <= hoje ? "PAGO" : (atual.status === "PROJECAO" ? "PROJECAO" : "PENDENTE");
+        novas.push({
+          user_id: atual.user_id, tipo: atual.tipo, descricao: atual.descricao, valor: atual.valor,
+          conta_id: atual.conta_id, categoria_id: atual.categoria_id, observacao: atual.observacao,
+          ...dadosUpdate,
+          data, status: precisaRecalcularDatas ? statusPorData : (dadosUpdate.status ?? statusPorData),
+          id_recorrencia: atual.id_recorrencia, nr_parcela: nr, total_parcelas: novoTotal,
+          tipo_recorrencia: atual.status === "PROJECAO" ? "PROJECAO" : "PARCELA",
+          criado_por: criadoPor,
+        });
+      }
+      const { data: criadas, error: eSerie } = await c.rpc("fn_editar_serie_transacoes", {
+        p_id_recorrencia: atual.id_recorrencia, p_total: novoTotal, p_updates: updates, p_novas: novas,
+      });
+      if (eSerie) {
+        logError("Editar série (quantidade de parcelas)", eSerie);
+        return erro("Erro ao atualizar série: " + eSerie.message);
+      }
+      idsNovas = (criadas ?? []) as string[];
+      atualizados = updates.length + idsNovas.length;
+    } else {
+      const { data: linhasAtualizadas, error: eUpLote } = await c.rpc("fn_atualizar_transacoes_lote", { p_updates: updates });
+      if (eUpLote || !linhasAtualizadas) {
+        logError("Editar série (recálculo de datas)", eUpLote);
+        return erro("Erro ao atualizar série: " + (eUpLote?.message ?? ""));
+      }
+      atualizados = linhasAtualizadas.length;
     }
-    atualizados = linhasAtualizadas.length;
   }
 
   // Replica/espelha o provento em investimentos para TODAS as parcelas do escopo.
-  await sincronizarProventoTransacoes(c, parcelas.map((p) => String(p.id)));
+  await sincronizarProventoTransacoes(c, [...parcelas.map((p) => String(p.id)), ...idsNovas]);
 
   logSuccess("Série atualizada", { escopo, atualizados });
   return json({ atualizados, dados: [] });

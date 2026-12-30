@@ -1,6 +1,6 @@
 // Rankings da página Destaques — fonte ÚNICA da ordenação, usada pela própria
 // página e pelo quadro "Posição nos destaques" da página do ativo.
-import type { InvestimentoRankingAtivo } from '../types'
+import type { InvestimentoRankingAtivo, PeriodoRanking } from '../types'
 
 export const CHAVES_RANKING_DESTAQUE = [
   'contribuintes', 'emAlta', 'emBaixa', 'maiorDY', 'maiorYoC', 'maiorDivRecebido', 'maiorPeso',
@@ -55,3 +55,17 @@ export function posicaoNosRankings(
   }
   return out
 }
+
+// Períodos de análise (mesmos da página Destaques) — também usados no filtro
+// único da página do ativo.
+export const PERIODOS_ANALISE: { value: PeriodoRanking; label: string }[] = [
+  { value: 'SEMANA',    label: 'Semana' },
+  { value: 'MES_ATUAL', label: 'Mês atual' },
+  { value: 'MES',       label: 'Últimos 30 dias' },
+  { value: 'SEMESTRE',  label: 'Semestre' },
+  { value: 'ANO_ATUAL', label: `Ano ${new Date().getFullYear()}` },
+  { value: 'ANO',       label: 'Últimos 12 meses' },
+  { value: 'DOIS_ANOS',  label: '2 anos' },
+  { value: 'CINCO_ANOS', label: '5 anos' },
+  { value: 'TUDO',      label: 'Desde o início' },
+]

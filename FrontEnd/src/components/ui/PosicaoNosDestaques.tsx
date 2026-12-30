@@ -1,33 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Trophy, ChevronRight } from 'lucide-react'
 import { useInvestimentosDestaques } from '../../hooks/useInvestimentosDashboard'
 import {
   CHAVES_RANKING_DESTAQUE, ROTULO_RANKING_DESTAQUE, calcularRankingsDestaques, posicaoNosRankings,
 } from '../../lib/destaquesRanking'
-import { SelectDark } from './shared'
 import { TIPO_ATIVO_LABEL } from '../../lib/constants'
 import type { PeriodoRanking } from '../../types'
 
 const MUTED = '#8b92a8'
 const CORES_PODIO = ['#ffd700', '#c0c0c0', '#cd7f32']
 
-// Mesmos períodos da página Destaques.
-const PERIODOS: { value: PeriodoRanking; label: string }[] = [
-  { value: 'SEMANA',    label: 'Semana' },
-  { value: 'MES_ATUAL', label: 'Mês atual' },
-  { value: 'MES',       label: 'Últimos 30 dias' },
-  { value: 'SEMESTRE',  label: 'Semestre' },
-  { value: 'ANO_ATUAL', label: `Ano ${new Date().getFullYear()}` },
-  { value: 'ANO',       label: 'Últimos 12 meses' },
-  { value: 'DOIS_ANOS',  label: '2 anos' },
-  { value: 'CINCO_ANOS', label: '5 anos' },
-  { value: 'TUDO',      label: 'Desde o início' },
-]
-
 /** Onde este ativo fica em cada ranking da página Destaques (carteira inteira, no período escolhido). */
-export default function PosicaoNosDestaques({ ativoId }: { ativoId: string }) {
-  const [periodo, setPeriodo] = useState<PeriodoRanking>('TUDO')
+export default function PosicaoNosDestaques({ ativoId, periodo }: { ativoId: string; periodo: PeriodoRanking }) {
   const { destaques } = useInvestimentosDestaques(null, periodo)
 
   // Posição na carteira inteira e dentro do tipo do ativo (mesmas listas,
@@ -53,11 +38,6 @@ export default function PosicaoNosDestaques({ ativoId }: { ativoId: string }) {
           <Trophy size={14} style={{ color: '#f0b429' }} /> Posição nos destaques
         </h3>
         <div className="flex items-center gap-2">
-          <div className="w-44">
-            <SelectDark value={periodo} onChange={(e) => setPeriodo(e.target.value as PeriodoRanking)}>
-              {PERIODOS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </SelectDark>
-          </div>
           <Link to={`/investimentos/destaques?periodo=${periodo}`}
             className="text-[11.5px] inline-flex items-center gap-0.5 hover:text-white" style={{ color: MUTED }}>
             Ver destaques <ChevronRight size={12} />

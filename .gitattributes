@@ -1,0 +1,3 @@
+# Scripts de shell sempre com LF, mesmo em checkout no Windows (CRLF quebra o bash).
+*.sh text eol=lf
+FrontEnd/android/gradlew text eol=lf

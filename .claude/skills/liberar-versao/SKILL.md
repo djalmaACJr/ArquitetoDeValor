@@ -81,7 +81,7 @@ Os testes de API/E2E rodam contra o Supabase real; sem o backend novo no ar eles
   - Se o push falhar com `LegacyDbPushMissingLocalError` (o remoto tem versões que não estão na pasta local, porque as aplicadas ficam em `Aplicados/`, que a CLI não lê), use o caminho manual, por migration, em ordem de versão:
     `supabase db query --linked -f supabase/migrations/<versao>_<nome>.sql` e depois `supabase migration repair --status applied <versao> --linked`. Confirme com `supabase migration list` que local e remoto mostram a versão.
   - Depois mover o arquivo para `supabase/migrations/Aplicados/` (commit à parte).
-- Edge Functions alteradas (incluindo as que usam `_shared/` alterado): `supabase functions deploy <modulo> --project-ref ftpelncgrakpphytfrfo` (mapa em `deploy.bat`).
+- Edge Functions alteradas (incluindo as que usam `_shared/` alterado): `supabase functions deploy <modulo> --project-ref ftpelncgrakpphytfrfo` (mapa em `deploy.bat`/`deploy.sh`).
 - Só vale para mudanças **retrocompatíveis** (o web antigo ainda está no ar até a etapa 8). Se não forem, avise o usuário antes.
 - Se o deploy acontecer depois do push da etapa 4, a CI já em andamento testou o backend velho: relance (`gh run rerun <id>`) ou faça novo push — não considere aquele resultado.
 
@@ -125,7 +125,7 @@ O push na `main` publica o web automaticamente. Se `--ff-only` falhar (main rece
 - Smoke: tela Sobre mostra a nova versão; abrir a tela afetada.
 
 ## 9. Android OTA (se houver mudança de React)
-`cd FrontEnd && npm run publish:ota` — usa a `service_role` do `.env` da raiz; **peça confirmação** antes. Mudanças nativas exigem APK novo (`instalar_android.bat`, que também publica o OTA).
+`cd FrontEnd && npm run publish:ota` — usa a `service_role` do `.env` da raiz; **peça confirmação** antes. Mudanças nativas exigem APK novo (`instalar_android.bat`/`.sh`, que também publica o OTA).
 
 ## 10. Limpeza da branch de release
 Se a versão saiu de uma `release/*` já mergeada na `main`, exclua-a local e remotamente: `git branch -d <branch>` e `git push origin --delete <branch>`. Só a branch desta versão; não apague outras sem pedir.
